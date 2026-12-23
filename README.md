@@ -13,6 +13,7 @@ some of what it knows:
 | `1767225600` | thu 2026-01-01 00:00:00 UTC, the same in your time zone, and how long ago that is |
 | `0640` | rw-r-----, and who can do what |
 | `tar -xzvf backup.tar.gz` | `x` takes the files out, `z` is for gzip, `v` prints each name and `f` says which archive. the same for `git`, `docker`, `curl` and about 400 others |
+| `printf("%08.3f", x)` | a number with 3 digits after the point, at least 8 wide, zeros in front, so `0003.142`. also `{:>10,}` in python, `{:#?}` in rust and `{0:N2}` in .net |
 | `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
 | `name=${path##*/}` | the name at the end of the path, without the folders. `/home/ada/cat.jpg` turns into `cat.jpg` |
 | `SimpleDateFormat("YYYY-MM-dd")` | what each part is and what it writes, and that `YYYY` is wrong around new year |
@@ -59,6 +60,7 @@ some of what it knows:
 | `make 2>&1 >/dev/null` | only the errors go to the next command |
 | `set -euo pipefail` | stops at the first error, also inside a pipe, and at variables that were never set |
 | `awk '!seen[$0]++'` | only the first of lines that are the same |
+| `cd /d %~dp0` | the folder that a batch file is in, with a `\` at the end |
 | `OBJ = $(SRC:.c=.o)` | SRC, with .c at the end of each name turned into .o, in a makefile |
 | `OnCalendar=Mon..Fri 09:00` | at 09:00, monday to friday, and the next three runs |
 | `\033]0;title\007` | sets the title of the window |
@@ -106,7 +108,7 @@ vim.lsp.enable('whatis')
 - `:Whatis inline` writes a short note at the end of every line that has something to explain. run it again to turn that off.
 - `:Whatis check` looks for [wrong comments](#wrong-comments) in the current folder.
 
-![a kubernetes file with notes behind the schedule, the image, a file mode and a number of seconds. a popup says that node 18 gets no fixes since 2025-04-30, and to use node 26 instead](.github/kube.png)
+![a kubernetes file with notes after the schedule, the image, a file mode and a number of seconds. a popup says that node 18 gets no fixes since 2025-04-30, and to use node 26 instead](.github/kube.png)
 
 you can also give it a key of its own, which works on a selection too:
 
@@ -124,9 +126,9 @@ end)
 
 ## in a terminal
 
-`wat` does the same outside the editor. give it a value, or pipe anything into it and it writes a note behind every line that has something to explain:
+`wat` does the same outside the editor. give it a value, or pipe anything into it and it writes a note after every line that has something to explain:
 
-![crontab -l piped into wat, with a note behind each line like "at 09:00 every monday". below that, wat 1767225600 shows the time in utc and local time](.github/wat.png)
+![crontab -l piped into wat, with a note after each line like "at 09:00 every monday". below that, wat 1767225600 shows the time in utc and local time](.github/wat.png)
 
 with `docker ps -a | wat` you see what `Exited (137)` means, for example.
 
@@ -170,7 +172,7 @@ and it finds schedules like `0 9 1-7 * 1`. that looks like the first monday of t
 
 it goes through every file that git knows, or the files and folders you name. if it complains about something that's fine, write `wat-ignore` into a comment on that line. in neovim, `:Whatis check` puts the same into the quickfix list, and with `vim.lsp.enable('whatis')` you get a warning while you write, and `gra` on it writes what's right.
 
-![a typescript file in neovim with a yellow warning behind four lines, like "60 * 60 * 24 * 7 is 7 days, the comment says 1 day"](.github/check.png)
+![a typescript file in neovim with a yellow warning next to four lines, like "60 * 60 * 24 * 7 is 7 days, the comment says 1 day"](.github/check.png)
 
 in 7,941 projects on github, [1 in 160 comments like these was wrong](https://cole-godfrey.github.io/whatis.nvim/comments.html). [in these programs, 2027 starts on december 27](https://cole-godfrey.github.io/whatis.nvim/years.html), and [these monthly jobs run ten times a month](https://cole-godfrey.github.io/whatis.nvim/monthly.html). on each of these pages you can also check a repository without installing anything.
 
@@ -183,7 +185,7 @@ in a github workflow, these steps fail when there's a wrong one, and show it nex
 
 ## in vs code
 
-![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment says 30 minutes behind 60 * 60 * 1000, and a quick fix writes 1 hour](.github/vscode.gif)
+![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment next to 60 * 60 * 1000 says 30 minutes, and a quick fix writes 1 hour](.github/vscode.gif)
 
 get [whatis.vsix](https://github.com/Cole-Godfrey/whatis.nvim/releases/latest/download/whatis.vsix) and install it with `code --install-extension whatis.vsix`, or with "install from vsix" in the menu of the extensions. it needs nothing else and also works in editors made from vs code, like cursor.
 

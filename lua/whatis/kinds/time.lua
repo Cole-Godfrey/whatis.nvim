@@ -9,7 +9,7 @@ for i, name in ipairs(cron.months) do
   month_numbers[name:sub(1, 3)] = i
 end
 
--- 2026-12-22, maybe with a time and a zone behind it
+-- 2026-12-22, maybe with a time and a zone after it
 local function find_iso(line, init)
   local s, e = line:find('%f[%w]%d%d%d%d%-%d%d%-%d%d%f[%D]', init)
   if not s then

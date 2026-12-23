@@ -2,7 +2,7 @@
 
 hover over a magic number, a unix time, a cron schedule or a token and see what it means.
 
-![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment says 30 minutes behind 60 * 60 * 1000, and a quick fix writes 1 hour](https://github.com/Cole-Godfrey/whatis.nvim/raw/main/.github/vscode.gif)
+![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment next to 60 * 60 * 1000 says 30 minutes, and a quick fix writes 1 hour](https://github.com/Cole-Godfrey/whatis.nvim/raw/main/.github/vscode.gif)
 
 - what it's sure about gets written at the end of the line. `"whatis.notes": false` turns that off.
 - it warns about comments that say something else than the number or the schedule next to them, and the quick fix writes what's right. [these projects](https://cole-godfrey.github.io/whatis.nvim/comments.html) had some.

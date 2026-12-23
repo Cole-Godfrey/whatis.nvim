@@ -49,6 +49,12 @@ function M.language(ctx)
   return languages[ft] or languages[ext] or ft ~= '' and ft or ext
 end
 
+-- whether it's a script for windows, where a % is never about a date or a url
+---@param ctx { ft?: string, path: string }
+function M.is_batch(ctx)
+  return ctx.ft == 'dosbatch' or ctx.ft == 'bat' or ctx.path:lower():find('%.bat$') ~= nil or ctx.path:lower():find('%.cmd$') ~= nil
+end
+
 -- files that have shell commands in them, or variables written like in a shell
 local parts = { yaml = true, markdown = true, properties = true, toml = true, just = true, justfile = true, service = true }
 

@@ -14,7 +14,7 @@ end
 
 ---@class whatis.Flag
 ---@field means string
----@field takes string the signs behind its name in commands.lua
+---@field takes string the signs after its name in commands.lua
 
 ---@class whatis.Part a command, a flag or its value
 ---@field s integer
@@ -32,7 +32,7 @@ local common = {
   ['--help'] = { means = 'explains how to use it', takes = '' }, ['--version'] = { means = 'which version it is', takes = '' },
 }
 
--- the flags of a command by their names, like -x and --color, and the names that have their value right behind them
+-- the flags of a command by their names, like -x and --color, and the names that have their value right after them
 local tables, stems = {}, {}
 ---@return table<string, whatis.Flag>
 ---@return string[]
@@ -101,7 +101,7 @@ local function read(name, word)
     if not flag then
       return
     end
-    -- what's right behind it is its value, or the same letter again like in -vvv
+    -- what's right after it is its value, or the same letter again like in -vvv
     local more = flag.takes == '%' and word:match('^%d*', i + 1) or flag.takes ~= '' and word:sub(i + 1) or word:match('^' .. vim.pesc(letter) .. '*', i + 1)
     list[#list + 1] = { '-' .. letter .. more, flag }
     i = i + 1 + #more
@@ -288,7 +288,7 @@ local function walk(line, words, i, parts)
       return walk(line, words, i, parts)
     end
     local list, value
-    if text == '--version' and not words[i + 1] then -- others want a version behind it
+    if text == '--version' and not words[i + 1] then -- others want a version after it
       list = { { text, common[text] } }
     elseif text ~= '-' and text ~= '--' then
       for n = #names, 1, -1 do
@@ -416,7 +416,7 @@ local function commands_in(line, from, to)
   return parts
 end
 
--- where a command can start in a file that isn't a script: behind a bullet, a comment sign, a prompt, a quote or run:
+-- where a command can start in a file that isn't a script: after a bullet, a comment sign, a prompt, a quote or run:
 local function can_start(line, s)
   local front, n = line:sub(1, s - 1), nil
   repeat -- NODE_ENV=test jest --ci

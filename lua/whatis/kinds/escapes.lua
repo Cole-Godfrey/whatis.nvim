@@ -12,7 +12,7 @@ local function is_escape(line, s, e)
     or line:find('^%[20[01]~', e + 1) or line:find('^%]%d+;', e + 1)
 end
 
--- finds escape, however it's written, with one of these patterns behind it
+-- finds escape, however it's written, with one of these patterns after it
 local function after_escape(...)
   local patterns, find_start = { ... }, util.patterns(unpack(starts))
   return function(line, init)

@@ -69,7 +69,7 @@ local versions = {
   ['8'] = '8, custom layout',
 }
 
--- the rest of the line behind an id in one of the lists, and which column the id is in
+-- the rest of the line after an id in one of the lists, and which column the id is in
 local function look_up(text, id)
   local at = text:find(id, 1, true)
   if at then

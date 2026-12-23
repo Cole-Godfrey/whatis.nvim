@@ -434,7 +434,10 @@ for _, case in ipairs({
   { [[x = `w-[200px]`, u = 'wss://' + host]], 'typescript' }, { [[$x->format('json')]], 'php' }, { [[n.ToString("d2") + n.ToString("X8")]], 'cs' },
   { [[SimpleDateFormat("MMM d, $timePattern", locale)]], 'kotlin' }, { [[vim.o.statusline = '%f %m%r%h%w %y %H']], 'lua' }, { [[fmt.Printf("%T %d %s %x", a, b)]], 'go' },
 }) do
-  says(case[1], nil, nil, { ft = case[2] })
+  local dates = vim.tbl_filter(function(hit)
+    return hit.answer.title:find('^date') ~= nil
+  end, hits(case[1], { ft = case[2] }))
+  check('no date in ' .. case[1], dates, {})
 end
 local dates = require('whatis.dates')
 local new_year = {
@@ -1216,6 +1219,74 @@ do -- the list of commands
   end
   check('every command is written right', wrong, {})
 end
+
+-- formats that fill values into a text
+local c, py, rs = { path = 'a.c', ft = 'c' }, { path = 'a.py', ft = 'python' }, { path = 'a.rs', ft = 'rust' }
+says('  printf("%05.2f\\n", x);', '%05.2f', 'means: a number with 2 digits after the point, at least 5 wide, zeros in front', c)
+says('  printf("%05.2f\\n", x);', '%05.2f', 'gives: 03.14 for 3.14159', c)
+says('  snprintf(s, n, "%.*s", len, p);', '%.*s', 'means: the first letters of a text, the value in front of it says how many', c)
+says('  log_info("%zu bytes", n);', '%zu', 'z: size_t', c)
+says('  strftime(s, n, "%d %b", t);', '%d', nil, c)
+says('  sscanf(line, "%63s", name);', '%63s', 'reads one word, up to a space or the end of the line, at most 63 letters', c)
+says('  scanf("%s", name);', '%s', 'careful: without a width like %63s it can write past the end of the variable', c)
+says('  url = "https://a.b/c%2Fd%20e";', '%20e', nil, c)
+says('\treturn fmt.Errorf("open %s: %w", path, err)', '%w', 'an error. errors.Is and errors.As still find it', { path = 'a.go', ft = 'go' })
+says('\tlog.Printf("%+v", x)', '%+v', 'like {X:1 Y:2}', { path = 'a.go', ft = 'go' })
+says("logging.basicConfig(format='%(asctime)s %(levelname)-8s')", '%(levelname)-8s', 'means: the level, like INFO, at least 8 wide, spaces after it', py)
+says('print(f"{total:>10,.2f} {name!r}")', ':>10,.2f}', 'gives: 1,234,567.89 for 1234567.891', py)
+says('print(f"{total:>10,.2f} {name!r}")', '!r}', 'the way repr() shows it', py)
+says('print("{:.1%}".format(x))', '{:.1%}', 'gives: 12.3% for 0.1234', py)
+says('print(f"{now:%H:%M}")', '%H:%M', 'like 18:00', py)
+says('cur.execute("select * from a where b = %s", (x,))', nil, nil, py)
+says('    println!("{:#?} {x:02x}", y);', '{:#?}', 'anything, the way programmers read it (Debug), over several lines', rs)
+says('    println!("{:#?} {x:02x}", y);', ':02x}', 'like 0a', rs)
+says('Console.WriteLine($"{price:N2} {Guid.NewGuid():N}");', ':N2}', 'gives: 1,234,567.89 for 1234567.891', { path = 'a.cs', ft = 'cs' })
+says('Console.WriteLine($"{price:N2} {Guid.NewGuid():N}");', ':N}', 'a guid the 32 digits without the dashes', { path = 'a.cs', ft = 'cs' })
+says('new DecimalFormat("#,##0.00")', '#,##0.00', 'like 1,234,567.89', { path = 'a.java', ft = 'java' })
+says('String.format("%,d", n)', '%,d', 'like 1,234,567', { path = 'a.java', ft = 'java' })
+says('<string name="a">%1$s left</string>', '%1$s', 'value: number 1', { path = 'strings.xml', ft = 'xml' })
+says("printf '%s\\n' \"$x\"", '%s', 'a text', { path = 'a.sh', ft = 'sh' })
+says('s:gsub("%s+", "")', '%s', nil, { path = 'a.lua', ft = 'lua' })
+says('#define RATE 100 // 50% default', nil, nil, c)
+
+do -- what the languages really print, compared with 25,000 formats
+  local printf = require('whatis.printf')
+  for family, list in pairs({
+    c = { ['%-8.3f'] = '"3.142   " for 3.14159', ['%+.2e'] = '+1.23e+03 for 1234.5678', ['%#010x'] = '0x000000ff for 255', ['%08.3d'] = '"     042" for 42', ['%.3g'] = '1.23e+03 for 1234.5678', ['%5.1f'] = '"  3.1" for 3.14159' },
+    python = { ['%+x'] = '+ff for 255', ['%#o'] = '0o10 for 8', ['%012.2x'] = '0000000000ff for 255' }, go = { ['%08b'] = '00000101 for 5', ['%x'] = 'ff for 255' },
+    java = { ['%,.2f'] = '1,234,567.89 for 1234567.891', ['%.10g'] = '1234.567800 for 1234.5678' }, php = { ["%'*10d"] = '********42 for 42', ['%.2e'] = '1.23e+3 for 1234.5678' },
+  }) do
+    for text, want in pairs(list) do
+      local rows = printf.rows(assert(printf.percent(text, 1, family)))
+      check(family .. ' ' .. text, rows[2][2], want)
+    end
+  end
+  for text, want in pairs({
+    ['python 08.3f'] = '0003.142 for 3.14159', ['python *^9'] = '***abc*** for abc', ['python _d'] = '1_234_567 for 1234567', ['python <05d'] = '42000 for 42', ['rust <05'] = '00042 for 42', ['rust .2e'] = '1.23e3 for 1234.5678',
+    ['rust #X'] = '0xFF for 255', ['python #X'] = '0XFF for 255', ['cpp #06x'] = '0x00ff for 255', ['python 05s'] = 'abc00 for abc',
+  }) do
+    local family, spec = text:match('^(%l+) (.*)$')
+    check(text, printf.rows(assert(printf.colon(spec, family)))[2][2], want)
+  end
+  for family, list in pairs({ java = { '%.2d', '%-d', '%+s', '%, x' }, php = { '%#x', '%.2d' }, c = { '%y', '%', '%5' }, python = { '%b' } }) do
+    for _, text in ipairs(list) do
+      check(family .. " doesn't take " .. text, printf.percent(text, 1, family), nil)
+    end
+  end
+end
+
+-- windows
+local bat = { path = 'a.bat', ft = 'dosbatch' }
+says('cd /d "%~dp0"', '%~dp0', 'the folder that this script is in, with a \\ at the end', bat)
+says('cd /d "%~dp0"', '%~dp0', 'gives: C:\\tools\\ for C:\\tools\\build.bat', bat)
+says('for %%f in (*.txt) do echo %%~nxf', '%%~nxf', 'means: the name of f', bat)
+says('set y=%DATE:~-4%', '%DATE:~-4%', 'gives: jklm for abcdefghijklm', bat)
+says('set v=%v: =% & set w=%v:a=b%', '%v:a=b%', 'v with "b" for each "a"', bat)
+says('if %ERRORLEVEL% neq 0 exit /b 1', '%ERRORLEVEL%', 'the exit code of the last command, 0 if it worked', bat)
+says('call x.bat %1 %*', '%*', 'all arguments', bat)
+says('set "a=%dest%\\%sss%_microsoft-*.manifest"', nil, nil, bat)
+says('%~dp0', '%~dp0', 'the folder that this script is in, with a \\ at the end', asked)
+says('%PATH%', '%PATH%', 'the folders where commands get looked for, with ; between them', asked)
 
 -- names of colors, but not the ones that everybody knows
 says('  color: papayawhip;', 'papayawhip', 'very light yellow', { path = 'a.css', ft = 'css' })

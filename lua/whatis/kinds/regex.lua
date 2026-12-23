@@ -1,4 +1,4 @@
--- regular expressions and lua patterns, in strings, between slashes and behind things like grep and =~
+-- regular expressions and lua patterns, in strings, between slashes and after things like grep and =~
 local util = require('whatis.util')
 
 local reader
@@ -89,7 +89,7 @@ local function closing(line, at, slash)
   end
 end
 
--- like "^$name", "#{name}" and "{{ name }}". nothing can match a letter behind the end
+-- like "^$name", "#{name}" and "{{ name }}". nothing can match a letter after the end
 local function template(text)
   return text:find('[$#]{') or text:find('{{') or (' ' .. text):find('[^\\]%$[%w_(]')
 end

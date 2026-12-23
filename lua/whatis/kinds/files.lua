@@ -176,7 +176,7 @@ local function changes(text)
   return { title = 'file mode', rows = rows, rank = 1 }
 end
 
--- where the first one behind a chmod is
+-- where the first one after a chmod is
 local function find_change(line, init)
   for from in line:gmatch('chmod()%f[%W]') do
     for s, e in line:match('^[^;|&]*', from):gmatch('%f[^%s"\'`=]()[ugoa]*[-+=][rwxXst,ugoa=+-]*()%f[%s"\'`,)%]}%z]') do

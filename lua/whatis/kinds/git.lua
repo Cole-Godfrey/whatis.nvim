@@ -18,7 +18,7 @@ local function commits(n, words)
   return ('%d commit%s %s'):format(n, n == 1 and '' or 's', words)
 end
 
--- the part behind the name, like ~3^2
+-- the part after the name, like ~3^2
 ---@return string? words
 local function steps(text)
   local out, i = {}, 1

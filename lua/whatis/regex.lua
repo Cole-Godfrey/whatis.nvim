@@ -96,7 +96,7 @@ function M.read(text, sort, flags)
     seen[flag] = true
   end
 
-  -- goes on behind the pattern if that's what comes next
+  -- goes on after the pattern if that's what comes next
   local function take(pattern)
     local _, e, a, b = text:find('^' .. pattern, i)
     if e then
@@ -113,7 +113,7 @@ function M.read(text, sort, flags)
     return vim.fn.char2nr(take('[\194-\244][\128-\191]+') or need(take('.')), true)
   end
 
-  -- what's behind a backslash if that's one character, as its number
+  -- what's after a backslash if that's one character, as its number
   local function code()
     local hex = take('x(%x%x)') or take('x{(%x+)}') or take('u(%x%x%x%x)') or take('u{(%x+)}') or take('U(%x%x%x%x%x%x%x%x)')
     if hex then
@@ -621,7 +621,7 @@ local looks = {
 
 M.flags = {
   g = 'every match', i = 'upper and lower case are the same', m = '^ and $ also fit at line breaks', s = '. also fits line breaks',
-  u = 'reads unicode', v = 'reads unicode', y = 'only right behind the last match', x = "spaces in it don't count", d = 'tells where each group is',
+  u = 'reads unicode', v = 'reads unicode', y = 'only right after the last match', x = "spaces in it don't count", d = 'tells where each group is',
 }
 
 local words

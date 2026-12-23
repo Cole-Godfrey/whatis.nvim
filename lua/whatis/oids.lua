@@ -613,7 +613,7 @@ M.words = {
   LDAP_MATCHING_RULE_IN_CHAIN = 'groups inside of groups count too',
 }
 
--- the number behind 1.3.6.1.4.1
+-- the number after 1.3.6.1.4.1
 M.companies = {
   [2] = 'ibm', [9] = 'cisco', [11] = 'hp', [23] = 'novell', [42] = 'sun', [171] = 'd-link', [232] = 'compaq, now hpe',
   [311] = 'microsoft', [318] = 'apc', [343] = 'intel', [534] = 'eaton', [674] = 'dell', [1916] = 'extreme networks',

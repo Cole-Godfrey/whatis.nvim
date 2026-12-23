@@ -319,7 +319,7 @@ function vim.json.decode(text)
     return assert(number(take('(%-?%d+%.?%d*[eE]?[-+]?%d*)') or nil), 'not json')
   end
   local out = value()
-  assert(not text:find('%S', at), 'something behind it')
+  assert(not text:find('%S', at), 'something after it')
   return out
 end
 

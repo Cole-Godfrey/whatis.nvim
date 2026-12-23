@@ -1,4 +1,4 @@
--- what standards are about, in a few words. a number behind > is what replaced it
+-- what standards are about, in a few words. a number after > is what replaced it
 local M = {}
 
 -- the ones that code mentions the most
@@ -1150,7 +1150,7 @@ M.pep = [[
 3147|3.2|the __pycache__ folder
 3148|3.2|the concurrent.futures module
 3149|3.2|.so files with the version of python in their names
-3150|put off|statements with a given: block behind them
+3150|put off|statements with a given: block after them
 3151|3.3|errors like FileNotFoundError and TimeoutError
 3152|rejected|cofunctions, another way to write asynchronous code
 3153|>3156|the ideas behind asyncio

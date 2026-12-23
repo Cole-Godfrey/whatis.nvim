@@ -1,12 +1,12 @@
 -- what commands do and what their flags mean.
 -- each line has the names of a flag and what it does. one letter is -x, more are --name, and anything else is written
--- out. a # is a number, like in head -20. what's behind a name says what the flag takes:
+-- out. a # is a number, like in head -20. what's after a name says what the flag takes:
 --   =  a value. == is two of them
 --   ?  only a value that's attached, like --color=auto
 --   %  only digits that are attached, like -j8
 --   *  the rest of the word, like -Xmx4g
 --   &  a command, up to a ; or +
---   !  a value, and nothing behind it belongs to the command
+--   !  a value, and nothing after it belongs to the command
 local M = {}
 
 ---@class whatis.Command
@@ -15,13 +15,13 @@ local M = {}
 ---@field one? boolean long names have one dash too, like gcc -shared
 ---@field bare? string which letters also work without a dash, like tar xzf
 ---@field subs? boolean the first argument picks what it does, like git commit
----@field shared? boolean its flags count behind that, too
+---@field shared? boolean its flags count after that, too
 ---@field also? string it also has the flags of this one
----@field wrap? integer another command starts behind this many arguments
+---@field wrap? integer another command starts after this many arguments
 ---@field late? boolean flags can stand between those arguments and the command
 ---@field runs? boolean the first argument can be another command, like yarn jest
 ---@field stop? boolean flags only count in front of the first argument
----@field behind? string whose flags come behind a --
+---@field behind? string whose flags come after a --
 ---@field rest? string what a -- means
 ---@field args? table<string, string> what some of its arguments mean
 
@@ -63,7 +63,7 @@ p|with modes
 u|with owners
 g|with groups
 D|with dates
-F|a sign behind each name: / for folders, * for programs
+F|a sign after each name: / for folders, * for programs
 C|in color
 n|without colors
 J|as json
@@ -118,7 +118,7 @@ c count|only how many
 b basename|only looks at the name, not at the folders
 r= regexp=|a regex
 e existing|only files that are still there
-0 null|a zero byte behind each name
+0 null|a zero byte after each name
 ]] },
   whereis = { 'where a program and its manual are', [[
 b|only programs
@@ -130,7 +130,7 @@ name=|only by the name
 onlyin=|only in this folder
 live|goes on when something changes
 count|only how many
-0|a zero byte behind each path
+0|a zero byte after each path
 ]], one = true },
   mdls = { 'what spotlight knows about a file, on macs', [[
 name=|only this
@@ -147,8 +147,8 @@ R recursive|what's in the folders too
 S|the biggest first
 1|one name per line
 d directory|the folder itself, not what's in it
-F classify?|a sign behind each name: / for folders, * for programs, @ for links
-p|a / behind folders
+F classify?|a sign after each name: / for folders, * for programs, @ for links
+p|a / after folders
 i inode|with the number of the inode
 s size|with the space each one takes on the disk
 n numeric-uid-gid|like -l, with numbers for owner and group
@@ -158,7 +158,7 @@ G no-group|on macs and bsd: in color. on linux: no group in long lists
 L dereference|what links point to, instead of the links
 c|with -t or -l: the time it last changed, its mode and owner too
 u|with -t or -l: the time it was last read
-X|by what's behind the dot, on linux
+X|by what's after the dot, on linux
 U|not sorted, on linux. on macs: by the time it was made
 Z context|with the labels of selinux
 Q quote-name|names in quotes
@@ -310,7 +310,7 @@ x one-file-system|stays on this file system
 L dereference|follows links
 S separate-dirs|leaves the folders in a folder out of its sum
 exclude=|leaves out what fits
-0 null|a zero byte behind each line instead of a new line
+0 null|a zero byte after each line instead of a new line
 time|with the time something in it last changed
 ]] },
   df = { 'shows how much space is left on each disk', [[
@@ -364,7 +364,7 @@ total|with a sum at the end
 -exec& -execdir&|runs a command. {} is the file. \; ends the command, and + gives it many files at once
 -ok& -okdir&|like -exec, but asks first
 -print|prints its path
--print0|prints its path with a zero byte behind it, so names with spaces are safe. goes with xargs -0
+-print0|prints its path with a zero byte after it, so names with spaces are safe. goes with xargs -0
 -printf=|prints it like this
 -ls|prints it like ls -l
 -prune|doesn't go into this folder
@@ -762,7 +762,7 @@ s|only one empty line in a row
   numfmt = { 'turns 1.5G into a number, and back', [[
 to=|writes it with letters. iec counts in 1024, si in 1000
 from=|reads numbers with letters. iec counts in 1024, si in 1000
-suffix=|puts this behind each number
+suffix=|puts this after each number
 padding=|this wide
 field=|only this column
 d= delimiter=|what's between the columns
@@ -860,7 +860,7 @@ H with-filename|with the names of files
 a text|treats binary files like text
 I|skips binary files
 z null-data|lines end with a zero byte, so it can look at more than one line
-Z null|a zero byte behind the names of files
+Z null|a zero byte after the names of files
 b byte-offset|with how many bytes come before it
 d= directories=|what to do with folders
 include=|only files whose names fit
@@ -905,7 +905,7 @@ r= replace=|prints this instead of what fits
 files|only lists the files it would look at
 L follow|follows links
 z search-zip|looks into packed files
-0 null|a zero byte behind the names of files
+0 null|a zero byte after the names of files
 p pretty|in color, with headings and line numbers
 a text|treats binary files like text
 I no-filename|without the names of files
@@ -925,7 +925,7 @@ no-messages|no errors about files
 passthru|prints the other lines too
 ]] },
   sed = { 'edits text line by line', [[
-i? in-place?|changes the file itself. macs and bsd need the ending for a backup behind it, like -i ''
+i? in-place?|changes the file itself. macs and bsd need the ending for a backup after it, like -i ''
 n quiet silent|prints only the lines that a p asks for
 e= expression=|an edit. there can be several
 E r regexp-extended|modern regexes, where + ? | ( ) { } work without a backslash
@@ -1131,7 +1131,7 @@ s slurp|puts everything it reads into one array
 e exit-status|the exit code says whether the last result was false or null
 S sort-keys|sorts the keys
 R raw-input|each line is text, not json
-j join-output|like -r, and no new line behind each result
+j join-output|like -r, and no new line after each result
 C color-output|in color
 M monochrome-output|without color
 a ascii-output|writes other characters as \u1234
@@ -1375,7 +1375,7 @@ seed-time=|shares a torrent for this many minutes
 enable-rpc?|other programs can control it
 check-certificate=|false doesn't check the certificate
 allow-overwrite=|true starts over if the file is there
-auto-file-renaming=|false doesn't put a number behind the name
+auto-file-renaming=|false doesn't put a number after the name
 file-allocation=|none doesn't fill the disk first
 summary-interval=|says how far it is every this many seconds
 console-log-level=|how much it says
@@ -1494,7 +1494,7 @@ l list-only|only names, for ftp
 no-progress-meter|no progress, but still errors
 stderr=|writes errors to this file
 url=|the url
-url-query=|adds this to the url behind the ?
+url-query=|adds this to the url after the ?
 next|other flags for the next url
 aws-sigv4=|signs the request for aws
 V version|which version it is and what it can do
@@ -1765,7 +1765,7 @@ t|tcp, on linux
 u|udp, on linux
 l|only what waits for connections, on linux
 n|numbers instead of names
-p|with the program it belongs to, on linux. on macs only the protocol behind it
+p|with the program it belongs to, on linux. on macs only the protocol after it
 a|connections and what waits for them
 r|the routes
 i|the network cards
@@ -2288,7 +2288,7 @@ show-scope|with global, local and so on
 bool|as true or false
 int|as a number
 type=|as this type, like bool or path
-z null|a zero byte behind each one
+z null|a zero byte after each one
 name-only|only the names
 default=|what it says if there's nothing
 remove-section|removes a whole section
@@ -2334,7 +2334,7 @@ C? find-copies?|finds copies
 no-renames|a new name is a deleted and a new file
 R|the other way around
 diff-filter=|only these, like A for added and D for deleted
-z|a zero byte behind each name
+z|a zero byte after each name
 p patch u|the changes themselves
 raw|modes and hashes, the way git keeps it
 binary|with the content of binary files
@@ -2453,7 +2453,7 @@ I|no binary files
 a text|binary files too
 p show-function|with the function it's in
 W function-context|the whole function
-z null|a zero byte behind each name
+z null|a zero byte after each name
 ]] },
   ['git hash-object'] = { 'the hash git gives to a file', [[
 w|also keeps it
@@ -2515,7 +2515,7 @@ tags?|all tags
 remotes?|all branches of the server
 source|which branch it was found from
 show-signature|checks signatures
-z|a zero byte behind each one
+z|a zero byte after each one
 no-decorate|without names of branches and tags
 diff-filter=|only with these, like A for added and D for deleted
 m|merges compared with each parent
@@ -2541,7 +2541,7 @@ c cached|known files, that's how it is anyway
 i ignored|ignored files
 s stage|with mode and hash
 u unmerged|files with conflicts
-z|a zero byte behind each name
+z|a zero byte after each name
 exclude-standard|without what .gitignore leaves out
 error-unmatch|fails if git doesn't know the file
 full-name|names from the top
@@ -2572,7 +2572,7 @@ name-only name-status|only names
 object-only|only hashes
 full-tree|from the top
 full-name|names from the top
-z|a zero byte behind each name
+z|a zero byte after each name
 format=|how each line looks
 ]] },
   ['git merge'] = { 'brings another branch into this one', [[
@@ -2615,7 +2615,7 @@ v verbose|says what it does
 ]] },
   ['git notes'] = { 'puts notes on commits without changing them' },
   ['git pull'] = { 'gets what is new and brings it in', [[
-r rebase?|puts your commits behind the new ones
+r rebase?|puts your commits on top of the new ones
 no-rebase|merges
 ff-only|only if you have nothing new
 no-ff|always makes a commit
@@ -2661,9 +2661,9 @@ signed?|signs the push
 6 ipv6|only ipv6
 ]] },
   ['git range-diff'] = { 'compares two versions of the same commits' },
-  ['git rebase'] = { 'puts your commits behind others', [[
+  ['git rebase'] = { 'puts your commits on top of others', [[
 i interactive|opens a list where you can change, move and drop commits
-onto=|puts them behind this one
+onto=|puts them on top of this one
 continue|goes on after a conflict
 abort|stops and goes back
 skip|leaves this one out
@@ -2852,7 +2852,7 @@ porcelain?|like --short, for programs. it never changes
 b branch|with the branch
 u? untracked-files?|which new files to show: no, normal or all
 ignored?|also what .gitignore leaves out
-z|a zero byte behind each name
+z|a zero byte after each name
 v verbose|with the changes that are picked
 long|the long way, that's how it is anyway
 show-stash|how many are put away
@@ -2872,7 +2872,7 @@ depth=|only this many commits
 j= jobs=|this many at the same time
 f force|throws away changes in there
 merge|merges
-rebase|puts your commits behind
+rebase|puts your commits on top
 no-fetch|gets nothing new
 checkout|at exactly that commit, that's how it is anyway
 progress|shows progress
@@ -3008,7 +3008,7 @@ dry-run|only says what it would do
   ['gh pr merge'] = { 'merges a pull request', [[
 s squash|as one commit
 m merge|with a merge commit
-r rebase|puts the commits behind
+r rebase|puts the commits on top
 d delete-branch|deletes the branch after it
 auto|as soon as everything is green
 disable-auto|not by itself anymore
@@ -5537,7 +5537,7 @@ no-cache n|forgets everything from before
 preview|also what's still being tried out
 statistics|how often each rule fits
 show-fixes|lists what it repaired
-add-noqa|writes noqa behind everything it finds
+add-noqa|writes noqa after everything it finds
 exclude=|not these files
 force-exclude|leaves files out even if they're named here
 isolated|without settings
@@ -5756,7 +5756,7 @@ tab-width=|how many spaces
 use-tabs|tabs instead of spaces
 single-quote|' instead of "
 no-semi|without ; where it works
-trailing-comma=|a comma behind the last thing: all, es5 or none
+trailing-comma=|a comma after the last thing: all, es5 or none
 prose-wrap=|breaks long lines in text: always, never or preserve
 parser=|which language it is
 end-of-line=|lf or crlf
@@ -5942,7 +5942,7 @@ v|the name of every test
   ['go mod download'] = { 'downloads all modules', one = true },
   ['go vet'] = { 'looks for likely mistakes', one = true },
   ['go fmt'] = { 'formats code', one = true },
-  ['go generate'] = { 'runs the commands behind //go:generate', one = true },
+  ['go generate'] = { 'runs the commands after //go:generate', one = true },
   ['go list'] = { 'lists packages', one = true },
   ['go env'] = { 'the settings of go', one = true },
   ['go tool'] = { 'tools that come with go', one = true },
@@ -6505,7 +6505,7 @@ jobs=|this many things at the same time
 s= sign=|signs with this name. - is without a name
 f force|replaces an old signature
 verify|checks a signature
-v|checks a signature. behind another flag like -s or -d it says more
+v|checks a signature. after another flag like -s or -d it says more
 verbose?|says more
 d display|shows the signature
 deep|also what's inside of it. apple says not to sign like this
@@ -6616,7 +6616,7 @@ e=|runs this code
 E=|runs this code, with newer features
 n|runs the code for every line of the input
 p|like -n, and prints each line
-i?|changes the files. with something behind it, the old ones stay with that at the end
+i?|changes the files. with something after it, the old ones stay with that at the end
 0%|what ends a line. -0777 is the whole file at once
 l%|without line ends, and puts them back when printing
 a|splits each line into @F
@@ -7144,13 +7144,13 @@ preserve-status|the exit code of the command, even if it was ended
 foreground|it can still read from the terminal
 v verbose|says when it ends something
 ]], wrap = 1 },
-  sleep = { 'waits this many seconds. m, h and d behind the number are minutes, hours and days' },
+  sleep = { 'waits this many seconds. m, h and d after the number are minutes, hours and days' },
   env = { 'runs a command with other variables', [[
 i ignore-environment|without the variables from here
 u= unset=|without this variable
 S= split-string=|splits this into arguments, for #! lines
 C= chdir=|in this folder
-0 null|a zero byte behind each one
+0 null|a zero byte after each one
 v debug|says what it does
 ]], wrap = 0 },
   ['cross-env'] = { 'a command with other variables, on windows too', nil, wrap = 0 },
@@ -7582,7 +7582,7 @@ vacuum-files=|keeps only this many files
 rotate|starts new files
 flush|from memory to the disk
 c= cursor=|starts at this place
-after-cursor=|starts behind this place
+after-cursor=|starts after this place
 show-cursor|says where it stopped
 cursor-file=|remembers in this file where it stopped
 -xe|with explanations, from the end
@@ -8025,7 +8025,7 @@ ignore-missing|leaves out files that aren't there
 strict|fails if a line isn't right
 w warn|says which lines aren't right
 tag|like on bsd
-z zero|a zero byte behind each one
+z zero|a zero byte after each one
 ]] },
   shasum = { 'hashes files', [[
 a= algorithm=|which hash, like 256
@@ -8206,7 +8206,7 @@ U|with utf-8
   yes = { 'prints y again and again, for commands that ask' },
   clear = { 'empties the terminal' },
   getopt = { 'takes flags apart in scripts', [[
-o= options=|which letters there are. a : behind one takes a value
+o= options=|which letters there are. a : after one takes a value
 l= longoptions= long=|which long names there are
 n= name=|who says what's wrong
 u unquoted|without quotes
@@ -8402,7 +8402,7 @@ p|lists them
 G=|files like this
 X=|not these
 P=|in front of it
-S=|behind it
+S=|after it
 u|users
 v|variables
 ]] },
@@ -8417,7 +8417,7 @@ F=|asks this function
 G=|files like this
 o=|a setting
 P=|in front of it
-S=|behind it
+S=|after it
 X=|not these
 k|words of the shell
 b|commands of the shell
@@ -8493,7 +8493,7 @@ v verbose|prints the commands
 t|prints the commands
 ]], stop = true },
   bc = { 'calculates', [[
-l mathlib|with sine, logarithm and others, and 20 digits behind the point
+l mathlib|with sine, logarithm and others, and 20 digits after the point
 q quiet|doesn't say hello
 i interactive|asks for math
 s standard|sticks to the standard
@@ -8510,7 +8510,7 @@ S= s=|only in this part
   mysql = { 'talks to a mysql or mariadb database', [[
 h= host=|on this computer
 u= user=|as this user
-p? password?|the password, right behind it. without one it asks
+p? password?|the password, right after it. without one it asks
 P= port=|the port
 D= database=|this database
 e= execute=|runs this sql
@@ -8541,7 +8541,7 @@ E|one column per line
   mysqldump = { 'a copy of a mysql or mariadb database', [[
 h= host=|on this computer
 u= user=|as this user
-p? password?|the password, right behind it. without one it asks
+p? password?|the password, right after it. without one it asks
 P= port=|the port
 single-transaction|everything as it was at the start, without locking
 quick|row by row, for large tables
@@ -8605,7 +8605,7 @@ o= output=|writes to this file
 a echo-all|prints everything it reads
 e echo-queries|prints the sql it runs
 b echo-errors|prints sql that failed
-E echo-hidden|prints the sql behind \d and others
+E echo-hidden|prints the sql after \d and others
 x expanded|one column per line
 H html|as html
 csv|as csv
@@ -9211,7 +9211,7 @@ resource-path=|also looks for pictures here
 extract-media=|pictures go into this folder
 reference-doc=|looks like this document
 shift-heading-level-by=|makes headings smaller or larger
-A= include-after-body=|puts this file behind it
+A= include-after-body=|puts this file after it
 B= include-before-body=|puts this file in front
 H= include-in-header=|puts this file into the head
 i incremental|lists show up one by one, for slides
@@ -9324,7 +9324,7 @@ no-sort +s|in the order of the input
 tac|the other way around
 expect=|also ends with these keys
 print-query|prints the search first
-print0|a zero byte behind each one
+print0|a zero byte after each one
 read0|zero bytes split the input
 no-multi +m|only one
 i ignore-case|upper or lower case doesn't matter
@@ -9360,7 +9360,7 @@ i ignore-case|upper or lower case doesn't matter
 g glob|with * like in a shell, no regex
 F fixed-strings|plain text, no regex
 p full-path|looks at the whole path
-0 print0|a zero byte behind each name
+0 print0|a zero byte after each name
 L follow|follows links
 S= size=|only this large, like +10M
 changed-within= newer=|only what changed since then
@@ -9422,7 +9422,7 @@ R recurse|what's in the folders too
 d list-dirs treat-dirs-as-files|the folder itself, not what's in it
 b binary|sizes like 1.5Ki
 B bytes|sizes in bytes
-F classify?|a sign behind each name
+F classify?|a sign after each name
 i inode|with the number of the inode
 H links|with how many names it has
 I= ignore-glob=|not these
@@ -9485,7 +9485,7 @@ l list|lists files that aren't formatted
 i= indent=|this many spaces, 0 is tabs
 -ci case-indent|moves the lines of a case in
 -bn binary-next-line|&& and | start the next line
--sr space-redirects|a space behind >
+-sr space-redirects|a space after >
 -kp keep-padding|keeps extra spaces
 -fn func-next-line|{ of a function on its own line
 s simplify|makes code simpler

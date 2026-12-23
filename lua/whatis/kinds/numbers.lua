@@ -431,7 +431,7 @@ local with_power = {
       local all = ('0'):rep(1 - power - #digits) .. digits
       rows[1] = { 'is', all:sub(1, #all + power) .. '.' .. all:sub(#all + power + 1) }
     else
-      rows[1] = { 'is', ('%s with %d zeros %s'):format(digits, math.abs(power), power > 0 and 'behind it' or 'in front, counting the one before the point') }
+      rows[1] = { 'is', ('%s with %d zeros %s'):format(digits, math.abs(power), power > 0 and 'after it' or 'in front, counting the one before the point') }
     end
     rows[2] = digits == '1' and powers[power] and { 'called', powers[power] } or nil
     return { title = 'number', short = rows[1][2], rows = rows }

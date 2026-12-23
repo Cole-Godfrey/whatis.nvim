@@ -104,7 +104,7 @@ local function set_words(set)
   return no ~= '' and "a character that isn't " .. words:gsub('^one of', 'one of') or words
 end
 
--- a pattern in words that fit behind "every" and "the first", and whether it's about text
+-- a pattern in words that fit after "every" and "the first", and whether it's about text
 local function pattern_words(list)
   local text = plain(list)
   if text then
@@ -681,7 +681,7 @@ local function set_answer(text)
   return short, rows
 end
 
--- [ -f file ]. %s is what comes behind it
+-- [ -f file ]. %s is what comes after it
 local tests = {
   e = '%s exists', f = '%s is a file, and not a folder', d = '%s is a folder', r = '%s can be read', w = '%s can be written to', x = '%s can be run, or opened if it is a folder', s = "%s exists and isn't empty",
   L = '%s is a link', h = '%s is a link', p = '%s is a named pipe', S = '%s is a socket', b = '%s is a block device, like a disk', c = '%s is a character device, like a terminal', z = '%s is empty', n = "%s isn't empty",
@@ -980,7 +980,7 @@ end
 
 local columns = {
   ['$0'] = 'the whole line', ['$NF'] = 'the last column of the line', NR = 'the number of the line', FNR = 'the number of the line in this file', NF = 'how many columns the line has',
-  FS = 'what separates the columns of the input', OFS = 'what goes between columns that get printed', RS = 'what separates lines in the input', ORS = 'what goes behind each line that gets printed',
+  FS = 'what separates the columns of the input', OFS = 'what goes between columns that get printed', RS = 'what separates lines in the input', ORS = 'what goes after each line that gets printed',
   FILENAME = 'the name of the file it reads', SUBSEP = 'what goes between the keys of a[i, j]', RSTART = 'where match() found something', RLENGTH = 'how long the text is that match() found',
   FPAT = 'what a column looks like, as a regex', ENVIRON = 'the variables from outside',
 }
@@ -1229,7 +1229,7 @@ function read(state, line, i, stop, depth, last, how)
           _, e = line:find('^set%s+%-%-', i)
           s = i
           local behind = vim.trim(line:sub(e + 1))
-          short = (behind == '' or behind:find('^[;&|#]')) and 'removes all arguments' or 'replaces the arguments $1, $2 … with what comes behind it'
+          short = (behind == '' or behind:find('^[;&|#]')) and 'removes all arguments' or 'replaces the arguments $1, $2 … with what comes after it'
           rows = { { 'means', short } }
         else
           e = select(2, line:find('^set', i))
@@ -1259,7 +1259,7 @@ function read(state, line, i, stop, depth, last, how)
         end
         short = rows[1] and rows[1][2]
       elseif c == '<' and line:find(state.sure and '^<<<[^<]' or '^<<<%s*["\'$]', i) and before ~= '<' then
-        s, e, short = i, i + 2, 'the text behind it is the input of the command'
+        s, e, short = i, i + 2, 'the text after it is the input of the command'
         rows = { { 'means', short } }
       elseif c == '<' and line:find('^<<%-?%s*["\'\\]?[%a_][%w_]*["\']?%f[%s%z;|)&>]', i) and not before:find('[%w)<]')
         and not line:find('^<<%-?%s*[%w_]+>>', i) then
@@ -1292,7 +1292,7 @@ function read(state, line, i, stop, depth, last, how)
         local _, to = line:find('^[^%s;|&()`]*', start)
         local text = line:sub(start, to)
         local _, quotes = text:gsub('["\']', '')
-        local json = state.asked and text:find('[{,]["\']?[%w_-]+["\']?:')
+        local json = state.asked and (text:find('[{,]["\']?[%w_-]+["\']?:') or text:find('^{:') or text:find('^{%d+,%-?%d+}$')) -- or a format like {:,}
         if start >= from and quotes % 2 == 0 and text:find('{[^{}]*[,.][^{}]*}') and not json then
           short, rows = brace_answer(text)
           s, e = start, to
@@ -1335,7 +1335,7 @@ end
 
 -- only 2>&1, > /dev/null and &>, which nothing else looks like
 ---@param line string
----@param more? boolean also >> with a path or a variable behind it
+---@param more? boolean also >> with a path or a variable after it
 ---@return whatis.Symbol[]
 function M.streams(line, more)
   local hits, i = {}, 1
@@ -1366,11 +1366,11 @@ end
 local automatic = {
   ['@'] = 'the name of what gets made, from the left side of the rule', ['<'] = 'the first thing on the right side of the rule', ['^'] = 'everything on the right side of the rule, each only once',
   ['?'] = 'everything on the right side that is newer than what gets made', ['*'] = 'the part that % stands for in the name', ['+'] = 'everything on the right side of the rule, also when it is there twice',
-  ['|'] = 'what comes behind the | on the right side of the rule', ['%'] = 'the name of the file inside an archive, like foo.o in lib.a(foo.o)',
+  ['|'] = 'what comes after the | on the right side of the rule', ['%'] = 'the name of the file inside an archive, like foo.o in lib.a(foo.o)',
 }
 local assigns = {
   [':='] = 'works out the value once, right here', ['::='] = 'works out the value once, right here', [':::='] = 'works out the value once, right here', ['?='] = 'only sets it if it has no value yet, not even from outside',
-  ['+='] = 'adds to what it has', ['!='] = 'runs the command behind it, and takes what it prints', ['='] = 'works out the value each time it gets used',
+  ['+='] = 'adds to what it has', ['!='] = 'runs the command after it, and takes what it prints', ['='] = 'works out the value each time it gets used',
 }
 local targets = {
   PHONY = "these aren't files, so make runs them every time", DEFAULT_GOAL = 'what make does when nobody says what', SUFFIXES = 'the endings for old rules like .c.o', SECONDARY = "make doesn't delete these when it's done",
@@ -1449,7 +1449,7 @@ function M.make(line, asked, continued)
     end
     local bar = line:match('^[^:=#|]+:[^=|#]*()|%s*[^%s|]')
     if bar then
-      add(bar, bar, "what's behind it only has to be there. it doesn't matter when it changed")
+      add(bar, bar, "what's after it only has to be there. it doesn't matter when it changed")
     end
   end
   return hits

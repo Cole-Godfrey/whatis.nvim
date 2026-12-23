@@ -169,7 +169,7 @@ local function in_strings(ctx, found)
     local before = ctx.lower:sub(1, s - 2)
     if text:find('%%[-_0^#:EO]*%a') then
       -- {:%H:%M} and {now:%Y-%m-%d}
-      local from, inside = text:match('{[^{}]*:()(%%[^{}]+)}')
+      local from, inside = text:match('{[^{}]-:()(%%[^{}]+)}')
       s, text = from and s + from - 1 or s, inside or text
       -- printf and others have their own meaning for most letters
       local has = {}
@@ -236,17 +236,27 @@ local function in_file(ctx, words)
   return false
 end
 
+-- whether a text that was typed has a % that can't be about a date, like %zu, "%s is %d" and %PATH%
+local function only_printf(line)
+  local count, dates_only = 0, false
+  for letter in line:gmatch('%%[-_0^#:EO]*(%a)') do
+    count = count + 1
+    dates_only = dates_only or letter:find('[^sdifxXceguaApEGnor]') ~= nil
+  end
+  return line:find('^%%[-+ 0#]*%d*%.?%d*[hlqjztL]+[diouxXeEfFgGaAcsn]$') or line:find('%%%u[%u%d_]+%%') or line:find('^%%[%a_][%w_]+%%$') or line:find('^%%[%a_][%w_]+:.+%%$') or line:find('scanf') or count > 1 and not dates_only or count == 1 and #line > 4 and not dates_only
+end
+
 -- all of them in a line
 ---@param ctx whatis.Context
 ---@return whatis.DateFormat[]
 function M.find(ctx)
   local line, found = ctx.line, {}
   if not line:find('%%%p?%a') and not line:find('[yYMdDHhms][yYMdDHhms]') and not ctx.lower:find('date', 1, true)
-    and not ctx.lower:find('format', 1, true) and not ctx.asked then
+    and not ctx.lower:find('format', 1, true) and not ctx.asked or util.is_batch(ctx) then
     return found
   end
   in_calls(ctx, found)
-  if ctx.asked and #found == 0 then
+  if ctx.asked and #found == 0 and not only_printf(line) then
     local family = guess(line)
     if M.only_format(line, family) or family == 'strftime' and line:find('^[%%%a%s%p]+$') and not line:find('%s%-%-?%a') and select(2, has_parts(dates().read(line, family))) > 0 and #line < 60 then
       return { { s = 1, e = #line, text = line, family = family, sure = true } }

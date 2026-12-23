@@ -82,7 +82,7 @@ for _, net in ipairs(networks) do
   net.first = from_ip(net[1])
 end
 
--- a note that says "public" behind every line of a log doesn't help anyone
+-- a note that says "public" after every line of a log doesn't help anyone
 local function worth_a_note(what)
   return what ~= 'public' and what ~= 'private' and what or nil
 end
@@ -445,7 +445,7 @@ local mac = {
   end,
 }
 
--- MAC= in the logs of iptables has the receiver, the sender and the ethernet type behind each other
+-- MAC= in the logs of iptables has the receiver, the sender and the ethernet type after each other
 local packet = {
   name = 'mac address',
   find = function(line, init)

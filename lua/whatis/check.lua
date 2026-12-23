@@ -196,7 +196,7 @@ local function read_amount(text, at)
 end
 
 local rough = set('approx approximately about around roughly almost nearly circa ca')
--- words that can come before an amount and right behind it, when the whole comment is about it
+-- words that can come before an amount and right after it, when the whole comment is about it
 local before = set([[
   in is are to approx approximately about around roughly almost nearly circa ca every for equals ie or max maximum up set timeout
   wait cache cached ttl expires expire after lasts runs run i e
@@ -747,7 +747,7 @@ local function is_total(front, n, scale, amount, earlier)
   return false
 end
 
--- what the comment behind a value gets wrong
+-- what the comment after a value gets wrong
 ---@param line string
 ---@param list whatis.Signs how comments start, from M.signs
 ---@param earlier? fun(back: integer): string? the lines before this one, the closest one is 1
@@ -986,7 +986,7 @@ local function compare_schedule(spec, text, zone)
   return wrong, from, to
 end
 
--- what a comment behind a schedule or on the line above it gets wrong
+-- what a comment after a schedule or on the line above it gets wrong
 ---@param line string
 ---@param list whatis.Signs
 ---@param above? string a line with nothing but a comment

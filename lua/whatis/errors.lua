@@ -633,7 +633,7 @@ M.prisma = {
   P6009 = 'the answer is too big',
 }
 
--- the errors with another number behind them say more than the plain one
+-- the errors with another number after them say more than the plain one
 M.sqlite = {
   [1] = "SQLITE_ERROR a mistake in the sql, or something that isn't there",
   [2] = 'SQLITE_INTERNAL a bug in sqlite',
@@ -714,7 +714,7 @@ M.oracle = {
   [1] = "there's already a row with this value", [54] = "somebody else has the lock, and the statement didn't want to wait", [60] = 'two transactions waited for each other, so this statement got undone',
   [600] = 'a bug in oracle, only its support knows more', [604] = 'an error inside of oracle, the next line says which', [900] = "that isn't sql", [904] = 'no column with that name',
   [907] = 'a bracket is missing, or something else before it is wrong', [911] = "a character that sql doesn't have, often the ; at the end", [917] = 'a comma is missing', [918] = 'several tables have a column with this name',
-  [923] = 'from is missing, or a comma before it', [932] = "the types don't fit together", [933] = 'something is behind the end of the statement', [936] = 'something is missing in a list or a condition',
+  [923] = 'from is missing, or a comma before it', [932] = "the types don't fit together", [933] = 'something comes after the end of the statement', [936] = 'something is missing in a list or a condition',
   [942] = 'no table or view with that name, or this user is not allowed to see it', [947] = 'too few values', [955] = 'something with that name exists already', [972] = 'the name is too long',
   [979] = 'the column has to be in group by or inside of something like max()', [1000] = 'too many open cursors, often because nothing closes them', [1008] = 'not every variable has a value',
   [1013] = 'canceled by the program or the user', [1017] = 'wrong user or password', [1031] = "this user can't do that", [1033] = 'the database is starting or stopping', [1034] = "the database isn't running",

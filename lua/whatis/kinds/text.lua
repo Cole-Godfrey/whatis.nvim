@@ -22,9 +22,9 @@ end
 
 local url = {
   name = 'url encoded',
-  find = function(line, init)
+  find = function(line, init, ctx)
     local at = line:find('%%%x%x', init)
-    if not at then
+    if not at or util.is_batch(ctx) then
       return
     end
     local stop = [=[[%s"'`<>()%[%]{}|]]=]

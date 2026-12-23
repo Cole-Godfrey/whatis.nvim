@@ -43,7 +43,7 @@ local signs = {
   ['=~'] = 'fits a regex (bash, perl, ruby)',
   ['!~'] = "doesn't fit a regex (perl, ruby, awk)",
   ['<=>'] = 'compares and gives -1, 0 or 1. people call it the spaceship (ruby, php, c++, perl). in mysql it is an = that also works for null',
-  ['=>'] = 'what is behind it belongs to what is in front: a function in javascript, c# and scala, a value in php, ruby and rust',
+  ['=>'] = 'what comes after it belongs to what is in front: a function in javascript, c# and scala, a value in php, ruby and rust',
   ['->'] = 'a field of what a pointer points to in c, a method in php, what a function returns in rust, python and swift, a function in java and kotlin',
   ['::'] = 'something inside of a type or module (c++, rust, php, ruby). postgres changes the type with it, and haskell says which type something has',
   [':='] = 'makes a variable and sets it (go). in python it sets one in the middle of an expression, in makefiles it is worked out right away',
@@ -74,7 +74,7 @@ local signs = {
   ['&^'] = "the bits of the left side that the right one doesn't have (go)",
   ['!!'] = 'turns anything into true or false (javascript). in kotlin it is an error if there is null, and in a shell it is the last command',
   ['!$'] = 'the last word of the command before, in bash and zsh',
-  ['!'] = 'not. behind a value it says that it is never null (typescript, swift)',
+  ['!'] = 'not. after a value it says that it is never null (typescript, swift)',
   ['@@'] = 'a variable of the whole class (ruby), or one of the server (mysql, sql server)',
   ['<*>'] = 'puts a function and a value together that are both wrapped in something (haskell)',
   ['<$>'] = 'uses a function on what is inside, like map (haskell)',
@@ -98,7 +98,7 @@ local starts = {
   { '^id3$', 'an mp3 file with a title, an artist and so on' }, { '^bm$', 'a bmp picture' }, { '^\\x7felf$', 'a program for linux (elf)' }, { '^\\177elf$', 'a program for linux (elf)' },
   { '^\\x89png', 'a png picture' }, { '^\\211png', 'a png picture' }, { '^!<arch>$', 'a library for linking (.a), or a .deb package' }, { '^sqlite format 3$', 'a sqlite database' },
   { '^rar!$', 'a rar file' }, { '^bzh$', 'a file packed with bzip2' }, { '^wof2$', 'a font for websites (woff2)' }, { '^woff$', 'a font for websites (woff)' }, { '^otto$', 'an opentype font (.otf)' },
-  { '^ustar$', 'a tar archive. this is at byte 257, not at the start' }, { '^#!$', 'a script. behind it is the program that runs it' }, { '^\\0asm$', 'a webassembly file' }, { '^{\\rtf$', 'a rich text document (.rtf)' },
+  { '^ustar$', 'a tar archive. this is at byte 257, not at the start' }, { '^#!$', 'a script. the program that runs it comes after it' }, { '^\\0asm$', 'a webassembly file' }, { '^{\\rtf$', 'a rich text document (.rtf)' },
 }
 
 local short_escapes = {

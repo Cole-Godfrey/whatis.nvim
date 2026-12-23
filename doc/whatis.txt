@@ -82,7 +82,7 @@ in a terminal                                                *whatis-terminal*
     wat 0x5f3759df
     crontab -l | wat
 <
-the first one explains a value. the second one writes a note behind every line
+the first one explains a value. the second one writes a note after every line
 that has something to explain, and works with anything you pipe into it. it
 runs `nvim`, but without your config, so it always has the default settings.
 for machines without neovim there's a program with everything built in:
@@ -212,6 +212,7 @@ up on |K| and doesn't get a note.
                       others are. most access keys contain their account
     awk               $NF, NR==FNR and !seen[$0]++ in shell scripts
     base64            text in base64, or the type of a file in it
+    batch             %~dp0, %%~nxf, %*, %DATE:~0,4% and !x! in batch files
     capabilities      CapEff: 00000000a80425fb in /proc/1/status
     character         \u200b, U+202E, &nbsp; and invisible characters
     color             #1e1e2e, rgb(), hsl(), oklch(), oklab() and names like
@@ -236,6 +237,9 @@ up on |K| and doesn't get a note.
     error name        ECONNREFUSED, SQLITE_BUSY, ERR_CERT_DATE_INVALID, 42P01
     exit code *       137 and other codes with a meaning
     file type         the first line of xxd or hexdump -C
+    format            what %05.2f, %-10s, {x:>10,.2f}, {:#?} and {0:N2} write,
+                      for c, go, python, rust, java, .net and others, and what
+                      they read in scanf
     git               HEAD~3, main@{1}, @{u}, @@ -12,7 +12,9 @@ and the marks of a
                       conflict
     hash *            which hash it could be. hashes of nothing are certain

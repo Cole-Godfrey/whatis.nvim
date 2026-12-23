@@ -86,7 +86,7 @@ local parts = {
     return t.day .. nth(t.day), 'day, 1st to 31st'
   end,
   nth = function(t)
-    return nth(t.day), 'the st, nd, rd or th behind the day'
+    return nth(t.day), 'the st, nd, rd or th after the day'
   end,
   month_th = function(t)
     return t.month .. nth(t.month), 'month, 1st to 12th'

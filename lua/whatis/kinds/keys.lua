@@ -143,7 +143,7 @@ local api_key = {
   end,
 }
 
--- a key made since 2019 has the number of its account in it, behind the letters
+-- a key made since 2019 has the number of its account in it, after the letters
 local function account(id)
   local n = 0
   for c in id:sub(5, 14):gmatch('.') do

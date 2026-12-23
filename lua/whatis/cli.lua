@@ -172,7 +172,7 @@ return function(args)
   elseif args[1] or vim.uv.guess_handle(0) == 'tty' then
     io.stdout:write([[
 wat 0x5f3759df      explains a value
-crontab -l | wat    writes a note behind every line that has something to explain
+crontab -l | wat    writes a note after every line that has something to explain
 dmesg | wat --look  shows the text and lets you go from value to value
 wat --check src     finds comments that say something else than the value in front of them,
                     and date formats with a wrong letter, like YYYY-MM-dd in java
