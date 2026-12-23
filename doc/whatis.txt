@@ -8,7 +8,8 @@ needs neovim 0.10 or newer. nothing leaves your machine.
     commands ............................................... |whatis-commands|
     keys ................................................... |whatis-keys|
     in a terminal .......................................... |whatis-terminal|
-    in tmux .................................................... |whatis-tmux|
+    in kitty ............................................... |whatis-kitty|
+    in tmux ................................................ |whatis-tmux|
     settings ............................................... |whatis-setup|
     what it knows .......................................... |whatis-kinds|
     your own values ........................................ |whatis-custom|
@@ -80,6 +81,21 @@ https://github.com/Cole-Godfrey/whatis.nvim/releases/latest
 `wat --lsp` is a language server for other editors, with hover and inlay
 hints. inside neovim you don't need it, see |whatis-keys|.
 
+`wat --look` shows a text again with every value marked. tab goes to the next
+one, the arrow keys and clicks work too, and q closes it: >sh
+
+    docker compose logs | wat --look
+<
+==============================================================================
+in kitty                                                        *whatis-kitty*
+
+f1 marks every value on the screen like `wat --look`, and a click with alt
+explains one right away. get `wat` first, copy whatis.py from the plugin's
+folder next to your kitty.conf, and add this to kitty.conf: >
+
+    map f1 kitten whatis.py
+    mouse_map alt+left press grabbed,ungrabbed kitten whatis.py click
+<
 ==============================================================================
 in tmux                                                          *whatis-tmux*
 
@@ -98,6 +114,12 @@ these can go in front of it: >
 the first one is a key for copy mode, which explains the value under the
 cursor. the second one is another click to use, for terminals that keep alt
 and click for themselves.
+
+since tmux 3.3 there can also be a key that marks every value in the pane, like
+`wat --look`. with this it's the prefix and then e: >
+
+    set -g @whatis-look e
+<
 
 ==============================================================================
 settings                                       *whatis-setup* *whatis.setup()*

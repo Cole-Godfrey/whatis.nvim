@@ -101,6 +101,14 @@ function vim.tbl_keys(t)
   return out
 end
 
+function vim.tbl_values(t)
+  local out = {}
+  for _, v in pairs(t) do
+    out[#out + 1] = v
+  end
+  return out
+end
+
 function vim.spairs(t)
   local keys, i = vim.tbl_keys(t), 0
   table.sort(keys)

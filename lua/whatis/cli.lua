@@ -70,6 +70,21 @@ local function byte_at(line, x)
   end
 end
 
+-- how many lines the status line takes up at the top. popups count from there, and panes don't
+local function status_above(position, status)
+  return position == 'top' and (tonumber(status) or status == 'on' and 1) or 0
+end
+
+-- covers a pane with wat --look. the command for that comes from whatis.tmux
+local function look(wat, client, pane, left, top, width, height, position, status, scrolled)
+  local from = -(tonumber(scrolled) or 0)
+  tmux(
+    'display-popup', '-c', client, '-E', '-B', '-s', 'fg=terminal,bg=terminal',
+    '-x', left, '-y', tostring(top + height + status_above(position, status)), '-w', width, '-h', height,
+    'sh', '-c', 'tmux capture-pane -peJ -t "$1" -S "$2" -E "$3" | "$0" --look', wat, pane, tostring(from), tostring(from + height - 1)
+  )
+end
+
 -- whatis.tmux puts everything about a click into an option before it runs this
 local function popup()
   local client, width, height, position, status, pane, left, top, scrolled, x, y, line =
@@ -107,7 +122,7 @@ local function popup()
     h = h + math.ceil(n / w) -- long lines wrap
   end
   w, h = w + 2, h + 2 -- the border
-  local at = top + y + (position == 'top' and (tonumber(status) or status == 'on' and 1) or 0)
+  local at = top + y + status_above(position, status)
   local bottom = at + 1 + h <= tonumber(height) and at + 1 + h or math.max(at, h)
   -- hides the cursor, and closes on any key or click
   local show = "stty -echo -icanon; printf '\\033[?25l\\033[?1000h%s' \"$1\"; dd bs=1 count=1 >/dev/null 2>&1"
@@ -122,6 +137,11 @@ return function(args)
     explain(table.concat(args, ' ', 2))
   elseif args[1] == '--tmux' then
     popup()
+  elseif args[1] == '--tmux-look' then
+    look(unpack(args, 2))
+  elseif args[1] == '--look' then
+    colorful = true
+    require('whatis.look')(io.read('*a'), args[2], explained)
   elseif args[1] == '--lsp' then
     require('whatis.stdio')()
   elseif args[1] and not args[1]:find('^%-%-?h') then
@@ -130,6 +150,7 @@ return function(args)
     io.stdout:write([[
 wat 0x5f3759df      explains a value
 crontab -l | wat    writes a note behind every line that has something to explain
+dmesg | wat --look  shows the text and lets you go from value to value
 wat --lsp           is a language server for editors
 ]])
   else

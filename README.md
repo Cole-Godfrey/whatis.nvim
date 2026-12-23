@@ -1,6 +1,6 @@
 # whatis.nvim
 
-put your cursor on a magic number and see what it means. works in neovim, [in a terminal](#in-a-terminal), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
+put your cursor on a magic number and see what it means. works in neovim, [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -24,7 +24,7 @@ some of what it knows:
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
 | `localhost:5432` | postgres |
 | `e3b0c44298fc1c14...` | sha-256 of nothing, so whatever got hashed was empty |
-| `0x58465342` | "XFSB" |
+| `0xcccccccd` | compilers multiply by this instead of dividing by 10 |
 | `ttl = 604800` | 7 days |
 | `676.5203681218851` | from the lanczos approximation of the gamma function |
 | `43758.5453` | from the one-line random function that shaders copy from each other |
@@ -82,6 +82,14 @@ end)
 
 with `docker ps -a | wat` you see what `Exited (137)` means, for example.
 
+`wat --look` shows the same text again with every value marked. go from one to the next with tab, move around with the arrow keys or click on one, and you see what it means. `q` closes it:
+
+```sh
+docker compose logs | wat --look
+```
+
+![a terminal where the values stand out and everything else is dimmed. a box explains a unix time, then a number from a hash function, a password in base64, a cron schedule and an exit code](.github/look.gif)
+
 if you have the plugin, `wat` is already there. it runs in `nvim`, so you only have to link it into your `$PATH`. with lazy.nvim that's:
 
 ```sh
@@ -96,6 +104,23 @@ chmod +x ~/.local/bin/wat
 ```
 
 the one for windows is on [the releases page](https://github.com/Cole-Godfrey/whatis.nvim/releases/latest), and with rust you can build it yourself with `cargo install --git https://github.com/Cole-Godfrey/whatis.nvim`.
+
+## in kitty
+
+press `f1` and every value on the screen gets marked, like in the clip above. or hold alt and click on one to see what it means right away.
+
+get [`wat`](#in-a-terminal) first and put [whatis.py](whatis.py) next to your `kitty.conf`:
+
+```sh
+curl -fLo ~/.config/kitty/whatis.py https://raw.githubusercontent.com/Cole-Godfrey/whatis.nvim/main/whatis.py
+```
+
+then add these two lines to `kitty.conf`:
+
+```conf
+map f1 kitten whatis.py
+mouse_map alt+left press grabbed,ungrabbed kitten whatis.py click
+```
 
 ## in tmux
 
@@ -120,6 +145,12 @@ for a key that does the same in copy mode, or another click if your terminal kee
 ```tmux
 set -g @whatis-key K
 set -g @whatis-click C-MouseUp1Pane
+```
+
+since tmux 3.3 there can also be a key that marks every value in the pane, like in [this clip](#in-a-terminal). with this it's the prefix and then `e`:
+
+```tmux
+set -g @whatis-look e
 ```
 
 ## in helix and other editors

@@ -430,6 +430,15 @@ local several = whatis.explain('fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758
 check('several values, from left to right', vim.tbl_map(function(a) return a.text end, several), { '12.9898, 78.233, 43758.5453', '0x5f3759df' })
 check('and which is which', whatis.render(several)[4], 'well-known number  0x5f3759df')
 
+local function parts(line, col)
+  return vim.tbl_map(function(value)
+    return line:sub(value.from, value.to)
+  end, whatis.values(line, col))
+end
+check('values without plain numbers', parts('took 12345 at 1767225600, Exited (137)'), { '1767225600', '137' })
+check('any value at a column', parts('took 12345 at 1767225600, Exited (137)', 6), { '12345' })
+check('nothing at a column', parts('took 12345 at 1767225600', 2), {})
+
 -- the command for terminals. with $WAT it's the one that runs without neovim
 local function run_wat(args, stdin)
   local command = vim.env.WAT and { vim.env.WAT } or { vim.v.progpath, '-l', 'bin/wat' }

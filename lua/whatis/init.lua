@@ -142,6 +142,22 @@ function M.explain(text, col)
   return list
 end
 
+-- where the values of a line start and end, without plain numbers unless one is at `col`. columns start at 0
+---@param line string
+---@param col? integer
+---@return { from: integer, to: integer }[]
+function M.values(line, col)
+  local here, hits, skipped = look(0, line, (col or 0) + 1)
+  local list = {}
+  for _, hit in ipairs(col and answers(here) and here or hits) do
+    local last = list[#list]
+    if (col or hit.rank < 3) and (not last or hit.s + skipped > last.to) then
+      list[#list + 1] = { from = hit.s + skipped, to = hit.e + skipped }
+    end
+  end
+  return list
+end
+
 local function certain(hits)
   return vim.tbl_filter(function(hit)
     return hit.rank < 2

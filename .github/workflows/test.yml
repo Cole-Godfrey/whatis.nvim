@@ -43,3 +43,9 @@ jobs:
         run: |
           cargo build --release --locked --manifest-path cli/Cargo.toml
           WAT=cli/target/release/wat nvim -l tests/run.lua
+      - name: test the view in a terminal
+        if: runner.os != 'Windows'
+        run: |
+          command -v tmux || { sudo apt-get update && sudo apt-get install -y tmux; } || brew install tmux
+          sh tests/look.sh
+          sh tests/look.sh cli/target/release/wat
