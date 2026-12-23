@@ -93,6 +93,8 @@ vim.lsp.enable('whatis')
 - `:Whatis 0x5f3759df` explains whatever you type after it.
 - `:Whatis inline` writes a short note at the end of every line that has something to explain. run it again to turn that off.
 
+![a kubernetes file with notes behind the schedule, the image, a file mode and a number of seconds. a popup says that node 18 gets no fixes since 2025-04-30, and to use node 26 instead](.github/kube.png)
+
 you can also give it a key of its own, which works on a selection too:
 
 ```lua
