@@ -1,6 +1,6 @@
 [package]
 name = "wat"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2021"
 description = "explains magic numbers in a terminal, tmux and editors with language servers"
 repository = "https://github.com/Cole-Godfrey/whatis.nvim"
