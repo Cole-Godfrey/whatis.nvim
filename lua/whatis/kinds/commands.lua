@@ -32,21 +32,23 @@ local common = {
   ['--help'] = { means = 'explains how to use it', takes = '' }, ['--version'] = { means = 'which version it is', takes = '' },
 }
 
--- the flags of a command by their names, like -x and --color
-local tables = {}
----@return table<string, any> a whatis.Flag for each name, and in `long` the names with their value right behind them
+-- the flags of a command by their names, like -x and --color, and the names that have their value right behind them
+local tables, stems = {}, {}
+---@return table<string, whatis.Flag>
+---@return string[]
 local function flags_of(name)
   local flags = tables[name]
   if flags then
-    return flags
+    return flags, stems[name]
   end
-  flags = { long = {} }
-  tables[name] = flags
+  flags = {}
+  tables[name], stems[name] = flags, {}
   local command = data.commands[name]
   if command.also then
     for key, flag in pairs(flags_of(command.also)) do
-      flags[key] = key == 'long' and vim.list_extend({}, flag) or flag
+      flags[key] = flag
     end
+    vim.list_extend(stems[name], stems[command.also])
   end
   for names, means in (command[2] or ''):gmatch('([^|\n]+)|([^\n]+)') do
     for word in names:gmatch('%S+') do
@@ -58,18 +60,18 @@ local function flags_of(name)
       end
       flags[key] = { means = means, takes = takes }
       if takes == '*' then
-        table.insert(flags.long, key)
+        table.insert(stems[name], key)
       end
     end
   end
-  return flags
+  return flags, stems[name]
 end
 
 -- the flags in one word, and where in it the value of the last one starts
 ---@return { [1]: string, [2]: whatis.Flag }[]?
 ---@return integer? value
 local function read(name, word)
-  local flags, one = flags_of(name), data.commands[name].one
+  local flags, attached = flags_of(name)
   if flags[word] then
     return { { word, flags[word] } }
   elseif word:find('^%-%d+$') and flags['#'] then
@@ -81,7 +83,7 @@ local function read(name, word)
     return { { word, flag } }, at + 1
   end
   local start = '' -- like -Xmx4g and -Wl,-rpath,/lib
-  for _, key in ipairs(flags.long) do
+  for _, key in ipairs(attached) do
     start = #key > #start and vim.startswith(word, key) and key or start
   end
   if start ~= '' then
@@ -101,7 +103,7 @@ local function read(name, word)
     local more = flag.takes == '%' and word:match('^%d*', i + 1) or flag.takes ~= '' and word:sub(i + 1) or word:match('^' .. vim.pesc(letter) .. '*', i + 1)
     list[#list + 1] = { '-' .. letter .. more, flag }
     i = i + 1 + #more
-    if one and i <= #word then
+    if data.commands[name].one and i <= #word then
       return
     elseif more ~= '' and flag.takes ~= '' and flag.takes ~= '%' then
       return list, i - #more

@@ -1170,7 +1170,7 @@ for text, want in pairs({
   ['python3 -m venv .venv'] = 'python3 -m venv',
   ['cargo --version'] = 'cargo, --version',
   ['cargo install --version 1.2 x'] = 'cargo install, --version 1.2',
-  ['cargo test -- --nocapture'] = 'cargo test, --nocapture',
+  ['cargo test -- --nocapture'] = 'cargo test, --nocapture', ['ls -l long'] = 'ls, -l',
   ['ssh -vvv host'] = 'ssh, -vvv',
   ['kill -9 42'] = 'kill, -9',
   ['rm -rf ~'] = 'rm, -r, -f, ~',
