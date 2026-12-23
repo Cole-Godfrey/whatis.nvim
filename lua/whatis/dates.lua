@@ -172,6 +172,7 @@ end
 ---@field right table<string, string> how the parts that get mixed up are really written
 ---@field quotes? string what's between two of these letters is only text
 ---@field escape? boolean whether the letter after a \ is only text
+---@field percent? boolean whether its parts start with a %
 ---@field longest? integer
 
 ---@param text string
@@ -235,6 +236,7 @@ local strftime = list([[
   u=weekday w=weekday0 U=week_sunday:2 V=week:2 W=week_monday:2 y=year:2 Y=year:4 z=offset Z=zone n=newline t=tab %=percent
   D=%m/%d/%y F=%Y-%m-%d R=%H:%M T=%H:%M:%S X=%H:%M:%S r=%I:%M:%S_%p x=%m/%d/%y c=%a_%b_%e_%H:%M:%S_%Y v=%e-%b-%Y
 ]])
+local chrono = vim.tbl_extend('force', strftime, { f = 'fraction:9' }) -- for rust
 local mysql = list([[
   a=weekday_name:3 b=month_name:3 c=month D=day_th d=day:2 e=day f=fraction:6 H=hour:2 h=hour12:2 I=hour12:2 i=minute:2 j=year_day:3 k=hour l=hour12
   M=month_name m=month:2 p=half S=second:2 s=second:2 U=week_sunday:2 u=week_in_year:2 V=week_from_sunday:2 v=week:2 W=weekday_name w=weekday0 X=week_year_sunday:4 x=week_year:4
@@ -256,8 +258,9 @@ M.families = {
     tokens = dotnet, quotes = '\'"', escape = true,
     right = { year = 'yyyy', month = 'MM', day = 'dd', hour = 'HH', minute = 'mm', second = 'ss', fraction = 'fff' },
   },
-  strftime = { tokens = strftime, right = { year = '%Y', month = '%m', day = '%d', hour = '%H', minute = '%M', second = '%S' } },
-  mysql = { tokens = mysql, right = { year = '%Y', month = '%m', day = '%d', hour = '%H', minute = '%i', second = '%s' } },
+  strftime = { tokens = strftime, percent = true, right = { year = '%Y', month = '%m', day = '%d', hour = '%H', minute = '%M', second = '%S' } },
+  chrono = { tokens = chrono, percent = true, right = { year = '%Y', month = '%m', day = '%d', hour = '%H', minute = '%M', second = '%S' } },
+  mysql = { tokens = mysql, percent = true, right = { year = '%Y', month = '%m', day = '%d', hour = '%H', minute = '%i', second = '%s' } },
   php = {
     tokens = list([[
       d=day:2 D=weekday_name:3 j=day l=weekday_name N=weekday S=nth w=weekday0 z=year_day0 W=week:2 F=month_name m=month:2 M=month_name:3 n=month
@@ -315,7 +318,6 @@ end
 ---@return whatis.DatePart[]
 function M.read(text, family)
   local rules, out, i = M.families[family], {}, 1
-  local percent = family == 'strftime' or family == 'mysql'
   local function add(e, part, plain)
     local source = text:sub(i, e)
     i = e + 1
@@ -337,7 +339,9 @@ function M.read(text, family)
     local c = text:sub(i, i)
     local quote = rules.quotes and rules.quotes:find(c, 1, true) and (rules.quotes == '[]' and ']' or c)
     local close = quote and c ~= ']' and text:find(quote, i + 1, true)
-    if percent then
+    if rules.percent and text:find('^\\ ', i) then
+      add(i + 1, nil, ' ') -- in a shell script without quotes
+    elseif rules.percent then
       local _, e, flags, digits, letter = text:find('^\\?%%([-_0^#:.EO]*)(%d*)([%a%%])', i)
       local part = e and rules.tokens[letter]
       if part and flags:find('[-#]') and not part:find('%%') then
@@ -348,8 +352,8 @@ function M.read(text, family)
         part = part .. (part:find(':') and 'u' or ':u')
       elseif part and flags:find(':') and letter == 'z' then
         part = 'offset::'
-      elseif part and digits ~= '' and part:find('^fraction') then
-        part = (flags:find('.', 1, true) and 'point:' or 'fraction:') .. digits:sub(1, 1)
+      elseif part and part:find('^fraction') and (digits ~= '' or flags:find('.', 1, true)) then
+        part = (flags:find('.', 1, true) and 'point:' or 'fraction:') .. (digits ~= '' and digits:sub(1, 1) or part:match('%d'))
       end
       if part then
         add(e, part)

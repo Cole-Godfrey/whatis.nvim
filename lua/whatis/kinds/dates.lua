@@ -13,7 +13,7 @@ end
 
 local names = {
   java = 'java, kotlin, swift', joda = 'joda-time', angular = 'angular', moment = 'moment, day.js', dotnet = '.net', strftime = 'strftime', mysql = 'mysql', php = 'php',
-  sql = 'postgres, oracle', go = 'go',
+  sql = 'postgres, oracle', go = 'go', chrono = 'chrono',
 }
 
 ---@param family string
@@ -21,6 +21,9 @@ local names = {
 ---@return whatis.Answer?
 local function explain(text, family, ctx, sure)
   local utc = ctx.utc
+  if family == 'strftime' and util.language(ctx) == 'rust' then
+    family = 'chrono'
+  end
   local bang = family == 'strftime' and text:find('^!') and util.language(ctx) == 'lua'
   if bang then
     text, utc = text:sub(2), true

@@ -87,6 +87,29 @@ local keys = {
   { 'age1', 58, 'age, the public key that files get encrypted for' },
 }
 
+-- clerk, paystack and some others made keys that start like stripe's
+local function like_stripe(text, ctx)
+  local kind, mode, rest = text:match('^([ps])k_(%a+)_(.+)$')
+  if not kind then
+    return
+  end
+  local key, after = 'a secret key', ''
+  if kind == 'p' then
+    key, after = 'the public key', '. it may be in a web page'
+  end
+  local site = kind == 'p' and (util.from_base64(rest) or ''):match('^([%w.-]+%.%w+)%$$')
+  if site or util.has(ctx, { 'clerk' }) then
+    return ('clerk, %s for %s%s'):format(key, mode == 'live' and 'production' or 'development', after), site
+  end
+  local who = 'probably stripe'
+  if #rest == 40 and not rest:find('%X') or util.has(ctx, { 'paystack' }) then
+    who = 'paystack'
+  elseif #rest == 24 or rest:find('^51') or util.has(ctx, { 'stripe' }) then
+    who = 'stripe'
+  end
+  return ('%s, %s for %s%s'):format(who, key, mode == 'live' and 'real money' or 'tests', after)
+end
+
 local api_key = {
   name = 'api key',
   find = function(line, init)
@@ -103,14 +126,20 @@ local api_key = {
     end
     return s, e
   end,
-  explain = function(text)
+  explain = function(text, ctx)
     local best
     for _, key in ipairs(keys) do
       if vim.startswith(text, key[1]) and (not best or #key[1] > #best[1]) then
         best = key
       end
     end
-    return { title = 'api key', short = best[3], rows = { { 'for', best[3] } } }
+    local words, site = like_stripe(text, ctx)
+    words = words or best[3]
+    local rows = { { 'for', words } }
+    if site then
+      rows[2] = { 'server', site }
+    end
+    return { title = 'api key', short = words, rows = rows }
   end,
 }
 

@@ -129,6 +129,11 @@ local function in_calls(ctx, found)
     local init = ctx.lower:find(rule[2], 1, true) and 1 or nil
     while init do
       local _, last, s, e = ctx.lower:find(rule[3], init)
+      local more = s and rule[2] == 'date' and rule[1] == 'strftime'
+      while more do -- date +%F\ %T
+        more = ctx.line:match('^\\ [^%s"\'`)|;\\]*()', e)
+        e = more or e
+      end
       if s then
         local text = ctx.line:sub(s, e - 1)
         local family, sure = rule[1], true ---@type string?, boolean
