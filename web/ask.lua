@@ -13,17 +13,14 @@ function ask(text)
   return vim.json.encode({ lines = lines })
 end
 
--- what the pages about wrong comments and wrong dates call, for a file and for its text
-function wants(path)
-  return checker.can_check(path) and not checker.is_skipped(path)
+-- what the pages about wrong comments, dates and schedules call, for a file and for its text
+function wants(path, sort)
+  return checker.can_check(path) and not checker.is_skipped(path) and (sort ~= 'days' or path:find('%.ya?ml$') ~= nil or path:find('cron') ~= nil)
 end
-function check(path, text, dates)
-  local all, right, formats = checker.lines(vim.split(text, '\r?\n'), path)
-  local finds = {}
-  for _, find in ipairs(all) do
-    if (find.lie.text ~= nil) == dates then
-      finds[#finds + 1] = find
-    end
-  end
-  return vim.json.encode({ finds = finds, right = dates and formats or right - formats })
+function check(path, text, sort)
+  local all, right, dates, days = checker.lines(vim.split(text, '\r?\n'), path)
+  local finds = vim.tbl_filter(function(find)
+    return (find.lie.days and 'days' or find.lie.text and 'dates' or 'comments') == sort
+  end, all)
+  return vim.json.encode({ finds = finds, right = sort == 'dates' and dates or sort == 'days' and days or right - dates - days })
 end

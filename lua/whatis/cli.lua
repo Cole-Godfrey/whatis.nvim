@@ -146,7 +146,7 @@ local function check(paths)
     os.exit(2)
   end
   if colorful then
-    io.stderr:write(dim(('%d comments and date formats checked, %d wrong'):format(right + wrong, wrong)), '\n')
+    io.stderr:write(dim(('%d comments, date formats and schedules checked, %d wrong'):format(right + wrong, wrong)), '\n')
   end
   os.exit(wrong > 0 and 1 or 0)
 end

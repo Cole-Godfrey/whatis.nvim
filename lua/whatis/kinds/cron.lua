@@ -48,7 +48,13 @@ return {
     end,
     explain = function(text, ctx)
       local aws = text:match('^cron%((.*)%)$')
-      local spec = cron.parse(aws or text, aws ~= nil)
+      local how, where = cron.reader(aws or text, ctx)
+      if where == 'apscheduler' then -- its weekdays start with 0 for monday
+        text = text:gsub('%S+$', function(days)
+          return (days:gsub('(/?)(%d)', function(step, n) return step == '' and tostring(tonumber(n) + 1) or nil end))
+        end)
+      end
+      local spec = cron.parse(aws or text, aws ~= nil, how)
       local words = spec and cron.describe(spec)
       if not spec or not words then
         return
@@ -58,6 +64,12 @@ return {
         if f[1] and f[1].too_big then
           rows[#rows + 1] = { 'careful', ("%s starts over every %s, so it's the same as %d"):format(f[1].too_big, f[2], f[1].list[1]) }
         end
+      end
+      local meant = cron.meant(spec)
+      if meant then
+        rows[#rows + 1] = { 'careful', 'it runs when either the day or the weekday fits. ' .. (cron.only(text, spec, meant, how)) }
+      elseif where == 'apscheduler' and text:find('%d$') then
+        rows[#rows + 1] = { 'careful', "0 is monday for apscheduler, and it's sunday everywhere else" }
       end
       local zone = named_zone(ctx)
       if zone and zone:lower() ~= 'utc' then

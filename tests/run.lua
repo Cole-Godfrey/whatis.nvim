@@ -217,6 +217,19 @@ says('60 5 * * * cron')
 local leap = cron.next(assert(cron.parse('0 0 29 2 */7')), time.days(2089, 1, 1), 0, 1)
 check('leap days', { time.date(leap[1].days) }, { 2128, 2, 29 })
 says("cron.schedule('*/5 * * * *', job)", '*/5 * * * *', 'every 5 minutes')
+-- days and weekdays together. most need one of them to fit, and some need both
+local either, both = 'at 09:00 on the 1st to 7th, and also every monday', 'at 09:00 every monday, but only on day 1 to 7 of the month'
+says('0 9 1-7 * 1', '0 9 1-7 * 1', either, asked)
+says('0 9 1-7 * 1', '0 9 1-7 * 1', 'careful: it runs when either the day or the weekday fits. for only the first monday, write */100,1-7', asked)
+says('0 9 1-7,15-21 * 1', '0 9 1-7,15-21 * 1', 'careful: it runs when either the day or the weekday fits. for only the first and third monday, write */100,1-7,15-21', asked)
+says('0 9 8-14 * 1-5', '0 9 8-14 * 1-5', 'careful: it runs when either the day or the weekday fits. for only monday to friday of these days, the job has to look at the date itself', asked)
+says('0 9 */100,1-7 * 1', '0 9 */100,1-7 * 1', both, asked)
+says('schedule: "0 9 */100,1-7 * 1"', '0 9 */100,1-7 * 1', either, { path = '/x/job.yaml', lines = function() return { 'kind: CronJob' } end })
+says('@Scheduled(cron = "0 0 9 1-7 * 1")', '0 0 9 1-7 * 1', both, { path = '/x/Jobs.java' })
+says("cron('0 9 1-7 * 1')", '0 9 1-7 * 1', both, { path = '/x/Jenkinsfile' })
+says('"schedule": ["0 9 1-7 * 1"]', '0 9 1-7 * 1', both, { path = '/x/renovate.json' })
+says("cron.schedule('0 9 1-7 * 1', job)", '0 9 1-7 * 1', both, { path = '/x/a.js', lines = function() return { "import cron from 'node-cron'" } end })
+says("CronTrigger.from_crontab('0 9 * * 0')", '0 9 * * 0', 'at 09:00 every monday')
 says('"0 5 * * * *".to_owned()', '0 5 * * * *', 'every hour at :05')
 says('{"cron": "0 0 * * 0"}', '0 0 * * 0', 'at 00:00 every sunday')
 for text, want in pairs({
@@ -1044,8 +1057,8 @@ check('nothing at a column', parts('took 12345 at 1767225600', 2), {})
 -- comments that say something else than the value in front of them
 local checker = require('whatis.check')
 local function compare(path, line, above, below)
-  local finds, right = checker.lines({ above or '', line, below }, path)
-  return finds[1] and checker.message(finds[1].lie) or right > 0 and 'right' or 'nothing'
+  local finds, right, _, schedules = checker.lines({ above or '', line, below }, path)
+  return finds[1] and checker.message(finds[1].lie) or right > schedules and 'right' or schedules > 0 and 'a schedule' or 'nothing'
 end
 for _, case in ipairs({
   { 'a.ts', 'maxAge: 60 * 60 * 24 * 7, // 1 day', '60 * 60 * 24 * 7 is 7 days, the comment says 1 day' },
@@ -1147,7 +1160,7 @@ for _, case in ipairs({
   { 'a.yml', "- cron: '0 0 1 */6 *' # every 6 months" },
   { 'a.yml', "- cron: '0 9 * * 1-5' # daily, but not on weekends", 'nothing' },
   { '.github/workflows/a.yml', "- cron: '0 13 * * 1-5' # 8am ET" },
-  { '.github/workflows/a.yml', "- cron: '0 8 * * 1-5' # 8am ET", 'nothing', below = '  timezone: America/New_York' },
+  { '.github/workflows/a.yml', "- cron: '0 8 * * 1-5' # 8am ET", 'a schedule', below = '  timezone: America/New_York' },
   { 'a.yml', "- cron: '0 7 * * 1' # after the nightly jobs", 'nothing' },
   { 'a.yml', "- cron: '0 0 * * 1' # Sunday night (Monday 00:00 UTC)" },
   { '.github/workflows/a.yml', "- cron: '30 * * * *'", '30 * * * * is every hour at :30, the comment says every 30 minutes', above = '# run every 30 minutes' },
@@ -1165,12 +1178,12 @@ check('comments that count up', { checker.lines({
   'time.Sleep(time.Second)',
   'time.Sleep(1500 * time.Millisecond) // 2.5s',
   'time.Sleep(200 * time.Millisecond) // 2.7s',
-}, 'a.go') }, { {}, 0, 0 })
+}, 'a.go') }, { {}, 0, 0, 0 })
 check('the end of a longer comment', { checker.lines({
   '# there can be more runs than one,',
   '# but only one every hour',
   "- cron: '0 9 * * *'",
-}, 'a.yml') }, { {}, 0, 0 })
+}, 'a.yml') }, { {}, 0, 0, 0 })
 
 -- date formats with a wrong letter
 local week = '%s is the year that the week belongs to, so %s. the year is %s'
@@ -1218,6 +1231,27 @@ for _, case in ipairs({
   { 'LICENSE', "timestamp=$(date +'%G-%m-%d')", 'nothing', above = 'the MIT license' },
 }) do
   check('format: ' .. (case.above or '') .. case[2], compare(case[1], case[2], case.above), case[3] or 'right')
+end
+
+-- schedules that run on more days than they should
+local first = 'runs on the 1st to 7th, and also every monday. for only the first monday, write */100,1-7'
+for _, case in ipairs({
+  { '.github/workflows/a.yml', "- cron: '0 9 1-7 * 1'", first },
+  { '.github/workflows/a.yml', "- cron: '0 9 1-7 * MON'", first, above = '# First Monday of each month at 09:00 UTC' },
+  { '.github/workflows/a.yml', "- cron: '0 9 */100,1-7 * 1'" },
+  { '.github/workflows/a.yml', "- cron: '0 9 8-14 * 2'", 'runs on the 8th to 14th, and also every tuesday. for only the second tuesday, the job has to look at the date itself' },
+  { '.github/workflows/a.yml', "- cron: '0 9 1-7 * 1'", below = '    if [ "$(date -u +%u)" != 1 ]; then exit 0; fi' },
+  { '.github/workflows/a.yml', "- cron: '0 9 1 * 1'" },
+  { '.github/workflows/a.yml', "- cron: '0 9 1-7 * *'" },
+  { '.github/workflows/a.yml', "# - cron: '0 9 1-7 * 1'", 'nothing' },
+  { 'job.yaml', '  schedule: "0 9 1-7 * 1"', 'runs on the 1st to 7th, and also every monday. for only the first monday, the job has to look at the date itself', above = 'kind: CronJob' },
+  { 'values.yaml', '  schedule: "0 9 1-7 * 1"', 'nothing' },
+  { 'crontab', '0 9 1-7 * 1 /usr/bin/backup', first },
+  { '/etc/cron.d/backup', '0 9 1-7 * 1 root /usr/bin/backup', first },
+  { 'crontab', '0 9 1-7 * 1 [ "$(date +\\%u)" = 1 ] && /usr/bin/backup' },
+  { 'renovate.json', '"schedule": ["* 2 1-7 * 1"]', 'nothing' },
+}) do
+  check('schedule: ' .. (case.above or '') .. case[2] .. (case.below or ''), compare(case[1], case[2], case.above, case.below), case[3] or 'a schedule')
 end
 
 -- the command for terminals. with $WAT it's the one that runs without neovim

@@ -137,9 +137,58 @@ function M.systemd(text)
   end
 end
 
+local function join(list)
+  if #list < 2 then
+    return list[1] or ''
+  end
+  return table.concat(list, ', ', 1, #list - 1) .. ' and ' .. list[#list]
+end
+
+-- with a day of the month and a weekday, cron runs when either one fits, unless one of them starts with a *.
+-- some programs need both, and for some only a * on its own counts
+local needs_both = { 'renovate[^/\\]*$', 'jenkinsfile[^/\\]*$' }
+local with_seconds = { '%.java$', '%.kts?$', '%.groovy$', '%.scala$', '%.properties$' } -- spring
+
+---@param text string the schedule
+---@param ctx { path: string, line: string, lines: fun(): string[] }
+---@return ('both'|'either')?
+---@return ('github'|'kubernetes'|'crontab'|'apscheduler')? where
+function M.reader(text, ctx)
+  local path = ctx.path:lower()
+  local function is(patterns)
+    for _, pattern in ipairs(patterns) do
+      if path:find(pattern) then
+        return true
+      end
+    end
+    return false
+  end
+  if path:find('%.github[/\\]workflows[/\\]') then
+    return nil, 'github'
+  elseif path:find('crontabs?$') or path:find('%.cron$') or path:find('[/\\]cron%.d[/\\]') or path:find('[/\\]crontabs[/\\]') then
+    return nil, 'crontab'
+  elseif ctx.line:find('from_crontab(', 1, true) then
+    return 'both', 'apscheduler'
+  elseif is(needs_both) or select(2, vim.trim(text):gsub('%s+', '')) == 5 and is(with_seconds) then
+    return 'both'
+  elseif path:find('%.go$') or path:find('%.php$') then
+    return 'either'
+  end
+  local has = path:find('%.ya?ml$') and '^[%s-]*kind:%s*["\']?Cron%u' or path:find('%.[cm]?[jt]sx?$') and '["\']node%-cron["\']'
+  for _, line in ipairs(has and ctx.lines() or {}) do
+    if has and line:find(has) then
+      if path:find('%.ya?ml$') then
+        return 'either', 'kubernetes'
+      end
+      return 'both'
+    end
+  end
+end
+
 ---@param text string five fields, six with seconds first, or a name like @daily
 ---@param aws? boolean minute hour day month weekday year, with sunday as 1
-function M.parse(text, aws)
+---@param how? 'both'|'either' how the two day fields combine, from M.reader
+function M.parse(text, aws, how)
   if text:lower() == '@reboot' then
     return { reboot = true }
   end
@@ -172,15 +221,13 @@ function M.parse(text, aws)
   spec.month = field(f[4], 1, 12, month_names)
   spec.dow = field(f[5], 0, 7, day_names)
   if spec.minute and spec.hour and spec.dom and spec.month and spec.dow then
+    if how == 'both' then
+      spec.dom.star = true
+    elseif how == 'either' then
+      spec.dom.star, spec.dow.star = f[3]:find('^[*?]$') ~= nil, f[5]:find('^[*?]$') ~= nil
+    end
     return spec
   end
-end
-
-local function join(list)
-  if #list < 2 then
-    return list[1] or ''
-  end
-  return table.concat(list, ', ', 1, #list - 1) .. ' and ' .. list[#list]
 end
 
 -- { 1, 2, 3, 5 } with a name for each number becomes "one to three and five"
@@ -293,7 +340,9 @@ local function describe_time(spec)
   return at .. ', from ' .. blocks(hours, mins[1], mins[#mins]), true
 end
 
-local function describe_days(spec)
+---@return string? days like "on the 1st to 7th, and also every monday"
+---@return string? in_months
+function M.days(spec)
   local dom, dow, month = spec.dom, spec.dow, spec.month
   local on_date, on_weekday
   if not dom.any then
@@ -337,6 +386,54 @@ local function describe_days(spec)
   return days, in_months
 end
 
+local weeks = { [1] = 'first', [8] = 'second', [15] = 'third', [22] = 'fourth' }
+
+-- 1-7 together with a monday is meant as the first monday of the month, but cron runs on all of these days and on every
+-- monday
+---@param spec table from M.parse
+---@return string? meant like "the first monday"
+function M.meant(spec)
+  local dom, dow = spec.dom, spec.dow
+  if spec.reboot or dom.star or dow.star or dom.any or dow.any then
+    return
+  end
+  local which, i = {}, 1
+  while i <= #dom.list do
+    local from, to = dom.list[i], dom.list[i]
+    while dom.list[i + 1] == to + 1 do
+      i, to = i + 1, to + 1
+    end
+    i = i + 1
+    if (to - from) % 7 ~= 6 then
+      return
+    end
+    for week = from, to, 7 do
+      which[#which + 1] = weeks[week]
+    end
+  end
+  local days = ranges(dow.list, function(d) return time.weekdays[d] end)
+  if #which == 0 or #dow.list > 2 then
+    return days .. ' of these days'
+  end
+  return ('the %s %s'):format(join(which), days)
+end
+
+-- how to get what's meant
+---@param text string
+---@param spec table
+---@param meant string from M.meant
+---@param how? 'both'|'either'
+---@return string
+---@return string? instead
+function M.only(text, spec, meant, how)
+  -- with a * in front, both have to fit. */100 is only the 1st, so that has to be in there already
+  if how == 'either' or not spec.dom.has[1] then
+    return ('for only %s, the job has to look at the date itself'):format(meant)
+  end
+  local instead = text:gsub('^(%s*%S+%s+%S+%s+)(%S+)', '%1*/100,%2')
+  return ('for only %s, write %s'):format(meant, instead:match('^%s*%S+%s+%S+%s+(%S+)')), instead
+end
+
 ---@return string?
 function M.describe(spec)
   if spec.reboot then
@@ -346,7 +443,7 @@ function M.describe(spec)
   if not at then
     return
   end
-  local days, in_months = describe_days(spec)
+  local days, in_months = M.days(spec)
   if days then
     at = at .. (not whole_day and (days:find('^on ') or days:find('^every ')) and ' ' or ', ') .. days
   elseif not whole_day then

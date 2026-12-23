@@ -1,6 +1,7 @@
 -- finds comments that say something else than the value in front of them, like 60 * 60 * 24 * 7 // 1 day.
 -- it stays quiet unless the value is a time, a size or a schedule without a doubt.
--- it also finds date formats with a wrong letter, like YYYY-MM-dd in java
+-- it also finds date formats with a wrong letter, like YYYY-MM-dd in java, and schedules that run on more days than
+-- they should, like 0 9 1-7 * 1
 local cron = require('whatis.cron')
 local time = require('whatis.time')
 
@@ -10,9 +11,10 @@ local M = {}
 ---@field s integer where the wrong words start
 ---@field e integer
 ---@field value string the code it's about
----@field is string what that means, or what it should be in a date format
+---@field is string what that means, or what it should be in a date format or a schedule
 ---@field says string what the comment says
----@field text? string what's wrong with a date format
+---@field text? string what's wrong with a date format or a schedule
+---@field days? boolean it's a schedule that runs on too many days
 
 local function set(words)
   local out = {}
@@ -65,7 +67,7 @@ for words, list in pairs({
   ['css scss less'] = { '//', '/*', units = true },
   ['sol solidity'] = { '//', '/*', blocks = true },
   ['py python rb ruby sh bash zsh fish yaml yml toml conf cfg properties env dockerfile makefile make mk cmake pl pm perl r jl julia '
-    .. 'ex exs elixir nix tcl nim cr crystal awk'] = hashes,
+    .. 'ex exs elixir nix tcl nim cr crystal awk crontab cron'] = hashes,
   ['tf tfvars hcl terraform php'] = { '#', '//', '/*', units = true },
   ['sql'] = { '--', '/*' },
   ['lua hs haskell elm'] = { '--' },
@@ -86,6 +88,7 @@ end
 function M.signs(path, ft)
   local name = path:match('[^/\\]*$'):lower()
   return signs[ft or ''] or signs[name:match('%.(%w+)$') or ''] or signs[name:match('^%a+') or '']
+    or path:find('[/\\]cron%.d[/\\]') and hashes or nil
 end
 
 local programs = { node = 'js', deno = 'js', bun = 'js', dash = 'sh', ksh = 'sh', ash = 'sh', gawk = 'awk', luajit = 'lua', rscript = 'r', tclsh = 'tcl' }
@@ -1056,6 +1059,44 @@ local function check_formats(line, list, ctx)
   return lies, right
 end
 
+-- schedules --------------------------------------------------------------------------------------
+
+-- some jobs start on too many days and then look at the date themselves
+---@param lines string[]
+local function looks_at_date(lines)
+  for _, line in ipairs(lines) do
+    if line:find('date .*%+.*%%[uwaA]') or line:find('get%a*Day%(') or line:find('weekday%(') then
+      return true
+    end
+  end
+  return false
+end
+
+-- a schedule that runs on more days than it should
+---@param line string
+---@param list whatis.Signs
+---@param ctx table with a path and lines
+---@return (whatis.Lie|false)? lie nothing if there's no schedule
+local function check_days(line, list, ctx)
+  local s, e = cron.find(line, 1, true)
+  local comment = find_comment(line, list)
+  if not s or comment and comment < s then
+    return
+  end
+  local text = line:sub(s, e)
+  local how, where = cron.reader(text, { path = ctx.path, line = line, lines = ctx.lines })
+  local spec = where and where ~= 'apscheduler' and cron.parse(text, false, how)
+  if not spec then
+    return
+  end
+  local meant = cron.meant(spec)
+  if not meant or looks_at_date(where == 'crontab' and { line } or ctx.lines()) then
+    return false
+  end
+  local words, instead = cron.only(text, spec, meant, how)
+  return { s = s, e = e, value = text, is = instead or '', says = '', text = ('runs %s. %s'):format(cron.days(spec), words), days = true }
+end
+
 -- files ------------------------------------------------------------------------------------------
 
 ---@class whatis.Find
@@ -1079,18 +1120,19 @@ local function is_ignored(line)
   return line:find('wat-ignore', 1, true) ~= nil
 end
 
--- everything that the comments and date formats in a file get wrong
+-- everything that the comments, date formats and schedules in a file get wrong
 ---@param lines string[]
 ---@param path string
 ---@param ft? string
 ---@return whatis.Find[] finds
 ---@return integer right how many are fine
 ---@return integer formats how many of those are date formats
+---@return integer schedules and how many are schedules
 function M.lines(lines, path, ft)
   ft = ft or not M.signs(path) and not has_ending(path) and by_first_line(lines[1] or '') or nil
-  local list, finds, right, formats = M.signs(path, ft), {}, 0, 0
+  local list, finds, right, formats, schedules = M.signs(path, ft), {}, 0, 0, 0
   if not list then
-    return finds, right, formats
+    return finds, right, formats, schedules
   end
   local ctx = { path = path, ft = ft, lines = function() return lines end }
   local hints = pieces_in(lines)
@@ -1113,6 +1155,12 @@ function M.lines(lines, path, ft)
         local above = is_comment(before, list) and not is_comment(lines[row - 2] or '', list) and not is_ignored(before) and before or nil
         local zone = (before .. after):lower():find('timezone') and 'other' or path:find('%.github[/\\]workflows') and 'utc' or nil
         lie, in_above = M.schedule(line, list, above, zone)
+        local days = check_days(line, list, ctx)
+        if days then
+          finds[#finds + 1] = { row = row, lie = days }
+        elseif days == false then
+          right, schedules = right + 1, schedules + 1
+        end
       end
       if lie == nil then
         lie = M.line(line, list, function(back) return lines[row - back] end)
@@ -1127,7 +1175,7 @@ function M.lines(lines, path, ft)
       end
     end
   end
-  return finds, right, formats
+  return finds, right, formats, schedules
 end
 
 ---@param lie whatis.Lie
@@ -1145,7 +1193,7 @@ local function fix(lie)
   if not lie.text and cron.find(lie.value, 1) and not (lie.says:lower():find('^every ') and lie.is:find('^every [%w ]+$') and not lie.is:find(' at ')) then
     return -- '9:30 utc' would become 'at 10:30 utc every sunday'
   end
-  return lie.is
+  return lie.is ~= '' and lie.is or nil
 end
 
 -- the same for a language server, which can put it in for you

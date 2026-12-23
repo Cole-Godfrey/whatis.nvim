@@ -151,6 +151,14 @@ it also finds date formats with a wrong letter: >
 in the first one, `YYYY` is the year that the week belongs to, so the last days
 of december can get the next year. in the second, `MM` is the month again.
 
+and it finds schedules in github workflows, kubernetes and crontabs that run on
+too many days: >
+
+    - cron: '0 9 1-7 * 1'
+<
+that looks like the first monday of the month, but cron runs it when either the
+day or the weekday fits, so on each of the first seven days and every monday.
+
 `wat --check` prints them for every file that git knows in this folder, or for
 the files and folders you give it. it returns 1 when it finds one, so it can
 run in ci. |:Whatis-check| puts them into the |quickfix| list, and with

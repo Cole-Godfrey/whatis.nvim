@@ -161,11 +161,13 @@ src/upload.go:28:38: 128 << 20 is 128 MB, the comment says 64MB
 
 it also finds date formats with a wrong letter. `new SimpleDateFormat("YYYY-MM-dd")` in java and `dateFormat = "YYYY-MM-dd"` in swift write `2027-12-28` in the last days of 2026, because `YYYY` is the year that the week belongs to.
 
+and it finds schedules like `0 9 1-7 * 1`. that looks like the first monday of the month, but cron runs it on each of the first seven days and on every monday.
+
 it goes through every file that git knows, or the files and folders you name. if it complains about something that's fine, write `wat-ignore` into a comment on that line. in neovim, `:Whatis check` puts the same into the quickfix list, and with `vim.lsp.enable('whatis')` you get a warning while you write, and `gra` on it writes what's right.
 
 ![a typescript file in neovim with a yellow warning behind four lines, like "60 * 60 * 24 * 7 is 7 days, the comment says 1 day"](.github/check.png)
 
-in 7,941 projects on github, [1 in 160 comments like these was wrong](https://cole-godfrey.github.io/whatis.nvim/comments.html), and [in these programs, 2027 starts on december 27](https://cole-godfrey.github.io/whatis.nvim/years.html). on both pages you can also check a repository without installing anything.
+in 7,941 projects on github, [1 in 160 comments like these was wrong](https://cole-godfrey.github.io/whatis.nvim/comments.html). [in these programs, 2027 starts on december 27](https://cole-godfrey.github.io/whatis.nvim/years.html), and [these monthly jobs run ten times a month](https://cole-godfrey.github.io/whatis.nvim/monthly.html). on each of these pages you can also check a repository without installing anything.
 
 in a github workflow, these steps fail when there's a wrong one, and show it next to its line:
 
