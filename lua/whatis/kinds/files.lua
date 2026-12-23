@@ -119,6 +119,75 @@ local function from_decimal(text, before)
   return before:find('mode["\']?%s*[:=]%s*$') and decimal[text] or nil
 end
 
+-- one part of u+rwx,go-w
+local function change(text)
+  local who, sign, what = text:match('^([ugoa]*)([-+=])([rwxXst]*)$')
+  if not who or what == '' and sign ~= '=' then
+    return
+  end
+  local usual = who == '' and what:find('w') and sign == '+'
+  local people = {}
+  people[#people + 1] = (usual or who:find('u')) and 'the owner' or nil
+  people[#people + 1] = who:find('g') and 'the group' or nil
+  people[#people + 1] = who:find('o') and 'others' or nil
+  local all = who == '' and not usual or who:find('a') or #people == 3
+  local names = all and 'everyone' or table.concat(people, ' and ')
+  local can, rows = {}, {}
+  for _, right in ipairs({ { 'r', 'read' }, { 'w', 'write' }, { 'x', 'run it' }, { 'X', 'enter folders' } }) do
+    can[#can + 1] = what:find(right[1]) and right[2] or nil
+  end
+  local list = table.concat(can, ', '):gsub(', ([^,]+)$', sign == '-' and ' or %1' or ' and %1')
+  if sign == '=' then
+    rows[1] = #can == 3 and what:find('x') and names .. ' can do everything' or #can == 0 and (all and 'nobody can do anything' or names .. " can't do anything") or names .. ' can only ' .. list
+  elseif #can > 0 then
+    rows[1] = sign == '+' and names .. ' can ' .. list .. ' too' or all and 'nobody can ' .. list .. ' anymore' or names .. " can't " .. list .. ' anymore'
+  end
+  local on = sign ~= '-'
+  if what:find('s') and who:find('u') then
+    rows[#rows + 1] = on and 'runs as its owner' or "doesn't run as its owner anymore"
+  elseif what:find('s') and who:find('g') then
+    rows[#rows + 1] = on and 'runs as its group. new files in a folder get that group' or "doesn't run as its group anymore. new files in a folder don't get it either"
+  end
+  if what:find('t') then
+    rows[#rows + 1] = on and 'files inside can only be deleted by their owner' or 'others can delete files inside again'
+  end
+  return #rows > 0 and table.concat(rows, '. ') or nil, usual, what:find('X')
+end
+
+-- +x, u+rwx,go-w and a=rX
+local function changes(text)
+  local rows, careful, folders = {}, nil, nil
+  for part in text:gmatch('[^,]+') do
+    local means, usual, enter = change(part)
+    if not means then
+      return
+    end
+    rows[#rows + 1] = { part, means }
+    careful, folders = careful or usual, folders or enter
+  end
+  if #rows == 0 then
+    return
+  end
+  if #rows == 1 then
+    rows[1][1] = 'means'
+  end
+  rows[#rows + 1] = folders and { 'X', 'only counts for folders and files that somebody can run already' } or nil
+  rows[#rows + 1] = careful and { 'careful', 'without u, g, o or a it only gives what the umask allows. a+w is for everyone' } or nil
+  return { title = 'file mode', rows = rows, rank = 1 }
+end
+
+-- where the first one behind a chmod is
+local function find_change(line, init)
+  for from in line:gmatch('chmod()%f[%W]') do
+    for s, e in line:match('^[^;|&]*', from):gmatch('%f[^%s"\'`=]()[ugoa]*[-+=][rwxXst,ugoa=+-]*()%f[%s"\'`,)%]}%z]') do
+      s, e = from + s - 1, from + e - 2
+      if s >= init and changes(line:sub(s, e)) then
+        return s, e
+      end
+    end
+  end
+end
+
 ---@class whatis.Mode
 ---@field letters string
 ---@field special integer setuid, setgid and sticky
@@ -166,13 +235,20 @@ local mode = {
     local s, e = find_any(line, init)
     local _, _, from, to = line:find('%-%a*m()[0-7][0-7][0-7][0-7]?()%f[%W]', init) -- install -Dm755
     if from and (not s or from < s) then
-      return from, to - 1
+      s, e = from, to - 1
+    end
+    from, to = find_change(line, init)
+    if from and (not s or from < s) then
+      return from, to
     end
     return s, e
   end,
   explain = function(text, ctx, s)
     if git[text] then
       return { title = 'git file mode', short = git[text], rows = { { 'means', git[text] } }, rank = ctx.asked and 3 or 1 }
+    end
+    if text:find('^[ugoa]*[-+=]') and not text:find('^[-dlbcps]?' .. rwx .. '$') then
+      return changes(text)
     end
     local before = ctx.lower:sub(math.max(s - 16, 1), s - 1)
     local octal_mode = from_decimal(text, before)
