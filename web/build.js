@@ -15,7 +15,7 @@ for (const file of (await readdir('../lua', { recursive: true })).filter((f) => 
   code += `\npackage.preload['${name}'] = function(...)\n${await read('../lua/' + file)}\nend\n`
 }
 code += await read('ask.lua')
-await writeFile('site/whatis.lua', code)
+await writeFile('site/whatis.txt', code)
 
 await build({
   entryPoints: ['page.js'],

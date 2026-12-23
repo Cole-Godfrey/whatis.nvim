@@ -5,7 +5,7 @@ import { Lua } from 'wasmoon-lua5.1'
 const read = (file) => readFile(new URL(file, import.meta.url), 'utf8')
 const [tests] = (await read('../tests/run.lua')).split('-- everything needs a title and rows')
 const lua = await Lua.create()
-await lua.doString(await read('site/whatis.lua'))
+await lua.doString(await read('site/whatis.txt'))
 const said = await lua.doString(`
   vim.inspect = vim.json.encode
   local out = {}

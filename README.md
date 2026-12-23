@@ -1,6 +1,6 @@
 # whatis.nvim
 
-put your cursor on a magic number and see what it means. works in neovim, [in tmux](#in-tmux) and [in a terminal](#in-a-terminal).
+put your cursor on a magic number and see what it means. works in neovim, [in tmux](#in-tmux) and [in a terminal](#in-a-terminal), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -29,7 +29,7 @@ some of what it knows:
 | `676.5203681218851` | from the lanczos approximation of the gamma function |
 | `43758.5453` | from the one-line random function that shaders copy from each other |
 
-it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding and plain hex, binary and octal.
+it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding and plain hex, binary and octal. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
 
 everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 
@@ -79,6 +79,8 @@ end)
 `bin/wat` does the same outside the editor. give it a value, or pipe anything into it and it writes a note behind every line that has something to explain:
 
 ![crontab -l piped into wat, with a note behind each line like "at 09:00 every monday". below that, wat 1767225600 shows the time in utc and local time](.github/wat.png)
+
+with `docker ps -a | wat` you see what `Exited (137)` means, for example.
 
 it only needs `nvim` in your `$PATH`. link it into a folder that's in there too. this is the path if you use lazy.nvim:
 

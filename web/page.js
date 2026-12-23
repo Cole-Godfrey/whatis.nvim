@@ -45,7 +45,7 @@ const lines = (all) => {
 }
 
 const lua = await Lua.create({ customWasmUri: 'lua.wasm' })
-await lua.doString(await (await fetch('whatis.lua')).text())
+await lua.doString(await (await fetch('whatis.txt')).text())
 const ask = lua.global.get('ask')
 
 const show = () => {
