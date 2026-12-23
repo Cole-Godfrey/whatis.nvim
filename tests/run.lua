@@ -220,10 +220,10 @@ says("cron.schedule('*/5 * * * *', job)", '*/5 * * * *', 'every 5 minutes')
 -- days and weekdays together. most need one of them to fit, and some need both
 local either, both = 'at 09:00 on the 1st to 7th, and also every monday', 'at 09:00 every monday, but only on day 1 to 7 of the month'
 says('0 9 1-7 * 1', '0 9 1-7 * 1', either, asked)
-says('0 9 1-7 * 1', '0 9 1-7 * 1', 'careful: it runs when either the day or the weekday fits. for only the first monday, write */100,1-7', asked)
-says('0 9 1-7,15-21 * 1', '0 9 1-7,15-21 * 1', 'careful: it runs when either the day or the weekday fits. for only the first and third monday, write */100,1-7,15-21', asked)
+says('0 9 1-7 * 1', '0 9 1-7 * 1', 'careful: it runs when either the day or the weekday fits. for only the first monday, write */31,1-7', asked)
+says('0 9 1-7,15-21 * 1', '0 9 1-7,15-21 * 1', 'careful: it runs when either the day or the weekday fits. for only the first and third monday, write */31,1-7,15-21', asked)
 says('0 9 8-14 * 1-5', '0 9 8-14 * 1-5', 'careful: it runs when either the day or the weekday fits. for only monday to friday of these days, the job has to look at the date itself', asked)
-says('0 9 */100,1-7 * 1', '0 9 */100,1-7 * 1', both, asked)
+says('0 9 */31,1-7 * 1', '0 9 */31,1-7 * 1', both, asked)
 says('schedule: "0 9 */100,1-7 * 1"', '0 9 */100,1-7 * 1', either, { path = '/x/job.yaml', lines = function() return { 'kind: CronJob' } end })
 says('@Scheduled(cron = "0 0 9 1-7 * 1")', '0 0 9 1-7 * 1', both, { path = '/x/Jobs.java' })
 says("cron('0 9 1-7 * 1')", '0 9 1-7 * 1', both, { path = '/x/Jenkinsfile' })
@@ -1234,10 +1234,11 @@ for _, case in ipairs({
 end
 
 -- schedules that run on more days than they should
-local first = 'runs on the 1st to 7th, and also every monday. for only the first monday, write */100,1-7'
+local first = 'runs on the 1st to 7th, and also every monday. for only the first monday, write */31,1-7'
 for _, case in ipairs({
   { '.github/workflows/a.yml', "- cron: '0 9 1-7 * 1'", first },
   { '.github/workflows/a.yml', "- cron: '0 9 1-7 * MON'", first, above = '# First Monday of each month at 09:00 UTC' },
+  { '.github/workflows/a.yml', "- cron: '0 9 */31,1-7 * 1'" },
   { '.github/workflows/a.yml', "- cron: '0 9 */100,1-7 * 1'" },
   { '.github/workflows/a.yml', "- cron: '0 9 8-14 * 2'", 'runs on the 8th to 14th, and also every tuesday. for only the second tuesday, the job has to look at the date itself' },
   { '.github/workflows/a.yml', "- cron: '0 9 1-7 * 1'", below = '    if [ "$(date -u +%u)" != 1 ]; then exit 0; fi' },

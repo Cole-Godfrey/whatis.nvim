@@ -426,11 +426,11 @@ end
 ---@return string
 ---@return string? instead
 function M.only(text, spec, meant, how)
-  -- with a * in front, both have to fit. */100 is only the 1st, so that has to be in there already
+  -- with a * in front, both have to fit. */31 is only the 1st, so that has to be in there already
   if how == 'either' or not spec.dom.has[1] then
     return ('for only %s, the job has to look at the date itself'):format(meant)
   end
-  local instead = text:gsub('^(%s*%S+%s+%S+%s+)(%S+)', '%1*/100,%2')
+  local instead = text:gsub('^(%s*%S+%s+%S+%s+)(%S+)', '%1*/31,%2')
   return ('for only %s, write %s'):format(meant, instead:match('^%s*%S+%s+%S+%s+(%S+)')), instead
 end
 
