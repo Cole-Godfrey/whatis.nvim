@@ -12,7 +12,7 @@ local function formats()
 end
 
 local names = {
-  java = 'java, kotlin, swift', joda = 'joda-time', moment = 'moment, day.js', dotnet = '.net', strftime = 'strftime', mysql = 'mysql', php = 'php',
+  java = 'java, kotlin, swift', joda = 'joda-time', angular = 'angular', moment = 'moment, day.js', dotnet = '.net', strftime = 'strftime', mysql = 'mysql', php = 'php',
   sql = 'postgres, oracle', go = 'go',
 }
 
@@ -41,7 +41,7 @@ local function explain(text, family, ctx, sure)
     rows[#rows + 1] = { '!', 'in utc' }
   end
   vim.list_extend(rows, dates().rows(text, family, ctx.now, utc))
-  local name = family == 'java' and formats().by_language[util.language(ctx)] == 'moment' and 'date-fns, luxon, angular' or names[family]
+  local name = family == 'java' and formats().by_language[util.language(ctx)] == 'moment' and 'date-fns, luxon' or names[family]
   return { title = 'date format (' .. name .. ')', short = 'like ' .. rows[1][2], rows = rows }
 end
 

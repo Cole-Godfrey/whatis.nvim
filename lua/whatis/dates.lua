@@ -215,6 +215,12 @@ for token, part in pairs(list('x=week_year xx=week_year:2 xxxx=week_year:4 ZZ=of
   joda[token] = part
 end
 
+-- weeks always start on mondays there
+local angular = {}
+for token, part in pairs(java) do
+  angular[token] = part:gsub('^week_year_us', 'week_year')
+end
+
 local dotnet = list([[
   y=year:2 yy=year:2 yyy=year:4 yyyy=year:4 M=month MM=month:2 MMM=month_name:3 MMMM=month_name d=day dd=day:2 ddd=weekday_name:3 dddd=weekday_name
   H=hour HH=hour:2 h=hour12 hh=hour12:2 m=minute mm=minute:2 s=second ss=second:2 sss=second:3 t=half:1 tt=half K=offset::Z z=offset:h zz=offset:h zzz=offset:: g=era gg=era
@@ -241,6 +247,7 @@ local in_java = { year = 'yyyy', month = 'MM', day = 'dd', hour = 'HH', minute =
 M.families = {
   java = { tokens = java, quotes = "'", right = in_java },
   joda = { tokens = joda, quotes = "'", right = in_java },
+  angular = { tokens = angular, quotes = "'", right = in_java },
   moment = {
     tokens = moments, quotes = '[]', escape = true,
     right = { year = 'YYYY', month = 'MM', day = 'DD', hour = 'HH', minute = 'mm', second = 'ss', fraction = 'SSS' },
@@ -424,6 +431,7 @@ end
 ---@return whatis.DateMistake?
 function M.mistake(text, family)
   local right, has, all, at = M.families[family].right, {}, {}, 1
+  local dated -- whether there's a month next to a day or a year
   for _, part in ipairs(M.read(text, family)) do
     for _, piece in ipairs(part.made_of and M.read(part.made_of, family) or { part }) do
       if piece.name then
@@ -434,6 +442,11 @@ function M.mistake(text, family)
     at = at + #part.source
   end
   local month, day, clock = has.month or has.month_name, has.day or has.day_th, has.minute or has.second
+  for n, part in ipairs(all) do
+    for _, near in ipairs({ all[n - 1] or {}, all[n + 1] or {} }) do
+      dated = dated or part.name == 'month' and not part.inside and (near.name == 'day' or near.name == 'year')
+    end
+  end
 
   ---@param part table
   ---@param words string with a %s for the piece, and one for the right one
@@ -454,7 +467,7 @@ function M.mistake(text, family)
     if name == 'month' and (before.name or ''):find('^hour') and after.name ~= 'day' and after.name ~= 'year' then
       return wrong(part, '%s is the month. the minute is %s', right.minute, true)
     elseif name == 'minute' and (before.name == 'year' or before.name == 'day' or after.name == 'year' or after.name == 'day')
-      and not (before.name or ''):find('^hour') and before.name ~= 'second' then
+      and not (before.name or ''):find('^hour') and before.name ~= 'second' and not dated then
       return wrong(part, '%s is the minute. the month is %s', right.month, true)
     elseif name == 'minute' and before.name == 'minute' and not has.second then
       return wrong(part, '%s is there twice. the second is %s', right.second, true)

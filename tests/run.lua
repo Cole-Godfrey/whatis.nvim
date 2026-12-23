@@ -1148,6 +1148,12 @@ for _, case in ipairs({
   { 'a.py', "now.strftime('%G-W%V')" },
   { 'a.py', "now.strftime('%Y-%M-%D')", '%M is the minute. the month is %m' },
   { 'a.lua', "{ fmt = '%Y-%M-%DT%h:%m' }", 'nothing' },
+  { 'a.html', "{{ sent | date: 'YYYY-MM-dd' }}", week:format('YYYY', iso, 'yyyy') },
+  { 'a.html', '{{ sent | date("YYYY-MM-DD HH:mm") }}' },
+  { 'a.java', [["to_timestamp('2014-02-13 00:30:30', 'YYYY-MM-dd HH:mm:ss')"]], 'nothing' },
+  { 'a.java', [["to_timestamp(:sent, 'YYYY-MM-dd H24:MI:SS')"]] },
+  { 'a.java', [["to_char(sent, 'YYYY-MM-DD HH24:mm')"]], 'mm is the month. the minute is MI' },
+  { 'a.kt', 'GMTDateParser("dd-MMM-YYYY hh:mm:ss zzz")', 'nothing' },
 }) do
   check('format: ' .. (case.above or '') .. case[2], compare(case[1], case[2], case.above), case[3] or 'right')
 end

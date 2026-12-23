@@ -21,7 +21,7 @@ local called = {
   { 'java', 'fastdateformat', 'getinstance%(%s*"()[^"]+()"' }, { 'java', 'jsonformat', 'pattern%s*=%s*"()[^"]+()"' },
   { 'java', 'datetimeformat', 'datetimeformat%(%s*[pattern%s=]*"()[^"]+()"' }, { 'java', 'dateformat', '%f[%w]dateformat%(%s*[\'"]()[^\'"]+()[\'"]' },
   { 'java', 'dateformat', '%.dateformat%s*=%s*"()[^"]+()"' }, { 'java', 'setdateformat', 'setdateformat[:(]%s*@?"()[^"]+()"' },
-  { 'joda', '%{+', '%%{%+()[^{}]+()}' }, { 'java', '%d{', '%%d{()[^{}]+()}' }, { 'java', '%date{', '%%date{()[^{}]+()}' }, { 'java', 'date', '|%s*date%s*:%s*[\'"]()[^\'"%%]+()[\'"]' },
+  { 'joda', '%{+', '%%{%+()[^{}]+()}' }, { 'java', '%d{', '%%d{()[^{}]+()}' }, { 'java', '%date{', '%%date{()[^{}]+()}' }, { 'angular', 'date', '|%s*date%s*:%s*[\'"]()[^\'"%%]+()[\'"]' },
   { 'java', 'toformat', '%.toformat%(%s*[\'"`]()[^"`]-()[\'"`]%)' },
   { 'dotnet', 'parseexact', 'parseexact%([^"]*"()[^"]+()"' }, { 'dotnet', 'customformat', 'customformat%s*=%s*"()[^"]+()"' },
   { 'dotnet', 'get-date', '%-format%s+["\']?()[%w%-/.:_ \']-()["\')|;]' },
@@ -130,18 +130,23 @@ local function in_calls(ctx, found)
       local _, last, s, e = ctx.lower:find(rule[3], init)
       if s then
         local text = ctx.line:sub(s, e - 1)
-        local family = rule[1] ---@type string?
-        if family == 'sql' and not text:find('%u%u') or family == 'mysql' and not text:find('%%') then
+        local family, sure = rule[1], true ---@type string?, boolean
+        local not_php = family == 'php' and util.language(ctx) ~= 'php'
+        if family == 'mysql' and not text:find('%%') then
           family = 'java' -- spark and hive
-        elseif family == 'php' and util.language(ctx) ~= 'php' and not M.only_format(text, 'php') then
+        elseif family == 'sql' and (not text:find('%u%u') or text:find('MM.*mm') and not text:find('DD') and not text:find('HH%d')) then
+          family, sure = 'java', not text:find('YY') -- spark, hive and drill
+        elseif not_php and text:find('YY') then
+          family = 'moment' -- nunjucks
+        elseif not_php and not M.only_format(text, 'php') then
           family = nil
-        elseif family == 'java' and rule[2] == 'date' and not text:find('yy') and not text:find('MM') and not text:find('mm') then
+        elseif family == 'angular' and not text:find('yy') and not text:find('MM') and not text:find('mm') then
           family = M.only_format(text, 'php') and 'php' or nil -- django and twig
         end
         local _, count = has_parts(family and not text:find('%$[%a{]') and dates().read(text, family) or {})
         local word = family and family ~= 'strftime' and text:find('^%l%l%l+$') and not text:find('^(%l)%1+$')
         if count > 0 and not word and (family ~= 'php' or text:find('[^%a]') or text:find('%u')) then
-          add(found, s, e - 1, family, true, rule[2])
+          add(found, s, e - 1, family, sure, rule[2])
         end
       end
       init = last and last + 1
@@ -248,7 +253,7 @@ function M.find(ctx)
       hit.family = in_file(ctx, { 'joda' }) and 'joda' or 'java'
       -- nothing but a year of the week is written like that. poi writes the formats of excel
       local language = util.language(ctx)
-      hit.sure = hit.sure or (language == 'java' or language == 'swift') and hit.text:find('d') ~= nil and not in_file(ctx, { 'excel', '.poi.', 'xlsx' })
+      hit.sure = hit.sure or not hit.word and not ctx.lower:find('gmtdateparser', 1, true) and (language == 'java' or language == 'swift') and hit.text:find('d') ~= nil and not in_file(ctx, { 'excel', '.poi.', 'xlsx' })
     end
   end
   return found
