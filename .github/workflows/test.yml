@@ -49,3 +49,25 @@ jobs:
           command -v tmux || { sudo apt-get update && sudo apt-get install -y tmux; } || brew install tmux
           sh tests/look.sh
           sh tests/look.sh cli/target/release/wat
+
+  # with the program of the latest release
+  action:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Cole-Godfrey/whatis.nvim@v0.8.0
+        with:
+          paths: lua cli
+      - run: echo 'const a = 3 * 60000 // 1 minute' > wrong.ts
+        shell: bash
+      - uses: ./
+        id: wrong
+        continue-on-error: true
+        with:
+          paths: wrong.ts
+      - if: steps.wrong.outcome != 'failure'
+        run: exit 1
