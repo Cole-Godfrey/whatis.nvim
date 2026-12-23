@@ -620,8 +620,8 @@ local function unit_in_name(value, size)
     end
     last, words = word, words + 1
   end
-  if not last or not in_names[last] or words == 1 and not value.argument or name:lower():find('%d_?' .. last .. '$') then
-    return -- in WAIT_200MS it's only a label, and hours = 60 * 60 is what one of them has
+  if not last or not in_names[last] or words == 1 and (not value.argument or #last == 1) or name:lower():find('%d_?' .. last .. '$') then
+    return -- in WAIT_200MS it's only a label, hours = 60 * 60 is what one of them has, and s can be anything
   end
   return size and sizes[last] and 1024 ^ sizes[last] or not size and times[last] or nil
 end
@@ -873,6 +873,8 @@ local function is_wrong_gap(spec, gap, lower)
   elseif gap == 1440 then
     if lower:find('except') or lower:find('week') or lower:find('%f[%a][mtwfs]%a+days?%f[%A]') then
       return nil
+    elseif #spec.dow.list == 5 and not spec.dow.has[0] and not spec.dow.has[6] then
+      return nil -- many say every day when they mean every workday
     end
     return shortest_gap(spec) < 60 or not (spec.dom.any and spec.dow.any and spec.month.any) -- it can still be twice a day
   elseif gap >= 60 and (spec.hour.step == gap / 60 or is_even(spec.hour.list, gap / 60)) then
@@ -906,7 +908,7 @@ local function compare_schedule(spec, text, zone)
     local name, last = lower:match('^%s*%(?(%a*)()', after or e)
     local shifts, hour, minute = zones[name], tonumber(h) or 0, tonumber(m) or 0
     if hour < 25 and (m ~= '' or half) and lower:sub(at - 1, at - 1) ~= ':' and not lower:find('^%s*[+-]%s*%d', last) then
-      hour = half and hour % 12 + (half == 'p' and 12 or 0) or hour
+      hour = half and hour < 13 and hour % 12 + (half == 'p' and 12 or 0) or hour
       if shifts and zone ~= 'other' and (shifts[1] == 0 or zone == 'utc') then
         first = first or { at, last - 1 }
       end
@@ -1003,6 +1005,11 @@ local function is_comment(line, list)
   return line:find('%S') ~= nil and find_comment(line, list) == line:match('^%s*()')
 end
 
+-- for the ones that are fine
+local function is_ignored(line)
+  return line:find('wat-ignore', 1, true) ~= nil
+end
+
 -- everything that the comments in a file get wrong
 ---@param lines string[]
 ---@param path string
@@ -1015,12 +1022,12 @@ function M.lines(lines, path, ft)
     return finds, right
   end
   for row, line in ipairs(lines) do
-    if #line < 1000 and line:find('%d') then
+    if #line < 1000 and line:find('%d') and not is_ignored(line) then
       local lie, in_above
       local before, after = lines[row - 1] or '', lines[row + 1] or ''
       if line:find('[%d*] +[%d*/,?-]+ +[%d*/,?-]+ +[%w*/,?-]+') then
         -- the last line of a longer comment can be about anything
-        local above = is_comment(before, list) and not is_comment(lines[row - 2] or '', list) and before or nil
+        local above = is_comment(before, list) and not is_comment(lines[row - 2] or '', list) and not is_ignored(before) and before or nil
         local zone = (before .. after):lower():find('timezone') and 'other' or path:find('%.github[/\\]workflows') and 'utc' or nil
         lie, in_above = M.schedule(line, list, above, zone)
       end
