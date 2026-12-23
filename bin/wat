@@ -45,8 +45,9 @@ end
 local function annotate()
   io.stdout:setvbuf('line')
   for line in io.lines() do
-    local notes = whatis.notes((line:gsub('\27%[[%d;:]*m', ' ')))
-    if not io.stdout:write(line, notes and dim('  ' .. notes) or '', '\n') then
+    local text, ending = line:match('^(.-)(\r?)$')
+    local notes = whatis.notes((text:gsub('\27%[[%d;:]*m', ' ')))
+    if not io.stdout:write(text, notes and dim('  ' .. notes) or '', ending, '\n') then
       return -- nobody reads it anymore, like after head
     end
   end

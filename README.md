@@ -80,7 +80,7 @@ end)
 
 ![crontab -l piped into wat, with a note behind each line like "at 09:00 every monday". below that, wat 1767225600 shows the time in utc and local time](.github/wat.png)
 
-it only needs `nvim` in your `$PATH`. link it to somewhere that's in there too:
+it only needs `nvim` in your `$PATH`. link it into a folder that's in there too. this is the path if you use lazy.nvim:
 
 ```sh
 ln -s ~/.local/share/nvim/lazy/whatis.nvim/bin/wat ~/.local/bin/wat

@@ -404,6 +404,8 @@ check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {
   '0 9 * * 1 ~/a  at 09:00 every monday\n\nh = 0x5f3759df  the fast inverse square root from quake iii\n', 0,
 })
 
+check('wat with windows line ends', vim.system({ vim.v.progpath, '-l', 'bin/wat' }, { stdin = 'h = 0x5f3759df\r\n' }):wait().stdout:gsub('\r+\n', '\r\n'), 'h = 0x5f3759df  the fast inverse square root from quake iii\r\n')
+
 -- notes only exist on a real screen, so this needs a second nvim with one
 local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })
 vim.rpcrequest(child, 'nvim_ui_attach', 80, 24, { rgb = true })
