@@ -1,0 +1,241 @@
+local util = require('whatis.util')
+
+local floor = math.floor
+
+local types = {
+  d = 'folder', l = 'link', b = 'block device', c = 'character device', p = 'pipe', s = 'socket',
+}
+-- stat puts the type in the bits above the permissions
+local type_bits = {
+  [1] = 'pipe', [2] = 'character device', [4] = 'folder', [6] = 'block device', [8] = 'file', [10] = 'link', [12] = 'socket',
+}
+local git = {
+  ['040000'] = 'a folder',
+  ['100644'] = 'a normal file',
+  ['100755'] = 'a file that can be run',
+  ['120000'] = 'a link',
+  ['160000'] = 'a submodule',
+}
+
+local function has(n, bit)
+  return floor(n / bit) % 2 == 1
+end
+
+local function to_letters(digits)
+  return (digits:gsub('.', function(c)
+    local n = tonumber(c)
+    return (has(n, 4) and 'r' or '-') .. (has(n, 2) and 'w' or '-') .. (has(n, 1) and 'x' or '-')
+  end))
+end
+
+local function to_digits(letters)
+  return (letters:gsub('(.)(.)(.)', function(r, w, x)
+    return tostring((r == 'r' and 4 or 0) + (w == 'w' and 2 or 0) + (x:find('[xst]') and 1 or 0))
+  end))
+end
+
+-- who can do what, with groups that can do the same on one row
+local function permissions(letters, run)
+  local rows = {}
+  for i, who in ipairs({ 'owner', 'group', 'others' }) do
+    local r, w, x = letters:match('^(.)(.)(.)', i * 3 - 2)
+    local can = {}
+    can[#can + 1] = r == 'r' and 'read' or nil
+    can[#can + 1] = w == 'w' and 'write' or nil
+    can[#can + 1] = x:find('[xst]') and run or nil
+    local words = #can > 0 and table.concat(can, ', ') or 'nothing'
+    local last = rows[#rows]
+    if last and last[2] == words then
+      last[1] = last[1] .. ' and ' .. who
+    else
+      rows[#rows + 1] = { who, words }
+    end
+  end
+  if #rows == 1 then
+    rows[1][1] = 'everyone'
+  end
+  return rows
+end
+
+local function umask(digits)
+  local function without(base)
+    return (digits:gsub('.', function(c)
+      local n, left = tonumber(c), 0
+      for _, bit in ipairs({ 4, 2, 1 }) do
+        left = left + (has(base, bit) and not has(n, bit) and bit or 0)
+      end
+      return tostring(left)
+    end))
+  end
+  local files, folders = without(6), without(7)
+  return {
+    title = 'umask',
+    short = 'files ' .. files .. ', folders ' .. folders,
+    rows = {
+      { 'new files', files .. ', ' .. to_letters(files) },
+      { 'new folders', folders .. ', ' .. to_letters(folders) },
+    },
+  }
+end
+
+local rwx = '[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-]'
+local sure = {
+  '%f[%w]0o?[0-7][0-7][0-7]%f[%W]',
+  '%f[%w]0o?[0-7][0-7][0-7][0-7]%f[%W]',
+  '%f[%w-][-dlbcps]' .. rwx .. '%f[^%w-]',
+  '%f[%w-]' .. rwx .. '%f[^%w-]',
+}
+local unsure = {
+  '%f[%w][0-7][0-7][0-7]%f[%W]',
+  '%f[%w][0-7][0-7][0-7][0-7]%f[%W]',
+  '%f[%w]%d%d%d%d%d%d?%f[%W]',
+}
+local find_sure = util.patterns(unpack(sure))
+local find_any = util.patterns(unpack(vim.list_extend(vim.deepcopy(sure), unsure)))
+local words = {
+  'chmod', 'umask', 'modes?%f[%A]', 'perms?%f[%A]', 'permission',
+  '^index %x+%.%.', '^%d%d%d%d%d%d [%l ]*%x+', -- git diff, git ls-tree and git ls-files
+}
+
+---@class whatis.Mode
+---@field letters string
+---@field special integer setuid, setgid and sticky
+---@field type? string
+
+-- drwxr-xr-x, 0755 or the 33188 node prints
+---@return whatis.Mode?
+local function read(text, ctx)
+  local letters = text:match('^[-dlbcps]?(' .. rwx .. ')$')
+  if letters then
+    return letters:find('%a') and {
+      letters = letters,
+      special = (letters:find('^[sS]', 3) and 4 or 0) + (letters:find('^[sS]', 6) and 2 or 0) + (letters:find('^[tT]', 9) and 1 or 0),
+      type = #text == 10 and types[text:sub(1, 1)] or nil,
+    } or nil
+  end
+  local type
+  local n = text:match('^[1-9]%d%d%d%d$')
+  if n then
+    type = type_bits[floor(n / 4096)]
+    if not type then
+      return
+    end
+    text = ('%04o'):format(n % 4096)
+  end
+  local special, o, g, a = text:match('^0?o?([0-7]?)([0-7])([0-7])([0-7])$')
+  if not o then
+    return
+  end
+  -- 755 and 600 look like modes, but 404 and 137 need a better reason
+  local usual = o >= '4' and o >= g and g >= a
+  local said = not ctx.asked and util.mentions(ctx, words) and (text:find('^0') or ctx.lower:find('chmod', 1, true))
+  if not usual and not said then
+    return
+  end
+  return { letters = to_letters(o .. g .. a), special = tonumber(special) or 0, type = type }
+end
+
+local mode = {
+  name = 'mode',
+  find = function(line, init, ctx)
+    return (util.mentions(ctx, words) and find_any or find_sure)(line, init)
+  end,
+  explain = function(text, ctx, s)
+    if git[text] then
+      return { title = 'git file mode', short = git[text], rows = { { 'means', git[text] } }, rank = ctx.asked and 3 or 1 }
+    end
+    local before = ctx.lower:sub(math.max(s - 12, 1), s - 1)
+    local mask = text:match('^0?o?0?([0-7][0-7][0-7])$')
+    if mask and (before:find('umask%W*$') or (ctx.asked and mask:find('^0'))) then
+      return umask(mask)
+    elseif before:find('[+-]$') then
+      return -- the +0200 of a time zone
+    end
+    local m = read(text, ctx)
+    if not m then
+      return
+    end
+    local octal = m.special .. to_digits(m.letters)
+    local other = text:find('%a') and not text:find('^0o') and octal or m.letters
+    local rows = { { 'same as', other } }
+    if m.type then
+      table.insert(rows, 1, { 'type', m.type })
+    end
+    local folder = m.type == 'folder'
+    vim.list_extend(rows, permissions(m.letters, folder and 'enter' or 'run'))
+    if has(m.special, 4) and not folder then
+      rows[#rows + 1] = { 'setuid', 'runs as its owner' }
+    end
+    if has(m.special, 2) then
+      rows[#rows + 1] = { 'setgid', folder and 'new files inside get its group' or 'runs as its group' }
+    end
+    if has(m.special, 1) then
+      rows[#rows + 1] = { 'sticky', 'files inside can only be deleted by their owner' }
+    end
+    -- 755 and 0o755 could be plain numbers too, so when asked show both
+    return { title = 'file mode', short = other, rows = rows, rank = ctx.asked and text:find('^0?[1-9o]') and 3 or 1 }
+  end,
+}
+
+local find_range = util.patterns('[%^~]v?%d+[%w.*+-]*', '~[>=]%s?v?%d+[%w.*+-]*')
+
+local version = {
+  name = 'version range',
+  find = function(line, init)
+    local s, e = find_range(line, init)
+    while s and s > 1 and line:find('^[%w)%]]', s - 1) do -- HEAD~2 and x^2
+      s, e = find_range(line, e + 1)
+    end
+    return s, e
+  end,
+  explain = function(text, ctx, s, e)
+    local op, rest = text:match('^([%^~][>=]?)%s?v?(.*)$')
+    local core, tag = rest:match('^([%d.xX*]+)(.*)$')
+    local n = {}
+    for part in (core .. '.'):gmatch('([^.]*)%.') do
+      if part:find('^%d+$') then
+        n[#n + 1] = tonumber(part)
+      elseif part:find('^[xX*]$') and #n > 0 then
+        break
+      else
+        return
+      end
+    end
+    local count = #n
+    if count > 3 then
+      return
+    end
+    -- "~200 users", "~1.5 gb" and x ~= 0 in lua are more likely unless something else says it's a version
+    local quoted = ctx.line:find('^["\'@]', s - 1) and ctx.line:find('^%s*["\'|,]', e + 1)
+    local listed = quoted and (count > 1 or ctx.path:find('%.json$') or ctx.path:find('%.toml$') or ctx.path:find('%.ya?ml$'))
+    if not ctx.asked and ((#op == 1 and count < 3 and not listed) or (op == '~=' and (count < 2 or ctx.ft == 'lua'))) then
+      return
+    end
+    local a, b, c = n[1], n[2] or 0, n[3] or 0
+    local top
+    if op == '^' then
+      if a > 0 or count == 1 then
+        top = { a + 1, 0, 0 }
+      elseif b > 0 or count == 2 then
+        top = { 0, b + 1, 0 }
+      else
+        top = { 0, 0, c + 1 }
+      end
+    elseif count == 1 or (count == 2 and (op ~= '~' or ctx.path:find('composer%.json$'))) then
+      -- ruby, terraform, python and composer read 1.2 as "below 2", npm and cargo as "below 1.3"
+      top = { a + 1, 0, 0 }
+    else
+      top = { a, b + 1, 0 }
+    end
+    local low = ('%d.%d.%d%s'):format(a, b, c, tag:match('^%-[%w.-]+') or '')
+    local high = ('%d.%d.%d'):format(unpack(top))
+    return {
+      title = 'version range',
+      short = '>=' .. low .. ' <' .. high,
+      rows = { { 'allows', low .. ' and up, below ' .. high } },
+    }
+  end,
+}
+
+---@type whatis.Kind[]
+return { mode, version }

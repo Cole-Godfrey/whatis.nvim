@@ -1,0 +1,274 @@
+local M = {}
+
+local scan = require('whatis.scan')
+local util = require('whatis.util')
+
+local marks = vim.api.nvim_create_namespace('whatis')
+local inline_marks = vim.api.nvim_create_namespace('whatis.inline')
+
+---@class whatis.Config
+---@field border? string|string[] border of the popup, 'winborder' is used without it
+---@field utc? boolean show inline times in utc instead of this machine's time
+---@field inline? string[] kinds that `:Whatis inline` shows
+---@field kinds? table<string, false|whatis.CustomKind> turn a kind off with false, or add your own
+
+---@class whatis.CustomKind
+---@field pattern string|string[] lua patterns to look for
+---@field explain fun(text: string, ctx: whatis.Context): whatis.Answer|string|nil
+
+---@type whatis.Config
+local config = {
+  utc = false,
+  inline = { 'constant', 'cron', 'duration', 'ip', 'mode', 'unix time' },
+  kinds = {},
+}
+
+local active ---@type whatis.Kind[]?
+
+local function custom(name, kind)
+  local patterns = type(kind.pattern) == 'table' and kind.pattern or { kind.pattern }
+  return {
+    name = name,
+    rank = 0,
+    find = util.patterns(unpack(patterns)),
+    explain = function(text, ctx)
+      local answer = kind.explain(text, ctx)
+      if type(answer) == 'string' then
+        answer = { title = name, short = answer, rows = { { 'means', answer } } }
+      end
+      return answer
+    end,
+  }
+end
+
+---@return whatis.Kind[]
+local function kinds()
+  if not active then
+    active = {}
+    for name, kind in vim.spairs(config.kinds) do
+      active[#active + 1] = kind and custom(name, kind) or nil
+    end
+    for _, kind in ipairs(require('whatis.kinds')) do
+      if config.kinds[kind.name] == nil then
+        active[#active + 1] = kind
+      end
+    end
+  end
+  return active
+end
+
+---@param opts? whatis.Config
+function M.setup(opts)
+  config = vim.tbl_extend('force', config, opts or {})
+  active = nil
+end
+
+---@return whatis.Context
+local function context(buf, line)
+  return {
+    line = line,
+    lower = line:lower(),
+    path = vim.api.nvim_buf_get_name(buf),
+    ft = vim.bo[buf].filetype,
+    now = os.time(),
+    utc = config.utc,
+  }
+end
+
+-- the most certain answer first, then the one about the least text
+---@param hits whatis.Hit[]
+---@return whatis.Answer[]
+local function answers(hits)
+  table.sort(hits, function(a, b)
+    if a.rank ~= b.rank then
+      return a.rank < b.rank
+    elseif a.e - a.s ~= b.e - b.s then
+      return a.e - a.s < b.e - b.s
+    end
+    return a.order < b.order
+  end)
+  return vim.tbl_map(function(hit)
+    return hit.answer
+  end, hits)
+end
+
+-- everything a piece of text could be
+---@param text string
+---@return whatis.Answer[]
+function M.explain(text)
+  local ctx = context(0, vim.trim(text))
+  ctx.asked = true
+  local whole = vim.tbl_filter(function(hit)
+    return hit.s == 1 and hit.e == #ctx.line
+  end, scan(kinds(), ctx))
+  if #whole > 0 then
+    return answers(whole)
+  end
+  ctx.asked = nil
+  return answers(vim.tbl_filter(function(hit)
+    return hit.rank < 3
+  end, scan(kinds(), ctx)))
+end
+
+-- what's under the cursor, or else the next value on the line
+---@param sure? boolean only values that are certain, and only under the cursor
+---@return whatis.Answer[]
+local function at_cursor(sure)
+  local col = vim.api.nvim_win_get_cursor(0)[2] + 1
+  local line = vim.api.nvim_get_current_line()
+  if #line > 8000 then -- minified files
+    local from = math.max(col - 4000, 1)
+    line, col = line:sub(from, col + 4000), col - from + 1
+  end
+  local hits = scan(kinds(), context(0, line))
+  local here = vim.tbl_filter(function(hit)
+    return hit.s <= col and hit.e >= col and (hit.rank < 2 or not sure)
+  end, hits)
+  if #here > 0 or sure then
+    return answers(here)
+  end
+  local best
+  for _, hit in ipairs(hits) do
+    if hit.s > col and (not best or hit.rank < best.rank or (hit.rank == best.rank and hit.s < best.s)) then
+      best = hit
+    end
+  end
+  return vim.tbl_map(function(hit)
+    return vim.tbl_extend('force', hit.answer, { title = hit.answer.title .. ', ' .. util.clip(hit.text, 40) })
+  end, vim.tbl_filter(function(hit)
+    return best ~= nil and hit.s == best.s and hit.e == best.e
+  end, hits))
+end
+
+local function highlights()
+  for group, link in pairs({ WhatisTitle = 'Title', WhatisLabel = 'Comment', WhatisInline = 'LspInlayHint' }) do
+    vim.api.nvim_set_hl(0, group, { link = link, default = true })
+  end
+end
+
+---@param list whatis.Answer[]
+local function show(list)
+  highlights()
+  local lines, colors = {}, {}
+  local function color(from, to, group)
+    colors[#colors + 1] = { row = #lines - 1, from = from, to = to, group = group }
+  end
+  for i, answer in ipairs(list) do
+    if i > 1 then
+      lines[#lines + 1] = ''
+    end
+    lines[#lines + 1] = answer.title
+    color(0, #answer.title, 'WhatisTitle')
+    local width = 0
+    for _, row in ipairs(answer.rows) do
+      width = math.max(width, vim.api.nvim_strwidth(row[1]))
+    end
+    for _, row in ipairs(answer.rows) do
+      local label, value, look = unpack(row)
+      local pad = (' '):rep(width - vim.api.nvim_strwidth(label) + 2)
+      for j, part in ipairs(vim.split(value, '\r?\n')) do
+        lines[#lines + 1] = '  ' .. (j == 1 and label .. pad or (' '):rep(width + 2)) .. part
+        if j == 1 then
+          color(2, 2 + #label, 'WhatisLabel')
+        end
+        if look then
+          local group = 'WhatisLook' .. #lines
+          vim.api.nvim_set_hl(0, group, look)
+          color(#lines[#lines] - #part, #lines[#lines], group)
+        end
+      end
+    end
+  end
+  local buf = vim.lsp.util.open_floating_preview(lines, '', { border = config.border, focus_id = 'whatis', max_width = 100 })
+  vim.api.nvim_buf_clear_namespace(buf, marks, 0, -1)
+  for _, c in ipairs(colors) do
+    vim.api.nvim_buf_set_extmark(buf, marks, c.row, c.from, { end_col = c.to, hl_group = c.group })
+  end
+end
+
+local function selection(from, to, mode)
+  local ok, lines = pcall(vim.fn.getregion, vim.fn.getpos(from), vim.fn.getpos(to), { type = mode })
+  return ok and vim.trim(table.concat(lines, ' ')) or ''
+end
+
+-- shows what the value under the cursor, the selection or `opts.text` is
+---@param opts? { text?: string, range?: boolean }
+function M.peek(opts)
+  local text = opts and opts.text
+  local mode = vim.fn.mode()
+  if not text and opts and opts.range then
+    text = selection("'<", "'>", vim.fn.visualmode())
+  elseif not text and mode:find('^[vV\22]') then
+    text = selection('v', '.', mode)
+    vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'nx', false)
+  end
+  local list = text and M.explain(text) or at_cursor()
+  if #list == 0 then
+    vim.notify('whatis: nothing here that i know', vim.log.levels.INFO)
+  else
+    show(list)
+  end
+end
+
+-- for K: explains the value under the cursor, and does what K did before when there isn't one
+function M.hover()
+  local list = at_cursor(true)
+  if #list > 0 then
+    show(list)
+  elseif #vim.lsp.get_clients({ bufnr = 0, method = 'textDocument/hover' }) > 0 then
+    vim.lsp.buf.hover()
+  else
+    pcall(vim.cmd.normal, { 'K', bang = true })
+  end
+end
+
+local shown = {} ---@type table<integer, true>
+local drawing = false
+
+local function draw(buf, row)
+  local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ''
+  if line == '' or #line > 1000 then
+    return
+  end
+  local wanted = vim.tbl_filter(function(kind)
+    return vim.list_contains(config.inline, kind.name)
+  end, kinds())
+  local hits = vim.tbl_filter(function(hit)
+    return hit.rank < 2 and hit.answer.short ~= nil
+  end, scan(wanted, context(buf, line)))
+  local notes = vim.tbl_map(function(hit)
+    return hit.answer.short
+  end, hits)
+  if #notes > 0 then
+    vim.api.nvim_buf_set_extmark(buf, inline_marks, row, 0, {
+      virt_text = { { table.concat(notes, ' · '), 'WhatisInline' } },
+      ephemeral = true,
+    })
+  end
+end
+
+-- turns the notes at the end of each line on or off for a buffer
+---@param on? boolean switches without it
+---@param buf? integer
+function M.inline(on, buf)
+  buf = (buf == nil or buf == 0) and vim.api.nvim_get_current_buf() or buf
+  if on == nil then
+    on = not shown[buf]
+  end
+  shown[buf] = on and true or nil
+  highlights()
+  if not drawing then
+    drawing = true
+    vim.api.nvim_set_decoration_provider(inline_marks, {
+      on_win = function(_, _, b)
+        return shown[b] == true
+      end,
+      on_line = function(_, _, b, row)
+        draw(b, row)
+      end,
+    })
+  end
+  vim.cmd.redraw({ bang = true })
+end
+
+return M

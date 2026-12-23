@@ -1,0 +1,307 @@
+-- run with: nvim -l tests/run.lua
+vim.opt.rtp:prepend('.')
+
+local time = require('whatis.time')
+local cron = require('whatis.cron')
+local scan = require('whatis.scan')
+local kinds = require('whatis.kinds')
+
+local passed, failed = 0, 0
+
+local function check(name, got, want)
+  if vim.deep_equal(got, want) then
+    passed = passed + 1
+  else
+    failed = failed + 1
+    io.stdout:write(('FAIL %s\n  got  %s\n  want %s\n'):format(name, vim.inspect(got), vim.inspect(want)))
+  end
+end
+
+local now = time.utc(2026, 12, 22, 18)
+
+local function hits(line, opts)
+  local ctx = { line = line, lower = line:lower(), path = '', ft = '', now = now, utc = true }
+  return scan(kinds, vim.tbl_extend('force', ctx, opts or {}))
+end
+
+-- what the best answer for a piece of a line says
+---@param text? string nil means nothing should be found, apart from plain numbers
+---@param want? string either the short answer, or "label: value"
+local function says(line, text, want, opts)
+  local found
+  for _, hit in ipairs(hits(line, opts)) do
+    if hit.text == text or (not text and hit.rank < 3) then
+      found = found or hit
+    end
+  end
+  if not text then
+    return check(line, found and { found.text, found.answer.title }, nil)
+  end
+  local got = found and found.answer.short
+  local label = want and want:match('^([%a ()0-9]+): ')
+  for _, row in ipairs(found and label and found.answer.rows or {}) do
+    if row[1] == label then
+      got = label .. ': ' .. row[2]
+    end
+  end
+  check(line .. ' -> ' .. text, got, want)
+end
+
+local asked = { asked = true }
+
+-- constants
+says('i = 0x5f3759df - ( i >> 1 );', '0x5f3759df', 'the fast inverse square root from quake iii')
+says('h = 1597463007', '1597463007', 'the fast inverse square root from quake iii')
+says('x ^= 0x9E3779B97F4A7C15ULL;', '0x9E3779B97F4A7C15ULL', 'decimal: 11,400,714,819,323,198,485')
+says("0x9e37'79b9", "0x9e37'79b9", '2^32 divided by the golden ratio, spreads hash values evenly')
+says('0xdead_beefu32', '0xdead_beefu32', 'easy to spot in a memory dump, so it marks memory nobody should use')
+says('exited with code -1073741819', '-1073741819', 'unsigned: 0xc0000005')
+says('return -7046029254386353131L;', '-7046029254386353131L', 'unsigned: 0x9e3779b97f4a7c15')
+says('x-559038737', '559038737', '0x21524111')
+says('1000000007n', '1000000007n', 'a prime, the usual modulus in programming contests')
+says('-2147483648', '-2147483648', 'the smallest signed 32-bit integer')
+says('MAX = 0x7fffffff', '0x7fffffff', 'decimal: 2,147,483,647')
+says('-65537', '65537', '0x10001')
+
+-- numbers
+says('ttl = 86400', '86400', 'as seconds: 1 day')
+says('maxAge: 60 * 60 * 24 * 7', '60 * 60 * 24 * 7', '604,800')
+says('size = 10 << 20', '10 << 20', 'as bytes: 10 MiB')
+says('setTimeout(f, 90000)', '90000', 'as ms: 1 minute 30 seconds')
+says('0x58465342', '0x58465342', 'as text: "XFSB", or "BSFX" in the other byte order')
+says('0x3dcccccd', '0x3dcccccd', 'as a float: 0.1')
+says('0xbf800000', '0xbf800000', 'as a float: -1.0')
+says('0x3ff8000000000000', '0x3ff8000000000000', 'as a float: 1.5')
+says('0b1010', '0b1010', '10')
+says('0xffff_ffff_ffff_fffe', '0xffff_ffff_ffff_fffe', '18,446,744,073,709,551,614')
+says('0..65535', '65535', 'hex: 0xffff')
+for _, line in ipairs({ '3.14159', 'v1.2.3', '100px', 'foo_12', '1e9', '.5' }) do
+  check(line .. ' is not a whole number', #hits(line), 0)
+end
+
+-- time
+says('"iat": 1767225600', '1767225600', '2026-01-01 00:00:00 UTC')
+says('1767225600123', '1767225600123', 'utc: thu 2026-01-01 00:00:00.123 UTC')
+says('1767225600.5', '1767225600.5', 'utc: thu 2026-01-01 00:00:00.5 UTC')
+says('ts_ns = 1767225600123456789', '1767225600123456789', 'utc: thu 2026-01-01 00:00:00.123456789 UTC')
+says('call 0612345678', '0612345678', '0x247fa74e')
+says('2026-12-22', '2026-12-22', 'day: tuesday, week 52')
+says('2027-01-01', '2027-01-01', 'day: friday, week 53')
+says('2026-02-30', '2026-02-30', "doesn't exist, february 2026 has 28 days")
+says('2026-12-22T18:03:00+05:30', '2026-12-22T18:03:00+05:30', 'unix: 1797942780')
+says('2026-12-22 18:03:00.25Z', '2026-12-22 18:03:00.25Z', 'utc: tue 2026-12-22 18:03:00.25 UTC')
+says('Expires: Tue, 22 Dec 2026 18:03:00 GMT', 'Tue, 22 Dec 2026 18:03:00 GMT', 'unix: 1797962580')
+says('- - [22/Dec/2026:18:03:00 -0800] "GET', '22/Dec/2026:18:03:00 -0800', 'unix: 1797991380')
+says('X-Amz-Date: 20261222T180300Z', '20261222T180300Z', 'unix: 1797962580')
+says('P1DT12H', 'P1DT12H', '1 day 12 hours')
+says('PT0.5S', 'PT0.5S', '0.5 seconds')
+says('P1Y2M', 'P1Y2M', '1 year 2 months')
+says('renewBefore: 2160h', '2160h', '90 days')
+says('0001-02-03 04:05:06', '0001-02-03 04:05:06', 'day: saturday')
+says('size = 1073741824', '1073741824', 'as bytes: 1 GiB')
+for _, line in ipairs({ '2026-12-222', '2026-13-01', 'PDT', 'P2', 'PT', '12h', '%.200s', '1000000000', '1099511627776', 'x = -1633269601' }) do
+  says(line)
+end
+check('60 days', time.span(60 * 86400), '2 months')
+check('a year', time.span(365 * 86400), '1 year')
+check('years', time.span(1000 * 86400), '2.7 years')
+check('hours', time.span(3 * 3600 + 125), '3 hours 2 minutes')
+
+-- cron
+local function runs(text, want, opts)
+  says(text, text, want, vim.tbl_extend('force', { ft = 'crontab' }, opts or {}))
+end
+runs('* * * * *', 'every minute')
+runs('*/15 9-17 * * 1-5', 'every 15 minutes from 09:00 to 17:45, monday to friday')
+runs('0 9 * * mon', 'at 09:00 every monday')
+runs('30 6 1,15 * *', 'at 06:30 on the 1st and 15th of every month')
+runs('0 0 13 * 5', 'at 00:00 on the 13th, and also every friday')
+runs('0 0 1 1 *', 'at 00:00 on january 1st')
+runs('0 */2 * * *', 'every 2 hours')
+runs('* */2 * * *', 'every minute, but only in every 2nd hour from midnight')
+runs('0-10 * * * *', 'every hour from :00 to :10')
+runs('0 0 * * 6,7', 'at 00:00, saturday and sunday')
+runs('*/90 * * * *', "careful: */90 starts over every hour, so it's the same as 0")
+runs('0 0 31 2 *', 'next: never, that date does not exist')
+runs('@daily', 'at 00:00 every day')
+runs('@reboot', 'once, each time the machine starts')
+runs('0 0 12 * * ?', 'at 12:00 every day')
+says("- cron: '0 12 * * 1'", '0 12 * * 1', 'next (utc): mon 2026-12-28 12:00, in 5 days', { path = '/x/.github/workflows/a.yml' })
+says('rate or cron(0 12 ? * MON-FRI *)', 'cron(0 12 ? * MON-FRI *)', 'at 12:00, monday to friday')
+says('int y = a * b * c;')
+says('60 5 * * * cron')
+-- a 29 february that's a sunday, with 2100 in between
+local leap = cron.next(assert(cron.parse('0 0 29 2 */7')), time.days(2089, 1, 1), 0, 1)
+check('leap days', { time.date(leap[1].days) }, { 2128, 2, 29 })
+
+-- ids
+says('017F22E2-79B0-7CC3-98C4-DC0C0C07398F', '017F22E2-79B0-7CC3-98C4-DC0C0C07398F', '2022-02-22 19:22:22 UTC')
+says('C232AB00-9414-11EC-B3C8-9F6BDECED846', 'C232AB00-9414-11EC-B3C8-9F6BDECED846', '2022-02-22 19:22:22 UTC')
+says('1EC9414C-232A-6B00-B3C8-9F6BDECED846', '1EC9414C-232A-6B00-B3C8-9F6BDECED846', '2022-02-22 19:22:22 UTC')
+says('f47ac10b-58cc-4372-a567-0e02b2c3d479', 'f47ac10b-58cc-4372-a567-0e02b2c3d479', 'version: 4, random')
+says('01ARZ3NDEKTSV4RRFFQ69G5FAV', '01ARZ3NDEKTSV4RRFFQ69G5FAV', 'utc: sat 2016-07-30 23:54:10.259 UTC')
+says('7ZZZZZZZZZZZZZZZZZZZZZZZZZ')
+says('507f1f77bcf86cd799439011', '507f1f77bcf86cd799439011', '2012-10-17 21:13:27 UTC')
+says('discord 175928847299117063', '175928847299117063', 'discord: 2016-04-30 11:18:25 UTC, 10.6 years ago')
+says('x.com/a/status/1541815603606036480', '1541815603606036480', 'x (twitter): 2022-06-28 16:07:40 UTC, 4.5 years ago')
+check('19 digits could be an id or a time', #hits('1541815603606036480'), 2)
+local jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ'
+  .. '.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'
+says('Bearer ' .. jwt, jwt, 'issued: 2018-01-18 01:30:22 UTC, 8.9 years ago')
+
+-- network
+says('10.0.3.7/22', '10.0.3.7/22', 'network: 10.0.0.0/22')
+says('10.0.0.0/22', '10.0.0.0/22', '10.0.0.0 to 10.0.3.255')
+says('0.0.0.0/0', '0.0.0.0/0', 'kind: every ipv4 address there is')
+says('255.255.252.0', '255.255.252.0', '/22')
+says('169.254.169.254', '169.254.169.254', 'link-local, where cloud machines ask for their metadata')
+says('fe80::1', 'fe80::1', 'link-local, only works inside one network')
+says('fd00::/8', 'fd00::/8', 'kind: private (unique local)')
+says('2001:db8:abcd:12::/56', '2001:db8:abcd:12::/56', 'networks: 256 of size /64')
+says('::ffff:10.0.0.1', '::ffff:10.0.0.1', 'ipv4: 10.0.0.1, private')
+says('listen [::]:80', '::', 'every address of this machine, when listening')
+says('postgres://localhost:5432/x', '5432', 'postgres')
+says('DB_PORT=6379', '6379', 'redis and valkey')
+says('"GET / HTTP/1.1" 499 0', '499', 'the client hung up before the answer (nginx)')
+says('ports: "5432:5432"', '5432', 'postgres')
+for _, line in ipairs({ '1.2.3.4.5', '256.1.1.1', '10.0.0.0/33', 'a::b', 'std::cout', '12:30:45', '02:42:ac:11:00:02', '5432 rows', '22:15:30', 'main.py:80' }) do
+  says(line)
+end
+
+-- files
+says('open(path, O_CREAT, 0644)', '0644', 'rw-r--r--')
+says('chmod 4755 bin', '4755', 'setuid: runs as its owner')
+says('chmod 750 bin', '750', 'others: nothing')
+says('drwxrwxrwt  9 root', 'drwxrwxrwt', '1777')
+says('umask 022', '022', 'files 644, folders 755')
+says('mode: 33188,', '33188', 'type: file')
+says('chmod 077 x', '077', 'owner: nothing')
+says('os.umask(0o022)', '0o022', 'files 644, folders 755')
+says('st_mode & 0o700 & ~umask', '0o700', 'rwx------')
+says('index 0000000..e69de29 100644', '100644', 'a normal file')
+says('"^18.2.0"', '^18.2.0', '>=18.2.0 <19.0.0')
+says('"^0.2.3"', '^0.2.3', '>=0.2.3 <0.3.0')
+says('"^0.0.3"', '^0.0.3', '>=0.0.3 <0.0.4')
+says('"~1.2"', '~1.2', '>=1.2.0 <1.3.0')
+says('gem "rails", "~> 7.1"', '~> 7.1', '>=7.1.0 <8.0.0')
+says('"~1.2"', '~1.2', '>=1.2.0 <2.0.0', { path = '/x/composer.json' })
+says('requests ~= 2.4', '~= 2.4', '>=2.4.0 <3.0.0')
+for _, line in ipairs({ 'HEAD~2', 'x^2', '~200 users', '~1.5 gb', '0001', 'the 755 model', 'if x ~= 0 then', '{x:^20}', 'mode = buf[100:108]', 'date +0600' }) do
+  says(line)
+end
+
+-- text
+says('q=a%20b%26c', 'q=a%20b%26c', 'q=a b&c')
+says('password: cGFzc3dvcmQxMjM=', 'cGFzc3dvcmQxMjM=', 'password123')
+says('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ', 'a png image')
+says([[\033[1;38;5;208m]], [[\033[1;38;5;208m]], 'bold, text in color 208 (#ff8700)')
+says([[\x1b[2K]], [[\x1b[2K]], 'clear the line')
+says([[\e[?25l]], [[\e[?25l]], 'hide the cursor')
+says([[\e[H]], [[\e[H]], 'go to the top left')
+says([[\e[10;20H]], [[\e[10;20H]], 'go to row 10, column 20')
+says([[\e[L]], [[\e[L]], 'insert 1 line')
+says([[\e[3M]], [[\e[3M]], 'delete 3 lines')
+says([[\027[1m]], [[\027[1m]], 'bold')
+says([[\u200b]], [[\u200b]], 'zero width space')
+says([[\x00]], [[\x00]], 'null')
+says('a\194\160b', '\194\160', 'no-break space')
+says([[\ud83d\ude00]], [[\ud83d\ude00]], 'code: U+1F600, 128512')
+says([[\xe2\x82\xac]], [[\xe2\x82\xac]], '€')
+says([[\x48\x69]], [[\x48\x69]], 'Hi')
+says('connect ECONNREFUSED', 'ECONNREFUSED', 'connection refused')
+says('sha256:e3b0c442', 'e3b0c442', 'sha-256 of nothing, so whatever got hashed was empty')
+says('exit status 137', '137', 'stopped by signal 9: sigkill, often because memory ran out')
+for _, line in ipairs({ '%5d %20s %2f', 'size=%5d', '+-%s%3d', 'i%20', '%APPDATA%', 'encryptedClientHello', 'some_long_identifier_name2', 'EXAMPLE' }) do
+  says(line)
+end
+
+-- asked about directly
+says('755', '755', 'rwxr-xr-x', asked)
+says('404', '404', 'not found', asked)
+says('5432', '5432', 'postgres', asked)
+says('0022', '0022', 'files 644, folders 755', asked)
+
+-- everything needs a title and rows, and long lines have to stay fast
+for _, line in ipairs({ ('1767225600 0x5f3759df '):rep(360), ('%20'):rep(2666), ('a/'):rep(4000), ('a:'):rep(4000), ('* '):rep(4000) }) do
+  local start = vim.uv.hrtime()
+  hits(line)
+  local ms = (vim.uv.hrtime() - start) / 1e6
+  check(line:sub(1, 12) .. ' is fast', ms < 200 or ms, true)
+end
+
+-- the plugin itself
+local whatis = require('whatis')
+vim.cmd.source('plugin/whatis.lua')
+
+local function popup()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_get_config(win).relative ~= '' then
+      local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
+      vim.api.nvim_win_close(win, true)
+      return vim.tbl_map(vim.trim, lines)
+    end
+  end
+end
+
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'ttl = 86400, h = 0x5f3759df', 'P1D and P2D', 'nothing here' })
+vim.api.nvim_win_set_cursor(0, { 1, 8 })
+vim.cmd.Whatis()
+check('the value under the cursor', popup(), { 'number', 'hex         0x15180', 'binary      0001 0101 0001 1000 0000', 'as seconds  1 day' })
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+vim.cmd.Whatis()
+check('or else the surest one after it', popup()[1], 'well-known number, 0x5f3759df')
+vim.cmd('Whatis PT90M')
+check('or what was typed', popup()[2], 'means    90 minutes')
+vim.cmd('normal! 2Gv2l')
+vim.cmd.normal({ vim.keycode('<Plug>(whatis)') })
+check('or what is selected', popup()[2], 'means    1 day')
+check('and visual mode ends', vim.fn.mode(), 'n')
+
+vim.api.nvim_create_user_command('Keyword', function(cmd)
+  vim.g.keyword = cmd.args
+end, { nargs = 1 })
+vim.bo.keywordprg = ':Keyword'
+vim.api.nvim_win_set_cursor(0, { 1, 18 })
+whatis.hover()
+check('hover explains what it is sure of', popup()[1], 'well-known number')
+vim.api.nvim_win_set_cursor(0, { 1, 8 })
+whatis.hover()
+check('and leaves plain numbers to K', { popup(), vim.g.keyword }, { [2] = '86400' })
+
+whatis.setup({
+  kinds = {
+    number = false,
+    ticket = {
+      pattern = 'ABC%-%d+',
+      explain = function(text)
+        return 'https://example.com/' .. text
+      end,
+    },
+  },
+})
+check('your own kinds', whatis.explain('ABC-12')[1].rows, { { 'means', 'https://example.com/ABC-12' } })
+check('kinds turned off', whatis.explain('86400'), {})
+whatis.setup({ kinds = {} })
+
+-- notes only exist on a real screen, so this needs a second nvim with one
+local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })
+vim.rpcrequest(child, 'nvim_ui_attach', 80, 24, { rgb = true })
+local function row(n)
+  return vim.trim(vim.rpcrequest(child, 'nvim_exec_lua', [[
+    vim.cmd.redraw()
+    local out = {}
+    for col = 1, 80 do out[col] = vim.fn.screenstring(..., col) end
+    return table.concat(out)
+  ]], { n }))
+end
+vim.rpcrequest(child, 'nvim_buf_set_lines', 0, 0, -1, false, { 'h ^= 0x5f3759df', 'wait 3600', '0 9 * * 1 # cron' })
+vim.rpcrequest(child, 'nvim_command', 'Whatis inline')
+check('inline notes', row(1), 'h ^= 0x5f3759df the fast inverse square root from quake iii')
+check('not for plain numbers', row(2), 'wait 3600')
+check('and for cron', row(3), '0 9 * * 1 # cron at 09:00 every monday')
+vim.rpcrequest(child, 'nvim_command', 'Whatis inline')
+check('and they turn off again', row(1), 'h ^= 0x5f3759df')
+vim.fn.jobstop(child)
+
+io.stdout:write(('%d passed, %d failed\n'):format(passed, failed))
+os.exit(failed == 0 and 0 or 1)

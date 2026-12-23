@@ -1,0 +1,316 @@
+local characters = require('whatis.characters')
+local util = require('whatis.util')
+
+local floor = math.floor
+
+-- %5d and %20s in printf look like escapes too, but have no letter or digit in front
+local function is_format(text)
+  for at in text:gmatch('()%%%x%x') do
+    local width = text:find('^%%%d[acdef]%f[%A]', at) or text:find('^%%%d%d[cdefgiopqstuvx]%f[%A]', at)
+    local before = text:sub(math.max(at - 6, 1), at - 1)
+    if not width or (before:find('%w$') and not before:find('%%%d*%a$')) then
+      return false
+    end
+  end
+  return true
+end
+
+-- i%20 in code is a remainder
+local function is_remainder(text)
+  return text:find('^[%w_.]*%%%d%d[,;]?$') ~= nil
+end
+
+local url = {
+  name = 'url encoded',
+  find = function(line, init)
+    local at = line:find('%%%x%x', init)
+    if not at then
+      return
+    end
+    local stop = [=[[%s"'`<>()%[%]{}|]]=]
+    local s, e = at, (line:find(stop, at) or #line + 1) - 1
+    while s > init and not line:find('^' .. stop, s - 1) do
+      s = s - 1
+    end
+    return s, e
+  end,
+  explain = function(text, ctx)
+    local out = text:gsub('%%(%x%x)', function(h)
+      return string.char(tonumber(h, 16))
+    end)
+    if util.readable(out) and (ctx.asked or text:find('://', 1, true) or not (is_format(text) or is_remainder(text))) then
+      return { title = 'url encoded', short = util.clip(out, 80), rows = { { 'text', util.clip(out, 400) } } }
+    end
+  end,
+}
+
+-- what the first bytes give away
+local files = {
+  { '\137PNG', 'a png image' },
+  { '\255\216\255', 'a jpeg image' },
+  { 'GIF8', 'a gif image' },
+  { 'RIFF....WEBP', 'a webp image' },
+  { '%%PDF', 'a pdf' },
+  { 'PK\3\4', 'a zip file' },
+  { '\31\139', 'gzip data' },
+  { '%zasm', 'a webassembly file' },
+  { 'wOF2', 'a woff2 font' },
+  { '%z%z%z.ssh%-', 'a public ssh key' },
+  { '%z%z%z.ecdsa%-', 'a public ssh key' },
+  { '\48\130', 'a certificate or key (der)' },
+}
+
+local base64 = {
+  name = 'base64',
+  find = util.patterns('%f[%w+/_-][%w+/_-]+=?=?'),
+  explain = function(text, ctx)
+    local long = #text >= 16 or (#text >= 8 and (ctx.asked or text:find('=$')))
+    if not long or (#text % 4 ~= 0 and not text:find('[_-]') and #text < 64) then
+      return
+    end
+    local out = util.from_base64(text)
+    if not out then
+      return
+    end
+    -- a few odd characters come out by chance, so short text has to be plain. for one long word that's
+    -- not enough, because someLongFunctionName is valid base64 too
+    local plain = #text >= 16 or not out:find('[\128-\255]')
+    if plain and text:find('^%a+$') then
+      plain = select(2, out:gsub('[%w%s]', '')) > #out * 0.8
+    end
+    if plain and util.readable(out) then
+      return { title = 'base64', short = util.clip(vim.fn.strtrans(out), 80), rows = { { 'text', util.clip(out, 600) } } }
+    end
+    for _, file in ipairs(#text >= 40 and files or {}) do
+      if out:find('^' .. file[1]) then
+        return { title = 'base64', short = file[2], rows = { { 'holds', file[2] } } }
+      end
+    end
+  end,
+}
+
+local colors = { [0] = 'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white' }
+local styles = {
+  [0] = 'back to normal', [1] = 'bold', [2] = 'dim', [3] = 'italic', [4] = 'underlined', [5] = 'blinking', [7] = 'reversed',
+  [8] = 'hidden', [9] = 'crossed out', [22] = 'not bold or dim', [23] = 'not italic', [24] = 'not underlined',
+  [25] = 'not blinking', [27] = 'not reversed', [28] = 'not hidden', [29] = 'not crossed out',
+  [39] = 'normal text color', [49] = 'normal background',
+}
+local looks = { [1] = 'bold', [3] = 'italic', [4] = 'underline', [7] = 'reverse', [9] = 'strikethrough' }
+local xterm = {
+  [0] = '#000000', '#cd0000', '#00cd00', '#cdcd00', '#0000ee', '#cd00cd', '#00cdcd', '#e5e5e5',
+  '#7f7f7f', '#ff0000', '#00ff00', '#ffff00', '#5c5cff', '#ff00ff', '#00ffff', '#ffffff',
+}
+
+-- the 256 colors are 16 named ones, a 6x6x6 cube and 24 grays
+local function rgb(n)
+  if n < 16 then
+    return vim.g['terminal_color_' .. n] or xterm[n]
+  elseif n > 231 then
+    local gray = 8 + (n - 232) * 10
+    return ('#%02x%02x%02x'):format(gray, gray, gray)
+  end
+  local function level(i)
+    return i == 0 and 0 or 55 + i * 40
+  end
+  n = n - 16
+  return ('#%02x%02x%02x'):format(level(floor(n / 36)), level(floor(n / 6) % 6), level(n % 6))
+end
+
+---@return string? words
+---@return vim.api.keyset.highlight? look
+local function style(args)
+  local codes, words, look = vim.split(args, '[;:]'), {}, {}
+  local i = 1
+  while i <= #codes do
+    local n = tonumber(codes[i]) or 0
+    local tone = n % 10
+    local where = (n == 48 or (n >= 40 and n < 48) or n >= 100) and 'background' or 'text'
+    local key = where == 'text' and 'fg' or 'bg'
+    if n == 38 or n == 48 then
+      local a, b, c = tonumber(codes[i + 2]), tonumber(codes[i + 3]), tonumber(codes[i + 4])
+      if codes[i + 1] == '5' and a and a < 256 then
+        look[key], look['cterm' .. key], i = rgb(a), a, i + 2
+        words[#words + 1] = ('%s in color %d (%s)'):format(where, a, rgb(a))
+      elseif codes[i + 1] == '2' and a and b and c then
+        look[key], i = ('#%02x%02x%02x'):format(a, b, c), i + 4
+        words[#words + 1] = ('%s in %s'):format(where, look[key])
+      else
+        return
+      end
+    elseif styles[n] then
+      words[#words + 1] = styles[n]
+      if looks[n] then
+        look[looks[n]] = true
+      end
+    elseif colors[tone] and ((n >= 30 and n < 50) or (n >= 90 and n < 110)) then
+      local bright = n >= 90
+      look[key], look['cterm' .. key] = rgb(tone + (bright and 8 or 0)), tone + (bright and 8 or 0)
+      words[#words + 1] = (bright and 'bright ' or '') .. colors[tone] .. ' ' .. where
+    else
+      return
+    end
+    i = i + 1
+  end
+  return table.concat(words, ', '), next(look) and look or nil
+end
+
+-- keyed by the letter a code ends in. %d is the number in front of it, or 1 without one
+local moves = {
+  A = 'move up %d',
+  B = 'move down %d',
+  C = 'move right %d',
+  D = 'move left %d',
+  E = 'go to the start of the line, %d down',
+  F = 'go to the start of the line, %d up',
+  G = 'go to column %d',
+  d = 'go to row %d',
+  L = 'insert %d lines',
+  M = 'delete %d lines',
+  P = 'delete %d characters',
+  S = 'scroll up %d lines',
+  T = 'scroll down %d lines',
+  X = 'blank %d characters',
+  J = {
+    ['0'] = 'clear from the cursor to the end of the screen',
+    ['1'] = 'clear from the start of the screen to the cursor',
+    ['2'] = 'clear the screen',
+    ['3'] = 'clear what scrolled off the screen',
+  },
+  K = {
+    ['0'] = 'clear from the cursor to the end of the line',
+    ['1'] = 'clear from the start of the line to the cursor',
+    ['2'] = 'clear the line',
+  },
+  s = { ['0'] = 'remember where the cursor is' },
+  u = { ['0'] = 'go back to where the cursor was saved' },
+  n = { ['6'] = 'ask where the cursor is' },
+}
+local switches = {
+  ['7'] = 'wrapping long lines',
+  ['25'] = 'the cursor',
+  ['1000'] = 'mouse clicks',
+  ['1002'] = 'mouse clicks and drags',
+  ['1003'] = 'every mouse move',
+  ['1004'] = 'telling when the window gets or loses focus',
+  ['1006'] = 'the newer format for mouse positions',
+  ['1049'] = 'the second screen, which full screen programs use',
+  ['2004'] = 'marking pasted text (bracketed paste)',
+  ['2026'] = 'waiting with drawing until an update is done',
+}
+
+local starts = { '\\033', '\\33', '\\027', '\\27', '\\x1[bB]', '\\e', '\\E', '\\u001[bB]', '\\u{1[bB]}', '\27' }
+
+local terminal = {
+  name = 'terminal code',
+  rank = 0,
+  find = util.patterns(unpack(vim.tbl_map(function(start)
+    return start .. '%[%??[%d;:]*%a'
+  end, starts))),
+  explain = function(text)
+    local private, args, final = text:match('%[(%??)([%d;:]*)(%a)$')
+    local words, look
+    if private == '?' then
+      words = switches[args] and (final == 'h' or final == 'l') and (final == 'h' and 'turn on ' or 'turn off ') .. switches[args]
+      if args == '25' and words then
+        words = final == 'h' and 'show the cursor' or 'hide the cursor'
+      end
+    elseif final == 'm' then
+      words, look = style(args)
+    else
+      local move = moves[final]
+      local row, col = args:match('^(%d*);?(%d*)$')
+      if type(move) == 'table' then
+        words = move[args == '' and '0' or args]
+      elseif move and not args:find(';') then
+        words = move:format(tonumber(args) or 1):gsub('( 1 %a+)s$', '%1')
+      elseif row and (final == 'H' or final == 'f') then
+        row, col = tonumber(row) or 1, tonumber(col) or 1
+        words = row == 1 and col == 1 and 'go to the top left' or ('go to row %d, column %d'):format(row, col)
+      end
+    end
+    if words then
+      return { title = 'terminal code', short = words, rows = { { 'means', words, look } } }
+    end
+  end,
+}
+
+local hidden = {}
+for n in pairs(characters) do
+  if n > 0x7F then
+    hidden[#hidden + 1] = vim.fn.nr2char(n, 1)
+  end
+end
+
+local find_escape = util.patterns(
+  '\\u[dD][89abAB]%x%x\\u[dD][c-fC-F]%x%x', '\\u%x%x%x%x', '\\u{%x+}', '\\U%x%x%x%x%x%x%x%x', '%f[%w]U%+%x%x%x%x+%f[%W]',
+  '&#%d+;', '&#[xX]%x+;', '\\x%x%x', unpack(hidden)
+)
+
+-- the number of a character written as an escape, or as itself
+local function code(text)
+  local high, low = text:match('^\\u(%x%x%x%x)\\u(%x%x%x%x)$')
+  if high then
+    return 0x10000 + (tonumber(high, 16) - 0xD800) * 1024 + tonumber(low, 16) - 0xDC00
+  end
+  local decimal = text:match('^&#(%d+);$')
+  return tonumber(decimal) or tonumber(text:match('^[\\&U].-(%x+)[};]?$') or '', 16) or vim.fn.char2nr(text, 1)
+end
+
+local character = {
+  name = 'character',
+  find = function(line, init)
+    local s, e = find_escape(line, init)
+    while s and line:find('^\\x%x%x\\x%x%x', e - 3) do
+      e = e + 4
+    end
+    return s, e
+  end,
+  explain = function(text)
+    if text:find('^\\x%x%x') then
+      text = text:gsub('\\x(%x%x)', function(h)
+        return string.char(tonumber(h, 16))
+      end)
+      if #text > 1 and not util.readable(text) then
+        return
+      elseif #text > 1 and vim.fn.strchars(text) > 1 then
+        return { title = 'escaped text', short = text, rows = { { 'text', text } } }
+      end
+    end
+    local n = #text == 1 and text:byte() or code(text)
+    if n > 0x10FFFF or (n >= 0xD800 and n < 0xE000) then
+      return
+    end
+    local char = n > 0 and vim.fn.nr2char(n, 1) or ''
+    local rows = { { 'code', ('U+%04X, %d'):format(n, n) } }
+    if characters[n] then
+      table.insert(rows, 1, { 'name', characters[n] })
+    elseif vim.fn.strtrans(char) == char then
+      table.insert(rows, 1, { 'shows', char })
+    end
+    if n > 0x7F then
+      local bytes = char:gsub('.', function(c)
+        return ('%02x '):format(c:byte())
+      end)
+      rows[#rows + 1] = { 'utf-8', vim.trim(bytes) }
+    end
+    return { title = 'character', short = characters[n] or char, rows = rows }
+  end,
+}
+
+local errno = {
+  name = 'error',
+  rank = 2,
+  find = util.patterns('%f[%w_]E[%u%d_]+%f[^%w_]'),
+  explain = function(text)
+    local n = vim.uv.errno[text]
+    local words = n and vim.uv.translate_sys_error(n)
+    if words then
+      words = words:gsub('^[%u%d_]+: ', '')
+      return { title = 'system error', short = words, rows = { { 'means', words } } }
+    end
+  end,
+}
+
+---@type whatis.Kind[]
+return { url, base64, terminal, character, errno }
