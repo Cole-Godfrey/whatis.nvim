@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 in 100 comments next to a number is wrong</title>
+<meta name="description" content="comments like // 1 day can be checked against the number next to them. of 4,791 in 1,320 projects on github, these 48 don't fit.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'">
+<meta property="og:title" content="1 in 100 comments next to a number is wrong">
+<meta property="og:description" content="comments like // 1 day can be checked against the number next to them. of 4,791 in 1,320 projects on github, these 48 don't fit.">
+<meta property="og:image" content="https://cole-godfrey.github.io/whatis.nvim/comments.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cole-godfrey.github.io/whatis.nvim/comments.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header>
+  <a href="./">whatis</a>
+  <a class="action" href="https://github.com/Cole-Godfrey/whatis.nvim#wrong-comments">check your own code</a>
+</header>
+<main class="list">
+<h1>1 in 100 comments next to a number is wrong</h1>
+<p>some comments only say what the number next to them means, like <code>60 * 60 * 24, // 1 day</code>. that makes them easy to check with a program. in 1,320 projects on github, half of them with more than 16,000 stars, there were 4,791 comments like this, and the 48 on this page don't fit their number.</p>
+<p>the program is called <code>wat</code>. it's free, and <a href="https://github.com/Cole-Godfrey/whatis.nvim#wrong-comments">you can run it on your own code</a>.</p>
+<h2>only one of them changed</h2>
+<table>
+<tr><td>- cron: '0 */12 * * *' # Run <mark>every 4 hours</mark></td><td>every 12 hours. since october 2025 it went from 4 hours to 1, then 3, then 12, and the comment said 4 the whole time. <a href="https://github.com/mudler/LocalAI/blob/45c4378846a4b730828c839f8df48c0bf31b3875/.github/workflows/gallery-agent.yaml#L5">localai</a></td></tr>
+<tr><td>14400, //<mark>1 hour</mark></td><td>4 hours. it was 3600 until february 2024. <a href="https://github.com/dbeaver/dbeaver/blob/f869363de26561b292cbc640229a1232791c2fc5/plugins/org.jkiss.dbeaver.model/src/org/jkiss/dbeaver/model/connection/DBPConnectionType.java#L59">dbeaver</a></td></tr>
+<tr><td>DefaultMaxScannerBufferSize = 128 &lt;&lt; 20 // <mark>64MB</mark> (64*1024*1024) default SSE buffer size</td><td>128 MB. it was 64 &lt;&lt; 20 until june 2026. <a href="https://github.com/QuantumNous/new-api/blob/e45011db171a61ca6e83926cb47c88f86016d36f/relay/helper/stream_scanner.go#L28">new-api</a></td></tr>
+<tr><td>timeout_tx = 10; //<mark>20ms</mark></td><td>10 ms. it was 20 until december 2021. <a href="https://github.com/flipperdevices/flipperzero-firmware/blob/17eb22ca34c9d2e31964431523ceb989e8a7322b/lib/subghz/subghz_tx_rx_worker.c#L159">flipper zero</a>, and the copy of it in <a href="https://github.com/DarkFlippers/unleashed-firmware/blob/739a75bac87cfb1f8ecdf1e9a634c2918bf5dda6/lib/subghz/subghz_tx_rx_worker.c#L159">unleashed</a></td></tr>
+<tr><td># <mark>9:30 UTC</mark> =&gt; 4 PM IST Sunday<br>- cron: "30 10 * * 0"</td><td>10:30 UTC. it moved by an hour in august 2025, and only the indian time in the comment moved with it. <a href="https://github.com/frappe/helpdesk/blob/5e1853875e60c480a2758f6d4e96e5170e9ce03d/.github/workflows/generate-pot-file.yml#L5">frappe helpdesk</a></td></tr>
+<tr><td>fileSize = 1 * 1024 * 1024 // <mark>100 MB</mark></td><td>1 MB. it was 100 * 1024 * 1024 until january 2026. <a href="https://github.com/harness/harness/blob/2b0383242bbebe1c02677877849b428ae620a35d/app/services/usage/middleware_int_test.go#L40">harness, in a test</a></td></tr>
+<tr><td>reject_limit = 512 * 1024 * 1024 # <mark>256mb</mark></td><td>512 MB. it was 256 * 1024 * 1024 until december 2024. <a href="https://github.com/dragonflydb/dragonfly/blob/bc146f96725cde65dc5a76dae72adf55a660d489/tests/dragonfly/memory_test.py#L209">dragonfly, in a test</a></td></tr>
+<tr><td>options.map_size(12 * 1024 * 1024); // <mark>10 MB</mark></td><td>12 MB. it was 10 * 1024 * 1024 until april 2022. <a href="https://github.com/meilisearch/meilisearch/blob/0c7f8f472f1ab978256a83c4825899bd53cba075/crates/milli/tests/search/query_criteria.rs#L300">meilisearch, in a test</a></td></tr>
+<tr><td>var fileLength = 2L * 1024L * 1024L * 1024L; // <mark>2MB</mark></td><td>2 GB. the comment said that too, until june 2025. <a href="https://github.com/bitwarden/server/blob/e397b7e0d6c7093a1829659d0c39db616e8fe7de/test/Core.Test/Tools/Services/NonAnonymousSendCommandTests.cs#L646">bitwarden, in a test</a></td></tr>
+<tr><td>1024 * 1024 * 4, // <mark>5 MB</mark></td><td>4 MB. the comment said that too, until january 2018. <a href="https://github.com/meta/rocksdb/blob/72d4f0b08db5b25c39b426387d110e685765a194/table/block_based/block_test.cc#L405">rocksdb, in a test</a></td></tr>
+</table>
+<h2>it was wrong from the start</h2>
+<table>
+<tr><td>#define SIXEL_ALLOCATE_BYTES_MAX 10248UL * 1024UL * 128UL /* up to <mark>128M</mark> */</td><td>1.25 GB. that 10248 was meant to be 1024, so this limit has been ten times too high since december 2019. <a href="https://github.com/saitoha/libsixel/blob/a786a6ffd8cd133d1eab149e5b18c1193720067f/include/sixel.h.in#L43">libsixel</a>, and the copy of it in <a href="https://github.com/fastfetch-cli/fastfetch/blob/6a531fc99ccf642d754d672cf7bd444faa5d48f9/src/3rdparty/sixel/sixel.h#L48">fastfetch</a></td></tr>
+<tr><td>public static final int MAX_BODY_SIZE = 64 * 1024 * 1024; //<mark>64KB</mark></td><td>64 MB. until december 2018 it was 64 * 1024 * 1204. <a href="https://github.com/apache/rocketmq/blob/d8cd820487930c00bef1f6601bf112c7e5f35db1/common/src/main/java/org/apache/rocketmq/common/constant/DBMsgConstants.java#L21">rocketmq</a></td></tr>
+<tr><td>#define R_CORE_BLOCKSIZE_MAX 0x3200000 /* <mark>32MB</mark> */</td><td>50 MB. 32 MB is 0x2000000. <a href="https://github.com/radareorg/radare2/blob/51fb2d7f802bff3241c13639ce2cbd5730de269a/libr/include/r_core.h#L45">radare2, since 2014</a></td></tr>
+<tr><td>'Access-Control-Max-Age' =&gt; 10 * 60 * 60, // <mark>10 min</mark>, max age for Chrome</td><td>10 hours, because this one is in seconds. <a href="https://github.com/mautic/mautic/blob/b0e64389e5a155940be4054edd9f9d5c61a83392/app/middlewares/CORSMiddleware.php#L20">mautic, since 2017</a></td></tr>
+<tr><td>timeout: 10 * 60 * 60 * 1000 // <mark>10 minutes</mark></td><td>10 hours. <a href="https://github.com/TheHive-Project/Cortex/blob/c467eb8f191c18cda5818af635d70f0bc07269e2/www/src/app/pages/maintenance/maintenance.controller.js#L39">cortex, since 2018</a></td></tr>
+<tr><td>pub const QUICKLY_STALE: usize = 500_000; // <mark>5 mins</mark></td><td>8 minutes and 20 seconds, because it's in milliseconds. <a href="https://github.com/meilisearch/meilisearch/blob/0c7f8f472f1ab978256a83c4825899bd53cba075/crates/meilisearch/src/routes/mcp.rs#L623">meilisearch, since 2026</a></td></tr>
+<tr><td>constexpr auto kSpecialRequestTimeoutMs = 6000; // <mark>4 seconds</mark> timeout for it to work in a specially requested dc.</td><td>6 seconds. <a href="https://github.com/telegramdesktop/tdesktop/blob/be80088b699f1e9e3f1a1c1f9cc7302d97978441/Telegram/SourceFiles/mtproto/config_loader.cpp#L22">telegram desktop, since 2017</a></td></tr>
+<tr><td>Timeout: time.Duration(60 * time.Second), // Set timeout to <mark>5 seconds</mark></td><td>1 minute. <a href="https://github.com/AlistGo/alist/blob/719a4931ff6e271383a7d3cbf220f2001f1932dd/drivers/halalcloud/util.go#L227">alist, since 2024</a></td></tr>
+<tr><td>const TIMEOUT = 3 * 60000 // <mark>1 minute</mark></td><td>3 minutes. <a href="https://github.com/harness/harness/blob/2b0383242bbebe1c02677877849b428ae620a35d/web/cypress/support/commands.ts#L14">harness, since 2024</a></td></tr>
+<tr><td>900, //<mark>30 minutes</mark></td><td>15 minutes. <a href="https://github.com/dbeaver/dbeaver/blob/f869363de26561b292cbc640229a1232791c2fc5/plugins/org.jkiss.dbeaver.model/src/org/jkiss/dbeaver/model/connection/DBPConnectionType.java#L76">dbeaver, since 2024</a></td></tr>
+<tr><td>m_adv_params.interval = MSEC_TO_UNITS(100, UNIT_0_625_MS); // approx <mark>8 ms</mark></td><td>100 ms. <a href="https://github.com/micropython/micropython/blob/2a26d8e3d7f102baac152a719ad7b29447ce8fa8/ports/nrf/drivers/bluetooth/ble_drv.c#L604">micropython, since 2018</a></td></tr>
+<tr><td>.single_click_thresh_us = 120000,  // <mark>150ms</mark><br>.double_click_window_us = 240000,  // <mark>150ms</mark></td><td>120 ms and 240 ms. <a href="https://github.com/78/xiaozhi-esp32/blob/caf76ef1b4d2f449da0a525ee3cacde3b103c429/main/boards/nologo/xingzhi-metal-1.54-wifi/cst816x.h#L46">xiaozhi-esp32, since 2025</a></td></tr>
+<tr><td>#define XDELAY_INTERVAL_MS (350000) /* <mark>350 ms</mark> delay */</td><td>here it's the name that's wrong. the number is in microseconds, so the comment is right. <a href="https://github.com/jarun/nnn/blob/ffc8612f1837844346632cf3552c79b58ae36347/src/nnn.c#L227">nnn, since 2020</a></td></tr>
+<tr><td>- cron: '30 6 * * *' # trigger <mark>every weekday</mark> at 06:30am</td><td>every day, also on weekends. <a href="https://github.com/ministryofjustice/modernisation-platform/blob/10253405375bd3cdb572a96b95c774c44ad9b94e/.github/workflows/export-route53-records.yml#L5">uk ministry of justice, since 2025</a></td></tr>
+<tr><td>- cron: "0 9 * * *" # run at <mark>6 AM UTC</mark></td><td>9 AM UTC, because that's the time zone github uses. <a href="https://github.com/dragonflydb/dragonfly/blob/bc146f96725cde65dc5a76dae72adf55a660d489/.github/workflows/benchmark.yml#L5">dragonfly, since 2024</a></td></tr>
+<tr><td>options.target_file_size_base = 100 &lt;&lt; 10; // <mark>20KB</mark></td><td>100 KB. two tests have this line. <a href="https://github.com/meta/rocksdb/blob/72d4f0b08db5b25c39b426387d110e685765a194/db/db_iterator_test.cc#L6821">rocksdb, in tests</a></td></tr>
+<tr><td>uint64_t file_size = 1024 * 10; // <mark>100 KB</mark> as a file size</td><td>10 KB. <a href="https://github.com/meta/rocksdb/blob/72d4f0b08db5b25c39b426387d110e685765a194/file/delete_scheduler_test.cc#L685">rocksdb, in a test</a></td></tr>
+<tr><td>fileSize = 100000000 // <mark>100 MiB</mark></td><td>100 MB, which is only 95.4 MiB. <a href="https://github.com/rclone/rclone/blob/8c7410122f23cd2f6e4681e5b5a3891a264b9b0a/backend/ftp/ftp_internal_test.go#L69">rclone, in a test</a></td></tr>
+<tr><td>ds.SyncSchedule = "0 30 * * * *" // <mark>every half hour</mark></td><td>once an hour, at half past. <a href="https://github.com/Tencent/WeKnora/blob/3d8a814284a4622f48c9353df37044d3c8265142/internal/datasource/scheduler_test.go#L267">weknora, in a test</a></td></tr>
+<tr><td>stakeLocked(new BigNumber ("25e17"), 365 * 86400, { … }); // <mark>270 days</mark></td><td>365 days. 15 more lines in these tests are like that. <a href="https://github.com/FraxFinance/frax-solidity/blob/2702e7e147212b85a28e198a7eba1c3bab9119db/src/hardhat/test/FraxUnifiedFarm_ERC20-Tests.js#L604">frax, in tests</a></td></tr>
+</table>
+<h2>what counts</h2>
+<p>a comment counts when it starts with a time or a size and comes right after the value, or when it says how often or at what time the cron schedule next to it runs. if the value has no unit, its name or the numbers it's multiplied with have to give that away. anything less clear was left out, so there are probably more wrong ones than these.</p>
+<p>25 of the 572 projects with such comments have a wrong one. 16 of the 48 are in the tests of a single project, and without those it's 1 in 150. every line on this page was looked up in its file. the program learned what to leave alone from the same projects, so in yours it can still complain about something that's fine.</p>
+<p>all of this is from december 23, 2026.</p>
+</main>
+</body>
+</html>

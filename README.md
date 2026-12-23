@@ -92,6 +92,7 @@ vim.lsp.enable('whatis')
 - `:Whatis` explains the value under the cursor, even if it has to guess, or else the next one on the line.
 - `:Whatis 0x5f3759df` explains whatever you type after it.
 - `:Whatis inline` writes a short note at the end of every line that has something to explain. run it again to turn that off.
+- `:Whatis check` looks for [wrong comments](#wrong-comments) in the current folder.
 
 ![a kubernetes file with notes behind the schedule, the image, a file mode and a number of seconds. a popup says that node 18 gets no fixes since 2025-04-30, and to use node 26 instead](.github/kube.png)
 
@@ -139,6 +140,21 @@ chmod +x ~/.local/bin/wat
 ```
 
 the one for windows is on [the releases page](https://github.com/Cole-Godfrey/whatis.nvim/releases/latest), and with rust you can build it yourself with `cargo install --git https://github.com/Cole-Godfrey/whatis.nvim`.
+
+## wrong comments
+
+when a number changes, the comment next to it often doesn't. `wat --check` finds comments that say something else than the time, the size or the schedule they're about:
+
+```
+$ wat --check
+.github/workflows/sync.yml:5:30: 0 */12 * * * is every 12 hours, the comment says every 4 hours
+src/session.ts:14:32: 60 * 60 * 24 * 7 is 7 days, the comment says 1 day
+src/upload.go:28:38: 128 << 20 is 128 MB, the comment says 64MB
+```
+
+it goes through every file that git knows, or the files and folders you name, and returns 1 when it finds something, so it can run in ci. in neovim, `:Whatis check` puts the same into the quickfix list, and `vim.lsp.enable('whatis')` shows it as a warning while you write.
+
+in 1,320 projects on github, [1 in 100 comments like these was wrong](https://cole-godfrey.github.io/whatis.nvim/comments.html).
 
 ## in kitty
 
@@ -190,7 +206,7 @@ set -g @whatis-look e
 
 ## in helix and other editors
 
-`wat --lsp` is a language server. it answers when you ask for the docs of what's under your cursor (`space` `k` in helix), and sends the notes as inlay hints:
+`wat --lsp` is a language server. it answers when you ask for the docs of what's under your cursor (`space` `k` in helix), sends the notes as inlay hints and warns about [wrong comments](#wrong-comments):
 
 ![space k on 0x5f3759df in helix says it's the fast inverse square root from quake iii, and the other lines have notes at the end](.github/helix.png)
 
@@ -218,6 +234,7 @@ you only need `setup` if you want to change something. these are the defaults:
 require('whatis').setup({
   border = nil, -- of the popup. without one it follows 'winborder'
   utc = false, -- show the times in notes in utc instead of your time zone
+  check = true, -- warn about wrong comments
   -- what gets a note
   inline = {
     'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
