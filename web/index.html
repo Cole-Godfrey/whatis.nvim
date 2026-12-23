@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>what does that number mean?</title>
+<meta name="description" content="paste a magic number, unix time, cron schedule, token, uuid, file mode or color and see what it means. it runs on the page, so nothing gets sent anywhere.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self'">
+<meta property="og:title" content="what does that number mean?">
+<meta property="og:description" content="paste a magic number, unix time, cron schedule, token or color and see what it means.">
+<meta property="og:image" content="https://cole-godfrey.github.io/whatis.nvim/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<header>
+  <a href="./">whatis</a>
+  <a class="action" href="https://github.com/Cole-Godfrey/whatis.nvim">get it for neovim and tmux</a>
+</header>
+
+<main>
+  <section>
+    <h1>what does that number mean?</h1>
+    <label for="value">paste a number, a time, a token, a color, a cron schedule, or a few lines of a log</label>
+    <textarea id="value" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off">0x5f3759df</textarea>
+    <div id="answer" aria-live="polite">
+      <article>
+        <h2>the fast inverse square root from quake iii</h2>
+        <dl>
+          <div><dt>kind</dt><dd>well-known number</dd></div>
+          <div><dt>decimal</dt><dd>1,597,463,007</dd></div>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>or click on one of these lines</h2>
+    <ul id="examples">
+      <li><button>- cron: '<mark>*/15 9-17 * * 1-5</mark>'</button></li>
+      <li><button>{"level":"error","time":<mark>1767225600</mark>}</button></li>
+      <li><button>fract(sin(x) * <mark>43758.5453</mark>)</button></li>
+      <li><button>container exited with exit code <mark>137</mark></button></li>
+      <li><button>chmod <mark>0640</mark> secrets.env</button></li>
+      <li><button>allow <mark>10.0.3.7/22</mark>;</button></li>
+      <li><button>Exception code: <mark>0xc0000005</mark></button></li>
+      <li><button>printf("<mark>\033[1;38;5;208m</mark>careful\n");</button></li>
+      <li><button>--danger: <mark>oklch(0.637 0.237 25.331)</mark>;</button></li>
+      <li><button>id = <mark>017f22e2-79b0-7cc3-98c4-dc0c0c07398f</mark></button></li>
+      <li><button>Bearer <mark>eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxNyIsImV4cCI6MTc2NzIyNTYwMH0.kq3vTn0mZbU</mark></button></li>
+      <li><button>sha256: <mark>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</mark></button></li>
+    </ul>
+  </section>
+</main>
+
+<section class="plugin">
+  <div>
+    <h2>it's also a plugin</h2>
+    <p>press <kbd>K</kbd> on a number in neovim, or hold <kbd>alt</kbd> and click on one in tmux, and you get the same answer where you already are.</p>
+    <p><a href="https://github.com/Cole-Godfrey/whatis.nvim">whatis.nvim on github</a></p>
+  </div>
+  <img src="neovim.gif" width="1240" height="450" loading="lazy" alt="pressing K on magic numbers in a c file and a yaml file in neovim, then turning on notes at the end of each line">
+  <img src="tmux.gif" width="1100" height="396" loading="lazy" alt="clicking on a cron schedule, a token and an exit code in a log in tmux, with a popup next to each one">
+</section>
+
+<footer>
+  <p>it all runs on this page, so nothing you paste gets sent anywhere.</p>
+  <p><a href="numbers.html">all the well-known numbers it has</a></p>
+</footer>
+</body>
+</html>

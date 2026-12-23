@@ -1,0 +1,37 @@
+name: page
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'lua/**', 'tests/**', '.github/*.gif', '.github/workflows/page.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: page
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: build
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+          npm test
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/site
+      - uses: actions/deploy-pages@v5
+        id: deploy
