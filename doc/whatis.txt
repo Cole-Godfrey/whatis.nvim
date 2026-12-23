@@ -101,7 +101,8 @@ are guesses that depend on the words around them, so |whatis.hover()| skips
 them and they never get a note.
 
     base64            text in base64, or the type of a file in it
-    character         \u200b, U+202E, &#8203; and invisible characters
+    character         \u200b, U+202E, &nbsp; and invisible characters
+    color             #1e1e2e, rgb(), hsl(), oklch() and oklab()
     constant          numbers with a meaning, see lua/whatis/constants.lua and
                       lua/whatis/decimals.lua
     cron              what a schedule means and when it runs next
@@ -118,6 +119,8 @@ them and they never get a note.
     number *          other bases, and how much it is in bytes or seconds
     objectid          when a mongodb id was made
     port *            what usually listens on it
+    signal *          SIGTERM and the others, with their numbers
+    size *            128Mi and 10GB in bytes
     snowflake         when a discord or x (twitter) id was made
     terminal code     \033[1;31m, \e[2K and others that start with an escape
     ulid              when it was made

@@ -115,4 +115,18 @@ function M.to_decimal(digits, base)
   return table.concat(out)
 end
 
+-- the other way around, from a decimal string to hex
+function M.to_hex(decimal)
+  local out = ''
+  repeat
+    local left, carry = '', 0
+    for c in decimal:gmatch('%d') do
+      carry = carry * 10 + tonumber(c)
+      left, carry = left .. math.floor(carry / 16), carry % 16
+    end
+    decimal, out = left:gsub('^0+', ''), ('%x'):format(carry) .. out
+  until decimal == ''
+  return out
+end
+
 return M

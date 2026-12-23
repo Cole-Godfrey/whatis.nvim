@@ -18,6 +18,8 @@ some of what it knows:
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
 | `cGFzc3dvcmQxMjM=` | password123 |
 | `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
+| `oklch(0.637 0.237 25.331)` | red, `#fb2c36`, shown in that color |
+| `#1e1e2e` | very dark bluish gray |
 | `\u200b` | zero width space |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
 | `localhost:5432` | postgres |
@@ -27,7 +29,7 @@ some of what it knows:
 | `676.5203681218851` | from the lanczos approximation of the gamma function |
 | `43758.5453` | from the one-line random function that shaders copy from each other |
 
-it also reads dates, iso durations, ulids, mongodb and discord ids, http statuses, hashes, unicode escapes, url encoding and plain hex, binary and octal.
+it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding and plain hex, binary and octal.
 
 everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 

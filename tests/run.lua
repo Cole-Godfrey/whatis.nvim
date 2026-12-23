@@ -111,6 +111,11 @@ says('0x3ff8000000000000', '0x3ff8000000000000', 'as a float: 1.5')
 says('0b1010', '0b1010', '10')
 says('0xffff_ffff_ffff_fffe', '0xffff_ffff_ffff_fffe', '18,446,744,073,709,551,614')
 says('0..65535', '65535', 'hex: 0xffff')
+says('id = 9007199254740993', '9007199254740993', 'javascript: turns it into 9007199254740992')
+says('id = 1541815603606036480', '1541815603606036480', 'hex: 0x1565a11f6217a000', { now = 0 })
+says('18446744073709551614', '18446744073709551614', 'hex: 0xfffffffffffffffe')
+says('memory: 128Mi', '128Mi', '134,217,728 bytes')
+says('~1.5 gb', '1.5 gb', 'is: 1,500,000,000 bytes, the same as 1.40 GiB')
 for _, line in ipairs({ '3.7', 'v1.2.3', '100px', 'foo_12', '1e9', '.5' }) do
   check(line .. ' is not a whole number', #hits(line), 0)
 end
@@ -180,7 +185,7 @@ says('7ZZZZZZZZZZZZZZZZZZZZZZZZZ')
 says('507f1f77bcf86cd799439011', '507f1f77bcf86cd799439011', '2012-10-17 21:13:27 UTC')
 says('discord 175928847299117063', '175928847299117063', 'discord: 2016-04-30 11:18:25 UTC, 10.6 years ago')
 says('x.com/a/status/1541815603606036480', '1541815603606036480', 'x (twitter): 2022-06-28 16:07:40 UTC, 4.5 years ago')
-check('19 digits could be an id or a time', #hits('1541815603606036480'), 2)
+check('19 digits could be an id, a time or a number', #hits('1541815603606036480'), 3)
 local jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ'
   .. '.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'
 says('Bearer ' .. jwt, jwt, 'issued: 2018-01-18 01:30:22 UTC, 8.9 years ago')
@@ -222,7 +227,7 @@ says('"~1.2"', '~1.2', '>=1.2.0 <1.3.0')
 says('gem "rails", "~> 7.1"', '~> 7.1', '>=7.1.0 <8.0.0')
 says('"~1.2"', '~1.2', '>=1.2.0 <2.0.0', { path = '/x/composer.json' })
 says('requests ~= 2.4', '~= 2.4', '>=2.4.0 <3.0.0')
-for _, line in ipairs({ 'HEAD~2', 'x^2', '~200 users', '~1.5 gb', '0001', 'the 755 model', 'if x ~= 0 then', '{x:^20}', 'mode = buf[100:108]', 'date +0600' }) do
+for _, line in ipairs({ 'HEAD~2', 'x^2', '~200 users', '0001', 'the 755 model', 'if x ~= 0 then', '{x:^20}', 'mode = buf[100:108]', 'date +0600' }) do
   says(line)
 end
 
@@ -254,6 +259,42 @@ says('connect ECONNREFUSED', 'ECONNREFUSED', 'connection refused')
 says('sha256:e3b0c442', 'e3b0c442', 'sha-256 of nothing, so whatever got hashed was empty')
 says('exit status 137', '137', 'stopped by signal 9: sigkill, often because memory ran out')
 for _, line in ipairs({ '%5d %20s %2f', 'size=%5d', '+-%s%3d', 'i%20', '%APPDATA%', 'encryptedClientHello', 'some_long_identifier_name2', 'EXAMPLE' }) do
+  says(line)
+end
+
+says('kill -s SIGTERM', 'SIGTERM', 'number: 15, or 143 as an exit code')
+says('a&nbsp;b', '&nbsp;', 'no-break space')
+says('%20', '%20', 'text: space', asked)
+says('é', 'é', 'code: U+00E9, 233', asked)
+for _, line in ipairs({ 'SIGFOO', '&foo;', 'a && b;', '100Mb', '5m', 'é', '10 k', '2pi', '2 pi / 3' }) do
+  says(line)
+end
+
+-- colors
+says("bg = '#220022'", '#220022', 'very dark purple')
+says('color: #FFF;', '#FFF', 'white')
+says('Normal guifg=#ebdbb2', '#ebdbb2', 'rgb: 235, 219, 178')
+says('color: #ff880080;', '#ff880080', 'opacity: 50%')
+says('<item name="c">#80ff8800</item>', '#80ff8800', 'orange', { path = '/x/colors.xml' })
+says('color: rgba(255 136 0 / 50%);', 'rgba(255 136 0 / 50%)', 'hex: #ff8800')
+says('--border: oklch(0.637 0.237 25.331);', 'oklch(0.637 0.237 25.331)', 'hex: #fb2c36')
+says('--border: oklch(63.7% 0.237 25.331 / 40%);', 'oklch(63.7% 0.237 25.331 / 40%)', 'opacity: 40%')
+says('color: oklab(0.627955 0.224863 0.125846)', 'oklab(0.627955 0.224863 0.125846)', 'hsl: 0, 100%, 50%')
+says('--background: 222.2 47.4% 11.2%;', '222.2 47.4% 11.2%', 'hex: #0f172a')
+says('color: oklch(0.577 0.245 27.325)', 'oklch(0.577 0.245 27.325)', 'hex: #e7000b, as close as most screens get')
+says('new THREE.Color(0xff8800)', '0xff8800', 'orange')
+for name, want in pairs({
+  ['ff0000'] = 'red', ['ffa500'] = 'orange', ['8b4513'] = 'brown', ['ffff00'] = 'yellow', ['808000'] = 'olive', ['00ff00'] = 'green',
+  ['008080'] = 'teal', ['00ffff'] = 'cyan', ['0000ff'] = 'blue', ['000080'] = 'dark blue', ['800080'] = 'dark purple', ['ff00ff'] = 'magenta',
+  ['ffc0cb'] = 'light pink', ['a6adc8'] = 'light bluish gray', ['808080'] = 'gray', ['000000'] = 'black', ['1e1e2e'] = 'very dark bluish gray', ['fdf6e3'] = 'yellowish white',
+}) do
+  says('#' .. name, '#' .. name, want, asked)
+end
+says("fill('#333')", '#333', 'dark gray')
+says('  border: 1px solid #333', '#333', 'dark gray')
+says('guifg=#000000', '#000000', 'black')
+says('a { border: 1px solid #333; }', '#333', 'dark gray')
+for _, line in ipairs({ 'fix colors (`#6539 <https://x.com/pull/6539>`_)', 'Fixes: #123', 'new color map (#7938)', 'colors: a new map (#793)', 'issue #501; seek', 'fixes #1234', 'fixes #404040', '## #facade', 'local n = #bad + #facade', 'page#abc123', 'x.com/#fade1e', 'rgb(var(--x))', 'rgb(300, 0, 0)', '12 45% 55%' }) do
   says(line)
 end
 

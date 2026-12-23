@@ -38,6 +38,9 @@ local url = {
     local out = text:gsub('%%(%x%x)', function(h)
       return string.char(tonumber(h, 16))
     end)
+    if #text == 3 and characters[out:byte()] then
+      out = characters[out:byte()]
+    end
     if util.readable(out) and (ctx.asked or text:find('://', 1, true) or not (is_format(text) or is_remainder(text))) then
       return { title = 'url encoded', short = util.clip(out, 80), rows = { { 'text', util.clip(out, 400) } } }
     end
@@ -273,9 +276,19 @@ for n in pairs(characters) do
   end
 end
 
+local entities = {
+  amp = 38, lt = 60, gt = 62, quot = 34, apos = 39, nbsp = 0xA0, shy = 0xAD, ensp = 0x2002, emsp = 0x2003, thinsp = 0x2009,
+  zwnj = 0x200C, zwj = 0x200D, lrm = 0x200E, rlm = 0x200F, copy = 0xA9, reg = 0xAE, trade = 0x2122, deg = 0xB0, plusmn = 0xB1,
+  micro = 0xB5, para = 0xB6, sect = 0xA7, middot = 0xB7, bull = 0x2022, hellip = 0x2026, ndash = 0x2013, mdash = 0x2014, minus = 0x2212,
+  times = 0xD7, divide = 0xF7, frac12 = 0xBD, frac14 = 0xBC, frac34 = 0xBE, ne = 0x2260, le = 0x2264, ge = 0x2265, asymp = 0x2248,
+  infin = 0x221E, laquo = 0xAB, raquo = 0xBB, lsaquo = 0x2039, rsaquo = 0x203A, lsquo = 0x2018, rsquo = 0x2019, sbquo = 0x201A,
+  ldquo = 0x201C, rdquo = 0x201D, bdquo = 0x201E, larr = 0x2190, uarr = 0x2191, rarr = 0x2192, darr = 0x2193, harr = 0x2194,
+  check = 0x2713, cent = 0xA2, pound = 0xA3, yen = 0xA5, euro = 0x20AC, iexcl = 0xA1, iquest = 0xBF, szlig = 0xDF,
+}
+
 local find_escape = util.patterns(
   '\\u[dD][89abAB]%x%x\\u[dD][c-fC-F]%x%x', '\\u%x%x%x%x', '\\u{%x+}', '\\U%x%x%x%x%x%x%x%x', '%f[%w]U%+%x%x%x%x+%f[%W]',
-  '&#%d+;', '&#[xX]%x+;', '\\x%x%x', unpack(hidden)
+  '&#%d+;', '&#[xX]%x+;', '&%l+%d*;', '\\x%x%x', unpack(hidden)
 )
 
 -- the number of a character written as an escape, or as itself
@@ -290,7 +303,10 @@ end
 
 local character = {
   name = 'character',
-  find = function(line, init)
+  find = function(line, init, ctx)
+    if ctx.asked and line:find('^[\194-\244][\128-\191]+$') then -- just one, like é
+      return init, #line
+    end
     local s, e = find_escape(line, init)
     while s and line:find('^\\x%x%x\\x%x%x', e - 3) do
       e = e + 4
@@ -308,7 +324,11 @@ local character = {
         return { title = 'escaped text', short = text, rows = { { 'text', text } } }
       end
     end
-    local n = #text == 1 and text:byte() or code(text)
+    local entity = text:match('^&(%l+%d*);$')
+    if entity and not entities[entity] then
+      return
+    end
+    local n = entities[entity] or (#text == 1 and text:byte()) or code(text)
     if n > 0x10FFFF or (n >= 0xD800 and n < 0xE000) then
       return
     end
@@ -343,5 +363,52 @@ local errno = {
   end,
 }
 
+-- the numbers are left out when they aren't the same on linux and macs
+local signals = {
+  SIGHUP = { 'its terminal went away. many servers read their settings again when they get it', 1 },
+  SIGINT = { 'ctrl+c', 2 },
+  SIGQUIT = { 'ctrl+\\, quit and leave a core dump', 3 },
+  SIGILL = { 'a bad instruction', 4 },
+  SIGTRAP = { 'a breakpoint', 5 },
+  SIGABRT = { 'it stopped itself, like after a failed assert', 6 },
+  SIGFPE = { 'bad math like dividing by zero', 8 },
+  SIGKILL = { "stop right now. a program can't catch or ignore it", 9 },
+  SIGSEGV = { 'it touched memory it should not', 11 },
+  SIGPIPE = { 'it wrote to something nobody reads anymore', 13 },
+  SIGALRM = { 'a timer ran out', 14 },
+  SIGTERM = { 'a request to stop, what kill sends by default', 15 },
+  SIGBUS = { "memory that isn't there or isn't aligned" },
+  SIGUSR1 = { 'whatever the program wants it to mean' },
+  SIGUSR2 = { 'whatever the program wants it to mean' },
+  SIGCHLD = { 'a child process ended or was paused' },
+  SIGCONT = { 'go on after a pause' },
+  SIGSTOP = { "pause. a program can't catch or ignore it" },
+  SIGTSTP = { 'ctrl+z, pause' },
+  SIGTTIN = { 'it wanted to read from the terminal while in the background' },
+  SIGTTOU = { 'it wanted to write to the terminal while in the background' },
+  SIGWINCH = { 'the terminal changed its size' },
+  SIGSYS = { "a system call that doesn't exist or isn't allowed" },
+  SIGXCPU = { 'it used more cpu time than it may' },
+  SIGXFSZ = { 'it wrote a bigger file than it may' },
+}
+
+local signal = {
+  name = 'signal',
+  rank = 2,
+  find = util.patterns('%f[%w_]SIG%u+%d?%f[^%w_]'),
+  explain = function(text)
+    local words, n = unpack(signals[text] or {})
+    if words then
+      local rows = { { 'means', words } }
+      if n then
+        rows[2] = { 'number', ('%d, or %d as an exit code'):format(n, n + 128) }
+      elseif vim.uv.constants[text] then
+        rows[2] = { 'number', vim.uv.constants[text] .. ' on this machine' }
+      end
+      return { title = 'signal', short = words, rows = rows }
+    end
+  end,
+}
+
 ---@type whatis.Kind[]
-return { url, base64, terminal, character, errno }
+return { url, base64, terminal, character, errno, signal }

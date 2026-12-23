@@ -239,6 +239,17 @@ local function as_float(digits)
   return #text <= 8 and (text:find('[.e]') and text or text .. '.0') or nil
 end
 
+-- what javascript, and with it a lot of json, makes of a number that's too big for it
+local function in_javascript(value)
+  for digits = 15, 17 do
+    local text = ('%%.%de'):format(digits - 1):format(value)
+    if tonumber(text) == value then
+      local head, power = text:gsub('%.', ''):match('^(%d+)e%+(%d+)$')
+      return head .. ('0'):rep(power + 1 - digits)
+    end
+  end
+end
+
 local time_words = {
   'timeout', 'ttl', 'expir', 'interval', 'delay', '%f[%a]age%f[%A]', 'duration', 'wait', 'poll', 'retry', 'refresh', 'second',
   'secs?%f[%W]', 'lifetime', 'period', 'sleep', 'validity',
@@ -290,8 +301,15 @@ local number = {
       local char = #digits == 2 and value < 128 and (characters[value] or (value > 32 and string.char(value)))
       rows[#rows + 1] = char and { 'character', char } or nil
     end
-    if value >= 2 ^ 53 then -- not exact anymore
-      return #rows > 0 and { title = 'number', short = rows[1][2], rows = rows } or nil
+    if value >= 2 ^ 53 then -- lua can't do exact math with these
+      if base == 10 then
+        rows[#rows + 1] = { 'hex', '0x' .. util.to_hex(digits) }
+      end
+      local other = value < 1e21 and in_javascript(value)
+      if other and other ~= util.to_decimal(digits, base) then
+        rows[#rows + 1] = { 'javascript', 'turns it into ' .. other }
+      end
+      return { title = 'number', short = rows[1][2], rows = rows }
     end
     if base ~= 16 then
       rows[#rows + 1] = { 'hex', ('0x%x'):format(value) }
@@ -320,5 +338,28 @@ local number = {
   end,
 }
 
+local size = {
+  name = 'size',
+  rank = 2,
+  find = util.patterns('%f[%w.]%d+%.?%d* ?[kKmMgGtTpP]i?[bB]?%f[%W]'),
+  explain = function(text)
+    local n, unit = text:match('^([%d.]+) ?(%a+)$')
+    local power = ('kmgtp'):find(unit:sub(1, 1):lower(), 1, true)
+    n = tonumber(n)
+    if unit:find('^%ui') or unit:find('^.ib$') then -- 128Mi in kubernetes, but not 2pi
+      local words = util.commas(n * 1024 ^ power) .. ' bytes'
+      return { title = 'size', short = words, rows = { { 'is', words } } }
+    elseif unit:find('^.B$') or unit:find('^%lb$') then -- Mb is a megabit
+      local small, big = n * 1000 ^ power, n * 1024 ^ power
+      local words = util.commas(small) .. ' bytes'
+      return {
+        title = 'size',
+        short = words,
+        rows = { { 'is', words .. ', the same as ' .. bytes(small) }, { 'or', util.commas(big) .. ' bytes, for programs that count in 1024s' } },
+      }
+    end
+  end,
+}
+
 ---@type whatis.Kind[]
-return { known('constant', require('whatis.constants')), known('limit', require('whatis.limits')), hash, exit, number }
+return { known('constant', require('whatis.constants')), known('limit', require('whatis.limits')), hash, exit, size, number }
