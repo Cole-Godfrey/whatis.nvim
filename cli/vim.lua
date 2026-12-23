@@ -58,6 +58,10 @@ function vim.trim(text)
   return text:match('^%s*(.-)%s*$')
 end
 
+function vim.pesc(text)
+  return (text:gsub('[%^%$%(%)%%%.%[%]%*%+%-%?]', '%%%0'))
+end
+
 function vim.startswith(text, start)
   return text:sub(1, #start) == start
 end

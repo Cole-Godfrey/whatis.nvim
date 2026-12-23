@@ -507,6 +507,59 @@ for _ = 1, 300 do
 end
 check('classes', #vim.tbl_keys(same), 5)
 
+-- shell and make
+local bash = { ft = 'sh' }
+for _, case in ipairs({
+  { 'name=${1##*/}', '${1##*/}', 'like: /home/ada/cat.jpg turns into cat.jpg' },
+  { 'dir=${file%/*}', '${file%/*}', 'the folder of the path in $file' },
+  { 'ext=${file##*.}', '${file##*.}', 'the ending of $file, like gz' },
+  { 'echo "${tag#v}"', '${tag#v}', '$tag without v at the start' },
+  { 'x=${s//\\//-}', '${s//\\//-}', '$s with every / turned into -' },
+  { 'x=${s#"${s%%[![:space:]]*}"}', '${s#"${s%%[![:space:]]*}"}', '$s without the spaces at the start' },
+  { 'x=${s%"${s#?}"}', '${s%"${s#?}"}', 'the first character of $s' },
+  { 'port=${PORT:-8080}', '${PORT:-8080}', "$PORT, or 8080 if it's empty or was never set" },
+  { 'port=${PORT-8080}', '${PORT-8080}', '$PORT, or 8080 if it was never set' },
+  { 'x=${x: -3}', '${x: -3}', 'the last 3 characters of $x' },
+  { 'x=${!name}', '${!name}', 'the value of the variable that $name names' },
+  { 'echo ${#list[@]}', '${#list[@]}', 'how many things are in list' },
+  { 'echo ${word^^}', '${word^^}', '$word in uppercase' },
+  { 'run "$@"', '$@', 'all arguments' },
+  { '[ $# -eq 0 ]', '$#', 'how many arguments there are' },
+  { 'wait $!', '$!', 'the process id of the last command that was started in the background' },
+  { 'make > log 2>&1', '> log 2>&1', 'the output and the errors go into log' },
+  { 'make 2>&1 > log', '2>&1 > log', 'errors go to where the output went before, and only the output goes into log' },
+  { 'x >/dev/null 2>&1', '>/dev/null 2>&1', 'throws the output and the errors away' },
+  { 'echo no >&2', '>&2', 'the output goes to where errors go, so it stays out of pipes and files' },
+  { 'cat <<EOF', '<<EOF', 'the lines up to EOF are the input' },
+  { 'set -euo pipefail', 'set -euo pipefail', 'stops at the first error, also inside a pipe, and at variables that were never set' },
+  { '[ -z "$x" ]', '-z', '$x is empty' },
+  { '[[ $a -lt 3 ]]', '-lt', '$a is less than 3' },
+  { '[ ! -d "$dir" ]', '-d', '$dir is a folder' },
+  { 'cp a.txt{,.bak}', 'a.txt{,.bak}', 'turns into a.txt a.txt.bak' },
+  { 'for i in {1..3}; do', '{1..3}', 'turns into 1 2 3' },
+  { [[awk '!seen[$0]++' x]], '!seen[$0]++', 'only the first of lines that are the same' },
+  { [[awk '{ print $NF }' x]], '$NF', 'the last column of the line' },
+}) do
+  says(case[1], case[2], case[3], bash)
+end
+local makefile = { ft = 'make' }
+says('\tcc -o $@ $<', '$@', 'the name of what gets made, from the left side of the rule', makefile)
+says('\tcc -o $@ $^', '$^', 'everything on the right side of the rule, each only once', makefile)
+says('CC ?= gcc', '?=', "only sets it if it has no value yet, not even from outside", makefile)
+says('\t@echo hi', '@', "make doesn't print this command", makefile)
+says('\t-rm x', '-', 'make goes on if it fails', makefile)
+says('OBJ = $(SRC:.c=.o)', '$(SRC:.c=.o)', 'SRC, with .c at the end of each name turned into .o', makefile)
+for _, case in ipairs({
+  { 'let x = zeros<Double>(2, 3)', 'swift' }, { '<key>a</key><string>b</string>', 'xml' }, { 'wanted => sub { 1 }', 'perl' }, { 'if (a < b) return', 'c' },
+  { "echo '$x' > ", 'sh' }, { [=[[[ $v =~ ^[0-9]{1,3}$ ]]]=], 'sh', { '=~' } }, { 'a -> b', 'sh' }, { '\t-o file', 'make' }, { '`Is<Jpeg>()`', 'markdown' },
+}) do
+  local got = {}
+  for _, hit in ipairs(hits(case[1], { ft = case[2] })) do
+    got[#got + 1] = (hit.answer.title == 'shell' or hit.answer.title == 'make') and hit.text or nil
+  end
+  check('no shell: ' .. case[1], got, case[3] or {})
+end
+
 -- versions
 says('minSdk = 24', '24', 'android 7.0')
 says('minSdk = 24', '24', 'is: android 7.0 (nougat), from 2016')
@@ -1154,6 +1207,15 @@ for _, case in ipairs({
   { 'a.java', [["to_timestamp(:sent, 'YYYY-MM-dd H24:MI:SS')"]] },
   { 'a.java', [["to_char(sent, 'YYYY-MM-DD HH24:mm')"]], 'mm is the month. the minute is MI' },
   { 'a.kt', 'GMTDateParser("dd-MMM-YYYY hh:mm:ss zzz")', 'nothing' },
+  { 'a.tpl', [[{$room.to|date_format:"%d-%b-%G"}]], week:format('%G', iso, '%Y') },
+  { 'a.py', [[git + " log -1 --date=format:\"%G-%m-%d %H:%M\""]], week:format('%G', iso, '%Y') },
+  { 'a.conf', '${font Roboto}${time %d %B %G}', week:format('%G', iso, '%Y') },
+  { 'a.ini', 'time-alt=%A %B %d, %G', week:format('%G', iso, '%Y') },
+  { 'a.tcl', 'puts [clock format $now -format {%G/%m/%d}]', week:format('%G', iso, '%Y') },
+  { 'bin/dump', "timestamp=$(date +'%G-%m-%d')", week:format('%G', iso, '%Y'), above = '#!/usr/bin/env bash' },
+  { 'waybar/modules', '"format-alt": "{:L%a %b %d, %G}",', week:format('%G', iso, '%Y'), above = '{' },
+  { 'waybar/config', "status_command while date +'%a %b %G'; do sleep 1; done", week:format('%G', iso, '%Y'), above = '# the bar' },
+  { 'LICENSE', "timestamp=$(date +'%G-%m-%d')", 'nothing', above = 'the MIT license' },
 }) do
   check('format: ' .. (case.above or '') .. case[2], compare(case[1], case[2], case.above), case[3] or 'right')
 end

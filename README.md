@@ -13,6 +13,7 @@ some of what it knows:
 | `1767225600` | thu 2026-01-01 00:00:00 UTC, the same in your time zone, and how long ago that is |
 | `0640` | rw-r-----, and who can do what |
 | `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
+| `name=${path##*/}` | the name at the end of the path, without the folders. `/home/ada/cat.jpg` turns into `cat.jpg` |
 | `SimpleDateFormat("YYYY-MM-dd")` | what each part is and what it writes, and that `YYYY` is wrong around new year |
 | `10.0.3.7/22` | 10.0.0.0 to 10.0.3.255, 1,024 addresses, private |
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
@@ -54,6 +55,10 @@ some of what it knows:
 | `defaultMode: 420` | the file mode 0644, written as a decimal number |
 | `runAsUser: 65532` | nonroot in distroless images |
 | `cpu: 250m` | a quarter of a processor core |
+| `make 2>&1 >/dev/null` | only the errors go to the next command |
+| `set -euo pipefail` | stops at the first error, also inside a pipe, and at variables that were never set |
+| `awk '!seen[$0]++'` | only the first of lines that are the same |
+| `OBJ = $(SRC:.c=.o)` | SRC, with .c at the end of each name turned into .o, in a makefile |
 | `OnCalendar=Mon..Fri 09:00` | at 09:00, monday to friday, and the next three runs |
 | `\033]0;title\007` | sets the title of the window |
 | `^[[1;5C` | the key ctrl + right |

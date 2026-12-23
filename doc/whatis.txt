@@ -202,6 +202,7 @@ up on |K| and doesn't get a note.
     api key           which service a key or token belongs to. it isn't checked
     aws id            well-known account numbers, and what AKIA, AROA and the
                       others are. most access keys contain their account
+    awk               $NF, NR==FNR and !seen[$0]++ in shell scripts
     base64            text in base64, or the type of a file in it
     capabilities      CapEff: 00000000a80425fb in /proc/1/status
     character         \u200b, U+202E, &nbsp; and invisible characters
@@ -235,6 +236,7 @@ up on |K| and doesn't get a note.
                       c++, rust, go and typescript
     log level         <34> in syslog, "level":30 from pino, journalctl -p 3
     mac address       virtual machines, containers, raspberry pis, multicast
+    make              $@, $<, :=, .PHONY and % in makefiles
     mode              0644, drwxr-xr-x and the modes in git diffs
     number *          other bases, and how much it is in bytes or seconds
     objectid          when a mongodb id was made
@@ -246,6 +248,8 @@ up on |K| and doesn't get a note.
     python package    where a wheel (.whl) works
     regex             what each piece of a regular expression or lua pattern
                       matches, and a text that fits
+    shell             ${x##*/}, 2>&1, set -euo pipefail, $@, [ -z "$x" ] and
+                      {1..5} in shell scripts, dockerfiles and ci files
     sid               users and groups in windows, like S-1-5-32-544
     signal            SIGTERM, kill -9 and signal 11
     size *            128Mi and 10GB in bytes, and what 10 * 1024 * 1024 and
