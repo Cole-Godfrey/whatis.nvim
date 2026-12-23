@@ -15,7 +15,7 @@ end
 
 -- what the pages about wrong comments and wrong dates call, for a file and for its text
 function wants(path)
-  return checker.signs(path) ~= nil and not checker.is_skipped(path)
+  return checker.can_check(path) and not checker.is_skipped(path)
 end
 function check(path, text, dates)
   local all, right, formats = checker.lines(vim.split(text, '\r?\n'), path)

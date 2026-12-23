@@ -72,6 +72,7 @@ for words, list in pairs({
   ['ini'] = { ';', '#', units = true },
   ['vue svelte html'] = { '<!--', '//', '/*' },
   ['xml'] = { '<!--' },
+  ['tpl latte twig erb phtml jinja jinja2 j2'] = { '<!--', '{*', '{#' },
 }) do
   for word in pairs(set(words)) do
     signs[word] = list
@@ -85,6 +86,34 @@ end
 function M.signs(path, ft)
   local name = path:match('[^/\\]*$'):lower()
   return signs[ft or ''] or signs[name:match('%.(%w+)$') or ''] or signs[name:match('^%a+') or '']
+end
+
+local programs = { node = 'js', deno = 'js', bun = 'js', dash = 'sh', ksh = 'sh', ash = 'sh', gawk = 'awk', luajit = 'lua', rscript = 'r', tclsh = 'tcl' }
+
+---@param path string
+local function has_ending(path)
+  return path:find('[^/\\]%.%w+$') ~= nil
+end
+
+-- what a file without an ending is, by its first line
+---@param first string
+---@return string?
+local function by_first_line(first)
+  if not first:find('^#!') then
+    return first:find('^#') and 'conf' or (first:find('^%s*[{[]') or first:find('^/[/*]')) and 'jsonc' or nil
+  end
+  for word in first:sub(3):lower():gmatch('%S+') do
+    local name = word:match('(%a+)[%d.]*$')
+    if name and name ~= 'env' and not word:find('^%-') then
+      return programs[name] or name
+    end
+  end
+end
+
+-- whether a file is worth opening
+---@param path string
+function M.can_check(path)
+  return M.signs(path) ~= nil or not has_ending(path)
 end
 
 -- where a string ends. an apostrophe without a second one isn't a string
@@ -1010,7 +1039,7 @@ end
 ---@return integer right how many are fine
 local function check_formats(line, list, ctx)
   local lies, right = {}, 0
-  if not line:find('["\'`{+]') or line:find('^%s*%*') then
+  if not line:find('["\'`{+]') and not line:find('=%s*%%') or line:find('^%s*%*') then
     return lies, right
   end
   local comment = find_comment(line, list)
@@ -1058,6 +1087,7 @@ end
 ---@return integer right how many are fine
 ---@return integer formats how many of those are date formats
 function M.lines(lines, path, ft)
+  ft = ft or not M.signs(path) and not has_ending(path) and by_first_line(lines[1] or '') or nil
   local list, finds, right, formats = M.signs(path, ft), {}, 0, 0
   if not list then
     return finds, right, formats
@@ -1186,7 +1216,7 @@ end
 function M.files(paths, report)
   local right, wrong = 0, 0
   local function check(path)
-    local file = M.signs(path) and io.open(path, 'rb')
+    local file = M.can_check(path) and io.open(path, 'rb')
     local text = file and file:read('*a')
     if file then
       file:close()

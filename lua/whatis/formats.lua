@@ -33,7 +33,8 @@ local called = {
   { 'sql', 'to_char', 'to_char%([^\']-,%s*\'()[^\']+()\'' }, { 'sql', 'to_date', 'to_date%(.-,%s*\'()[^\']+()\'%s*[,)]' },
   { 'sql', 'to_timestamp', 'to_timestamp%(.-,%s*\'()[^\']+()\'%s*[,)]' }, { 'sql', 'nls_', 'nls_%l*_format%s*=%s*\'()[^\']+()\'' },
   { 'strftime', 'date', '%f[%w]date%s[^|;]-["\']%+()[^"\']*%%[^"\']+()["\']' }, { 'strftime', 'date', '%f[%w]date%s[^|;]-%+["\']()[^"\']*%%[^"\']+()["\']' },
-  { 'strftime', 'date', '%f[%w]date%s[^|;]-%s%+()[^%s"\'`)|;%%]*%%[^%s"\'`)|;\\]*()' }, { 'strftime', 'date', '%f[%w]date%s%+()[^%s"\'`)|;%%]*%%[^%s"\'`)|;\\]*()' }, { 'strftime', 'date=format', 'date=format[%-local]*:["\']?()[^"\']+()' },
+  { 'strftime', 'date', '%f[%w]date%s[^|;]-%s%+()[^%s"\'`)|;%%]*%%[^%s"\'`)|;\\]*()' }, { 'strftime', 'date', '%f[%w]date%s%+()[^%s"\'`)|;%%]*%%[^%s"\'`)|;\\]*()' }, { 'strftime', 'date=format', 'date=format[%-local]*:\\?["\']?()[^"\'\\]+()' }, { 'strftime', '${time', '%${time%s+()[^}]*%%[^}]+()}' },
+  { 'strftime', 'clock format', 'clock%s+format.-%-format%s+[{"]()[^}"]*%%[^}"]+()[}"]' },
   { 'strftime', 'os.date', 'os%.date%(%s*["\']()[^"\']+()["\']' }, { 'strftime', 'dateformat', '^%s*dateformat%s+()%S*%%%S+()' }, { 'strftime', 'strftime', 'strftime%([^"\']-["\']()[^"\']*%%[^"\']+()["\']' },
 }
 
@@ -208,7 +209,8 @@ local function in_settings(ctx, found)
   local family = ctx.line:find('%%') and 'strftime' or 'java'
   local s, text = ctx.line:match('[:=]%s*()([%a%%][%w%%\'%-/.:,_ ]*)$')
   if s and M.only_format(text, family) and (family == 'strftime' or text:find('yyyy')) then
-    add(found, s, s + #text - 1, family, false)
+    local name = ctx.lower:sub(1, s - 1)
+    add(found, s, s + #text - 1, family, family == 'strftime' and (name:find('date') or name:find('time')) ~= nil)
   end
 end
 
