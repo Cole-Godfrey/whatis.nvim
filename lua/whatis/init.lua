@@ -19,7 +19,10 @@ local inline_marks = vim.api.nvim_create_namespace('whatis.inline')
 ---@type whatis.Config
 local config = {
   utc = false,
-  inline = { 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'linter code', 'mode', 'unix time', 'version' },
+  inline = {
+    'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
+    'mode', 'oid', 'protocol', 'sid', 'system call', 'unix time', 'uuid', 'version',
+  },
   kinds = {},
 }
 
@@ -121,12 +124,22 @@ function M.explain(text, col)
   if #whole > 0 then
     return answers(whole)
   end
+  -- like deadbeef, or de ad be ef
+  local gap = ctx.line:match('^%x%x([ :])%x%x')
+  local hex = gap and ctx.line:gsub(gap, '') or ctx.line
+  if hex:find('^%x+$') and hex:find('%a') and #hex > 2 and #hex <= 16 then
+    return M.explain('0x' .. hex)
+  end
   ctx = context(0, ctx.line)
 
   -- a longer text can have several values in it. the ones that mean the same share one answer
   local list, known = {}, {}
-  for _, hit in ipairs(scan(kinds(), ctx)) do
-    if hit.rank < 3 then
+  local hits = scan(kinds(), ctx)
+  local plain = #vim.tbl_filter(function(hit)
+    return hit.rank < 3
+  end, hits) == 0
+  for _, hit in ipairs(hits) do
+    if hit.rank < 3 or plain then
       local key = hit.answer.title
       for _, row in ipairs(hit.answer.rows) do
         key = key .. '\n' .. row[1] .. '\n' .. row[2]

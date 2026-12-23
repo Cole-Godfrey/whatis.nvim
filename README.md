@@ -13,28 +13,48 @@ some of what it knows:
 | `1767225600` | thu 2026-01-01 00:00:00 UTC, the same in your time zone, and how long ago that is |
 | `0640` | rw-r-----, and who can do what |
 | `10.0.3.7/22` | 10.0.0.0 to 10.0.3.255, 1,024 addresses, private |
-| `"^0.2.3"` | 0.2.3 and up, below 0.3.0 |
-| `017f22e2-79b0-7cc3-98c4-dc0c0c07398f` | a version 7 uuid, made on 2022-02-22 at 19:22:22 UTC |
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
 | `cGFzc3dvcmQxMjM=` | password123 |
 | `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
 | `oklch(0.637 0.237 25.331)` | red, `#fb2c36`, shown in that color |
-| `#1e1e2e` | very dark bluish gray |
-| `\u200b` | zero width space |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
+| `e.keyCode === 13` | enter, and what new code writes instead |
 | `minSdk = 24` | android 7.0 (nougat), from 2016 |
+| `owners = ["099720109477"]` | canonical, ubuntu's images on aws |
+| `arch=c000003e syscall=435` | clone3 on x86-64, starts a process or thread |
+| `0xcccccccd` | compilers multiply by this instead of dividing by 10 |
+
+<details>
+<summary>more of them</summary>
+
+| value | what it says |
+| --- | --- |
+| `"^0.2.3"` | 0.2.3 and up, below 0.3.0 |
+| `017f22e2-79b0-7cc3-98c4-dc0c0c07398f` | a version 7 uuid, made on 2022-02-22 at 19:22:22 UTC |
+| `b24988ac-6180-42a0-ab88-20f7382dd24c` | the role contributor in azure |
+| `S-1-5-32-544` | the group administrators in windows |
+| `1.3.6.1.5.5.7.3.1` | serverAuth, for web servers |
+| `CapEff: 00000000a80425fb` | what docker gives a container, unless told otherwise, with a list |
+| `02:42:ac:11:00:02` | a container in docker with the ip 172.17.0.2 |
+| `ASIAQNZGKIQY56JQ7WML` | an access key for aws that runs out after some hours, and its account number |
+| `$2b$12$EixZaYVK1fsbw1Zf...` | a password, hashed with bcrypt in 4,096 rounds |
+| `00000000: 1f8b 0800` | a gzip file, from the first line of `xxd` |
+| `<34>` | critical, from signing in, at the start of a syslog line |
+| `#1e1e2e` | very dark bluish gray |
+| `\u200b` | zero width space |
 | `localhost:5432` | postgres |
 | `e3b0c44298fc1c14...` | sha-256 of nothing, so whatever got hashed was empty |
-| `0xcccccccd` | compilers multiply by this instead of dividing by 10 |
 | `ttl = 604800` | 7 days |
 | `676.5203681218851` | from the lanczos approximation of the gamma function |
 | `43758.5453` | from the one-line random function that shaders copy from each other |
 
-it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding, user agents and plain hex, binary and octal. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
+</details>
 
-it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, and 2,600 codes from linters and compilers: ruff, flake8, pylint, shellcheck, hadolint, markdownlint, c#, visual c++, rust, go and typescript.
+it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, log levels, protocol numbers, ssh keys, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding, user agents and plain hex, binary and octal, and it can tell which service an api key belongs to. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
+
+it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph.
 
 everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 
@@ -190,7 +210,8 @@ require('whatis').setup({
   utc = false, -- show the times in notes in utc instead of your time zone
   -- what gets a note
   inline = {
-    'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'linter code', 'mode', 'unix time', 'version',
+    'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
+    'mode', 'oid', 'protocol', 'sid', 'system call', 'unix time', 'uuid', 'version',
   },
   kinds = {},
 })
@@ -216,4 +237,4 @@ require('whatis').setup({
 
 ## missing a number?
 
-the well-known numbers are plain lists. most are in [constants.lua](lua/whatis/constants.lua), the ones with a decimal point are in [decimals.lua](lua/whatis/decimals.lua), and the tables that hash functions use are in [tables.lua](lua/whatis/tables.lua). error codes are in [errors.lua](lua/whatis/errors.lua), linter codes in [lints.lua](lua/whatis/lints.lua) and versions in [versions.lua](lua/whatis/versions.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.
+the well-known numbers are plain lists. most are in [constants.lua](lua/whatis/constants.lua), the ones with a decimal point are in [decimals.lua](lua/whatis/decimals.lua), and the tables that hash functions use are in [tables.lua](lua/whatis/tables.lua). error codes are in [errors.lua](lua/whatis/errors.lua), linter codes in [lints.lua](lua/whatis/lints.lua), versions in [versions.lua](lua/whatis/versions.lua), uuids in [uuids.lua](lua/whatis/uuids.lua) and other codes, like keys and system calls, in [codes.lua](lua/whatis/codes.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.

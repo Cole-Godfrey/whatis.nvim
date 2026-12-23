@@ -237,5 +237,80 @@ local version = {
   end,
 }
 
+-- how files start, for the ones that aren't in the list of numbers
+local starts = {
+  ['424d'] = 'a bmp image', ['00000100'] = 'an ico, the icon of a windows program or website',
+  ['38425053'] = 'a photoshop file', ['0000000c6a502020'] = 'a jpeg 2000 image', ['ff0a'] = 'a jpeg xl image',
+  ['255021'] = 'a postscript file', ['494433'] = 'an mp3 with its title and artist', ['fffb'] = 'an mp3',
+  ['fff1'] = 'aac sound', ['fff9'] = 'aac sound', ['4d546864'] = 'a midi file', ['000001ba'] = 'an mpeg video',
+  ['464c56'] = 'a flash video', ['425a68'] = 'a bzip2 file', ['4c5a4950'] = 'an lzip file', ['5d00008000'] = 'an lzma file',
+  ['4d534346'] = 'a windows cab file', ['7801'] = 'zlib data', ['785e'] = 'zlib data', ['789c'] = 'zlib data',
+  ['78da'] = 'zlib data', ['213c617263683e'] = 'an ar archive, like a .deb or .a file', ['edabeedb'] = 'an rpm package',
+  ['78617221'] = 'a xar archive, like a mac .pkg', ['62706c697374'] = 'a binary plist from a mac or iphone',
+  ['7b5c727466'] = 'an rtf document', ['3c3f786d6c'] = 'an xml file', ['2321'] = 'a script',
+  ['efbbbf'] = 'utf-8 text with a byte order mark', ['fffe'] = 'utf-16 text (little endian)',
+  ['feff'] = 'utf-16 text (big endian)', ['2d2d2d2d2d424547494e'] = 'a key or certificate (pem)',
+  ['3082'] = 'a certificate or key (der)', ['0001000000'] = 'a ttf font', ['74746366'] = 'a collection of fonts',
+  ['514649fb'] = 'a qcow2 disk image for qemu', ['4b444d56'] = 'a vmdk disk image for vmware',
+  ['7668647866696c65'] = 'a vhdx disk image for hyper-v', ['4c554b53babe'] = 'an encrypted linux disk (luks)',
+  ['68737173'] = 'a squashfs image, like a snap', ['53514c69746520666f726d61742033'] = 'an sqlite database',
+  ['50415231'] = 'a parquet file', ['4f626a01'] = 'an avro file', ['4f5243'] = 'an orc file',
+  ['894844460d0a1a0a'] = 'an hdf5 file', ['934e554d5059'] = 'a numpy array',
+  ['47475546'] = 'a gguf file, a language model for llama.cpp', ['8002'] = 'a python pickle', ['8003'] = 'a python pickle',
+  ['8004'] = 'a python pickle', ['8005'] = 'a python pickle', ['5041434b'] = 'a git pack', ['44495243'] = "git's index",
+  ['1b4c7561'] = 'compiled lua', ['1b4c4a'] = 'compiled luajit', ['4c000000011402'] = 'a windows shortcut (.lnk)',
+  ['456c6646696c65'] = 'a windows event log (.evtx)', ['72656766'] = 'a part of the windows registry',
+}
+
+local first
+local function signature(bytes)
+  if not first then
+    first = vim.deepcopy(starts)
+    for numbers, words in pairs(require('whatis.constants')) do
+      local what = words:match('the first bytes of (.*)')
+      for number in (what and numbers or ''):gmatch('0x(%x+)') do
+        local plain, other = what:gsub(', read in the other byte order$', '')
+        first[number] = first[number] or plain
+        if other > 0 then
+          local back = ''
+          for byte in number:gmatch('%x%x') do
+            back = byte .. back
+          end
+          first[back] = first[back] or plain
+        end
+      end
+    end
+  end
+  for size = math.min(#bytes, 30), 4, -1 do
+    if first[bytes:sub(1, size)] then
+      return first[bytes:sub(1, size)]
+    end
+  end
+  if bytes:find('^%x%x%x%x%x%x%x%x66747970') then
+    return 'an mp4, mov, heic or avif file'
+  end
+end
+
+-- the first line of xxd and hexdump -C, or just the bytes
+local bytes = {
+  name = 'file type',
+  find = function(line, init, ctx)
+    if init > 1 then
+      return
+    end
+    local s = line:match('^0000+:?  ?()%x%x ?%x%x ?%x%x')
+    if s then
+      return s, (line:find('  ', s, true) or #line + 1) - 1
+    elseif ctx.asked and (line:find('^%x%x[ :]%x%x[%x :]*$') or line:find('^%x+$') and line:find('%a')) then
+      return 1, #line
+    end
+  end,
+  explain = function(text)
+    local digits = text:gsub('[ :]', ''):lower()
+    local words = #digits >= 4 and digits:find('^%x+$') and signature(digits)
+    return words and { title = 'file type', short = words, rows = { { 'starts like', words } } }
+  end,
+}
+
 ---@type whatis.Kind[]
-return { mode, version }
+return { mode, version, bytes }

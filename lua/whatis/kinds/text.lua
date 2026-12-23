@@ -287,7 +287,7 @@ local entities = {
 }
 
 local find_escape = util.patterns(
-  '\\u[dD][89abAB]%x%x\\u[dD][c-fC-F]%x%x', '\\u%x%x%x%x', '\\u{%x+}', '\\U%x%x%x%x%x%x%x%x', '%f[%w]U%+%x%x%x%x+%f[%W]',
+  '\\u[dD][89abAB]%x%x\\u[dD][c-fC-F]%x%x', '\\u%x%x%x%x', '\\u{%x+}', '\\U%x%x%x%x%x%x%x%x', '%f[%w][uU]%+%x%x%x%x+%f[%W]',
   '&#%d+;', '&#[xX]%x+;', '&%l+%d*;', '\\x%x%x', unpack(hidden)
 )
 
@@ -298,7 +298,7 @@ local function code(text)
     return 0x10000 + (tonumber(high, 16) - 0xD800) * 1024 + tonumber(low, 16) - 0xDC00
   end
   local decimal = text:match('^&#(%d+);$')
-  return tonumber(decimal) or tonumber(text:match('^[\\&U].-(%x+)[};]?$') or '', 16) or vim.fn.char2nr(text, true)
+  return tonumber(decimal) or tonumber(text:match('^[\\&Uu].-(%x+)[};]?$') or '', 16) or vim.fn.char2nr(text, true)
 end
 
 local character = {
@@ -349,49 +349,22 @@ local character = {
   end,
 }
 
--- the numbers are left out when they aren't the same on linux and macs
-local signals = {
-  SIGHUP = { 'its terminal went away. many servers read their settings again when they get it', 1 },
-  SIGINT = { 'ctrl+c', 2 },
-  SIGQUIT = { 'ctrl+\\, quit and leave a core dump', 3 },
-  SIGILL = { 'a bad instruction', 4 },
-  SIGTRAP = { 'a breakpoint', 5 },
-  SIGABRT = { 'it stopped itself, like after a failed assert', 6 },
-  SIGFPE = { 'bad math like dividing by zero', 8 },
-  SIGKILL = { "stop right now. a program can't catch or ignore it", 9 },
-  SIGSEGV = { 'it touched memory it should not', 11 },
-  SIGPIPE = { 'it wrote to something nobody reads anymore', 13 },
-  SIGALRM = { 'a timer ran out', 14 },
-  SIGTERM = { 'a request to stop, what kill sends by default', 15 },
-  SIGBUS = { "memory that isn't there or isn't aligned" },
-  SIGUSR1 = { 'whatever the program wants it to mean' },
-  SIGUSR2 = { 'whatever the program wants it to mean' },
-  SIGCHLD = { 'a child process ended or was paused' },
-  SIGCONT = { 'go on after a pause' },
-  SIGSTOP = { "pause. a program can't catch or ignore it" },
-  SIGTSTP = { 'ctrl+z, pause' },
-  SIGTTIN = { 'it wanted to read from the terminal while in the background' },
-  SIGTTOU = { 'it wanted to write to the terminal while in the background' },
-  SIGWINCH = { 'the terminal changed its size' },
-  SIGSYS = { "a system call that doesn't exist or isn't allowed" },
-  SIGXCPU = { 'it used more cpu time than it may' },
-  SIGXFSZ = { 'it wrote a bigger file than it may' },
-}
-
 local signal = {
   name = 'signal',
-  rank = 2,
+  rank = 1,
   find = util.patterns('%f[%w_]SIG%u+%d?%f[^%w_]'),
   explain = function(text)
-    local words, n = unpack(signals[text] or {})
-    if words then
-      local rows = { { 'means', words } }
-      if n then
-        rows[2] = { 'number', ('%d, or %d as an exit code'):format(n, n + 128) }
-      elseif vim.uv.constants[text] then
-        rows[2] = { 'number', vim.uv.constants[text] .. ' on this machine' }
+    local codes = require('whatis.codes')
+    for n, entry in ipairs(codes.signals) do
+      if entry[1] == text:lower() then
+        local rows = { { 'means', entry[2] }, { 'number', ('%d, or %d as an exit code'):format(n, n + 128) } }
+        for mac, name in ipairs(codes.mac_signals) do
+          if name == entry[1] and mac ~= n then
+            rows[3] = { 'on macs', ('%d, or %d'):format(mac, mac + 128) }
+          end
+        end
+        return { title = 'signal', short = entry[2], rows = rows }
       end
-      return { title = 'signal', short = words, rows = rows }
     end
   end,
 }

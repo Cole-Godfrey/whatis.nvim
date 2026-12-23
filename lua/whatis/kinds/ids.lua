@@ -68,7 +68,46 @@ local versions = {
   ['7'] = '7, starts with the time, sorts by age',
   ['8'] = '8, custom layout',
 }
-local namespaces = { ['0'] = 'domain names', ['1'] = 'urls', ['2'] = 'object ids (oid)', ['4'] = 'x.500 names' }
+
+-- the rest of the line behind an id in one of the lists, and which column the id is in
+local function look_up(text, id)
+  local at = text:find(id, 1, true)
+  if at then
+    return text:match('^[^\n]*', at + #id + 1), text:sub(at - 1, at - 1) == '\n'
+  end
+end
+
+local lists = {
+  { 'other', '%s' },
+  { 'partitions', 'a type of partition: %s' },
+  { 'visual_studio', 'a type of project in visual studio: %s' },
+  { 'devices', 'a class of devices in windows: %s' },
+  { 'asr', 'a rule of microsoft defender: %s' },
+  { 'apps', '%s' },
+  { 'azure_roles', 'a role in azure: %s' },
+  { 'entra_roles', 'a role in entra (azure ad): %s' },
+}
+
+-- what an id stands for that always means the same
+local function known_as(id)
+  local uuids = require('whatis.uuids')
+  for _, list in ipairs(lists) do
+    local words = look_up(uuids[list[1]], id)
+    if words then
+      return list[2]:format(words)
+    end
+  end
+  local short = id:match('^0000(%x%x%x%x)%-0000%-1000%-8000%-00805f9b34fb$')
+  local words = short and look_up(uuids.bluetooth, '\n' .. short)
+  if words then
+    return 'bluetooth: ' .. words
+  end
+  local found, graph = pcall(require, 'whatis.graph') -- the web page leaves it out
+  local rest, alone = look_up(found and graph or '', id)
+  if rest then
+    return ('the permission %s in microsoft graph, for an app %s'):format(rest:match('%S+$'), alone and 'on its own' or 'that acts for a user')
+  end
+end
 
 local uuid = {
   name = 'uuid',
@@ -80,15 +119,15 @@ local uuid = {
       return { title = 'uuid', short = 'nil', rows = { { 'value', 'nil, all zeros' } } }
     elseif h:find('^f+$') then
       return { title = 'uuid', short = 'max', rows = { { 'value', 'max, all ones' } } }
+    end
+    local known = known_as(text:lower())
+    if known then
+      return { title = 'uuid', short = known, rows = { { 'known as', known } } }
     elseif not h:find('^[89ab]', 17) then
       return { title = 'uuid', rows = { { 'version', 'none, this is an older layout' } } }
     end
     local version = h:sub(13, 13)
     local rows = { { 'version', versions[version] or version .. ', not a known one' } }
-    local namespace = namespaces[h:match('^6ba7b81(%x)9dad11d180b400c04fd430c8$')]
-    if namespace then
-      table.insert(rows, 1, { 'known as', 'the namespace for ' .. namespace .. ' in version 3 and 5 uuids' })
-    end
     local t, frac
     if version == '7' then
       local ms = tonumber(h:sub(1, 12), 16)

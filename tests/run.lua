@@ -217,9 +217,17 @@ says('postgres://localhost:5432/x', '5432', 'postgres')
 says('DB_PORT=6379', '6379', 'redis and valkey')
 says('"GET / HTTP/1.1" 499 0', '499', 'the client hung up before the answer (nginx)')
 says('ports: "5432:5432"', '5432', 'postgres')
-for _, line in ipairs({ '1.2.3.4.5', '256.1.1.1', '10.0.0.0/33', 'a::b', 'std::cout', '12:30:45', '02:42:ac:11:00:02', '5432 rows', '22:15:30', 'main.py:80' }) do
+for _, line in ipairs({ '1.2.3.4.5', '256.1.1.1', '10.0.0.0/33', 'a::b', 'std::cout', '12:30:45', '5432 rows', '22:15:30', 'main.py:80' }) do
   says(line)
 end
+says('link/ether 02:42:ac:11:00:02', '02:42:ac:11:00:02', 'ip: 172.17.0.2')
+says('b8-27-eb-12-34-56', 'b8-27-eb-12-34-56', 'a raspberry pi')
+says('ff:ff:ff:ff:ff:ff', 'ff:ff:ff:ff:ff:ff', 'everyone on the local network (broadcast)')
+says('01:00:5e:00:00:fb', '01:00:5e:00:00:fb', 'every device that can be found like name.local (mdns)')
+says('md5 aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99', nil)
+says('MAC=ff:ff:ff:ff:ff:ff:52:54:00:12:34:56:08:00 SRC=10.0.2.2', 'ff:ff:ff:ff:ff:ff:52:54:00:12:34:56:08:00', 'from: 52:54:00:12:34:56, a virtual machine in qemu or kvm')
+says('nameserver 127.0.0.53', '127.0.0.53', "loopback, systemd's dns")
+says('HTTP 529', '529', 'overloaded, try again later')
 
 -- files
 says('open(path, O_CREAT, 0644)', '0644', 'rw-r--r--')
@@ -242,6 +250,10 @@ says('requests ~= 2.4', '~= 2.4', '>=2.4.0 <3.0.0')
 for _, line in ipairs({ 'HEAD~2', 'x^2', '~200 users', '0001', 'the 755 model', 'if x ~= 0 then', '{x:^20}', 'mode = buf[100:108]', 'date +0600' }) do
   says(line)
 end
+says('00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR', '8950 4e47 0d0a 1a0a 0000 000d 4948 4452', 'a png image')
+says('00000000  cf fa ed fe 0c 00 00 01  00 00 00 00 02 00 00 00', 'cf fa ed fe 0c 00 00 01', 'a 64-bit mac program')
+says('1f 8b 08', '1f 8b 08', 'a gzip file', asked)
+says('dead beef', nil)
 
 -- text
 says('q=a%20b%26c', 'q=a%20b%26c', 'q=a b&c')
@@ -274,6 +286,7 @@ for _, line in ipairs({ '%5d %20s %2f', 'size=%5d', '+-%s%3d', 'i%20', '%APPDATA
 end
 
 says('kill -s SIGTERM', 'SIGTERM', 'number: 15, or 143 as an exit code')
+says('trap reload SIGUSR1', 'SIGUSR1', 'on macs: 30, or 158')
 says('a&nbsp;b', '&nbsp;', 'no-break space')
 says('%20', '%20', 'text: space', asked)
 says('é', 'é', 'code: U+00E9, 233', asked)
@@ -385,6 +398,76 @@ says('E501', 'E501', 'the line is too long', asked)
 for _, line in ipairs({ 'E501', 'room B008', 'C4996', 'MD013', 'select = ["E"]', 'SC9999' }) do
   says(line)
 end
+
+-- codes that need the words around them
+says('if (e.keyCode === 13) {', '13', 'enter')
+says('if (event.which == 27) close()', '27', "today: e.key === 'Escape'")
+says("new KeyboardEvent('keydown', { keyCode: 65 })", '65', 'a')
+says('if event.keyCode == 53 {', '53', 'escape', { path = '/x/View.swift' })
+says('adb shell input keyevent 26', '26', 'the power button')
+says('keycode  36 (keysym 0xff0d, Return)', nil)
+says('sig=0 arch=c000003e syscall=435 compat=0', '435', 'clone3, starts a process or thread')
+says('sig=0 arch=c00000b7 syscall=221 compat=0', '221', 'execve, runs a program')
+says('sig=0 arch=c000003e syscall=435 compat=0', 'c000003e', 'x86-64')
+says('type=1326 audit(1.2:3): comm="a" code=0x50000', '50000', 'the call failed with an error')
+says('audit: type=1400 audit(1.2:3): apparmor="DENIED"', '1400', 'selinux or apparmor said no, or would have')
+says('libc.syscall(186)', '186', 'name: gettid')
+says('CapEff:\t00000000a80425fb', '00000000a80425fb', 'what docker gives a container, unless told otherwise')
+says('CapEff:\t000001fffffeffff', '000001fffffeffff', 'may: everything but sys_module')
+says('CapPrm:\t0000003fffffffff', '0000003fffffffff', 'everything, like root')
+says('capsh --decode=3000', '3000', 'net_admin, net_raw')
+says('SigIgn:\t0000000000001000', '0000000000001000', 'sigpipe')
+says('kill -9 $(pidof nvim)', '9', "sigkill, stop right now. a program can't catch or ignore it")
+says('terminated by signal 11 (core dumped)', '11', 'name: sigsegv')
+says('kill -10 1234', '10', 'on macs: sigbus')
+says('#define THREAD_SIGNAL 1', nil)
+says('<34>1 2003-10-11T22:14:15.003Z host su', '34', 'critical, from signing in')
+says('<6>[    0.000000] Linux version 6.1', '6', 'info, from the kernel')
+says('<1> what the first line does', nil)
+says('{"level":30,"time":1531171074631,"msg":"hello"}', '30', 'info')
+says('logger.setLevel(10)', '10', 'debug')
+says('journalctl -p 3 -xb', '3', 'error, and what is worse')
+says('ip_protocol = "-1"', '-1', 'all of them (aws)')
+says('SRC=1.2.3.4 DST=5.6.7.8 LEN=60 PROTO=47', '47', 'gre, a tunnel')
+says('ethertype 0x88cc', '0x88cc', 'lldp, devices telling who they are')
+says('Cipher Suite: 0x1301', '0x1301', 'TLS_AES_128_GCM_SHA256')
+says('tls version 0x0303', '0x0303', 'tls 1.2')
+says('Resource ID #0x7f0b0045', '0x7f0b0045', 'type: 0x0b')
+
+-- keys and hashes of passwords
+says('owners = ["099720109477"]', '099720109477', "canonical, ubuntu's images")
+says('arn:aws:iam::127311923021:root', '127311923021', 'amazon, load balancers in us-east-1 write their logs with it')
+says('id = 123456789012', nil)
+says('AWS_ACCESS_KEY_ID=ASIAQNZGKIQY56JQ7WML', 'ASIAQNZGKIQY56JQ7WML', 'account: 029608264753')
+says('AKIAIOSFODNN7EXAMPLE', 'AKIAIOSFODNN7EXAMPLE', 'an access key that lasts until somebody deletes it')
+local letters = ('abcdefghij'):rep(4)
+says('token: ghp_' .. letters:sub(1, 36), 'ghp_' .. letters:sub(1, 36), 'github, a personal access token (classic)')
+says('sk_' .. 'test_' .. letters, 'sk_' .. 'test_' .. letters, 'stripe, a secret key for tests')
+says('ghp_short', nil)
+says('$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'rounds: 2^12, so 4,096')
+says('$argon2id$v=19$m=65536,t=3,p=4$c29tc2FsdA$RdescudvJCsgt3ub', '$argon2id$v=19$m=65536,t=3,p=4$c29tc2FsdA$RdescudvJCsgt3ub', 'memory: 64 MiB')
+says('root:$y$j9T$F5Jx5fExrKuPp53xLKQ..1$X3DX6M94c7o.9agCG9G317:19000:0', '$y$j9T$F5Jx5fExrKuPp53xLKQ..1$X3DX6M94c7o.9agCG9G317', 'yescrypt, what most linux systems use now')
+says('echo "$1$foo" $2 $6', nil)
+local public = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
+says(public .. ' me@home', public, 'ed25519')
+says('-----BEGIN RSA PRIVATE KEY-----', '-----BEGIN RSA PRIVATE KEY-----', 'a private rsa key, the older way (pkcs #1)')
+
+-- long ids that have a name
+says('Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}")', 'FAE04EC0-301F-11D3-BF4B-00C04F79EFBC', 'a type of project in visual studio: C#')
+says('role = "b24988ac-6180-42a0-ab88-20f7382dd24c"', 'b24988ac-6180-42a0-ab88-20f7382dd24c', 'a role in azure: Contributor')
+if pcall(require, 'whatis.graph') then -- not on the web page
+  says('e1fe6dd8-ba31-4d61-89e7-88639da4683d', 'e1fe6dd8-ba31-4d61-89e7-88639da4683d', 'the permission User.Read in microsoft graph, for an app that acts for a user')
+  says('7ab1d382-f21e-4acd-a863-ba3e13f7da61', '7ab1d382-f21e-4acd-a863-ba3e13f7da61', 'the permission Directory.Read.All in microsoft graph, for an app on its own')
+end
+says('0000180f-0000-1000-8000-00805f9b34fb', '0000180f-0000-1000-8000-00805f9b34fb', 'bluetooth: Battery Service')
+says('258EAFA5-E914-47DA-95CA-C5AB0DC85B11', '258EAFA5-E914-47DA-95CA-C5AB0DC85B11', 'what both sides add to the key when a websocket starts')
+says('icacls x /grant *S-1-5-32-544:(F)', 'S-1-5-32-544', 'the group administrators')
+says('S-1-5-21-1004336348-1177238915-682003330-512', 'S-1-5-21-1004336348-1177238915-682003330-512', 'domain admins')
+says('S-1-12-1-1943430372-1249052806-2496021943-3034400218', 'S-1-12-1-1943430372-1249052806-2496021943-3034400218', 'object id: 73d664e4-0886-4a73-b745-c694da45ddb4')
+says('1.2.840.113549.1.1.11', '1.2.840.113549.1.1.11', 'sha256WithRSAEncryption')
+says('snmpget host .1.3.6.1.2.1.2.2.1.10.3', '.1.3.6.1.2.1.2.2.1.10.3', 'and then: .3')
+says('oid 2.5.4.3', '2.5.4.3', 'commonName, the name, often a domain')
+says('version 1.2.3.4.5', nil)
 
 -- the long lists are written by hand, so this looks for slips
 for name, lists in pairs({ errors = require('whatis.errors'), lints = require('whatis.lints') }) do
@@ -544,6 +627,18 @@ for line, note in pairs({
 }) do
   check('note for ' .. line, whatis.notes(line) or 'nothing', note)
 end
+
+for text, want in pairs({
+  deadbeef = 'well-known number',
+  ['de ad be ef'] = 'well-known number',
+  ['be 12:30'] = 'number',
+  ['ttl = 604800'] = 'number',
+  ['retry at 0x5f3759df or 12'] = 'well-known number',
+  SIGUSR1 = 'signal',
+}) do
+  check(text, (whatis.explain(text)[1] or {}).title, want)
+end
+check('no value in the text', whatis.explain('hello world'), {})
 
 local several = whatis.explain('fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) + 0x5f3759df')
 check('several values, from left to right', vim.tbl_map(function(a) return a.text end, several), { '12.9898, 78.233, 43758.5453', '0x5f3759df' })
