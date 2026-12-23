@@ -74,6 +74,18 @@ vim.keymap.set('n', 'K', function()
 end)
 ```
 
+## in a terminal
+
+`bin/wat` does the same outside the editor. give it a value, or pipe anything into it and it writes a note behind every line that has something to explain:
+
+![crontab -l piped into wat, with a note behind each line like "at 09:00 every monday". below that, wat 1767225600 shows the time in utc and local time](.github/wat.png)
+
+it only needs `nvim` in your `$PATH`. link it to somewhere that's in there too:
+
+```sh
+ln -s ~/.local/share/nvim/lazy/whatis.nvim/bin/wat ~/.local/bin/wat
+```
+
 ## settings
 
 you only need `setup` if you want to change something. these are the defaults:

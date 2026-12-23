@@ -393,6 +393,17 @@ if vim.lsp.enable then
   check('which stays quiet about plain numbers', hover(12), nil)
 end
 
+-- the command for terminals
+local function wat(args, stdin)
+  local out = vim.system(vim.list_extend({ vim.v.progpath, '-l', 'bin/wat' }, args), { stdin = stdin }):wait()
+  return { (out.stdout:gsub('\r', '')), out.code }
+end
+check('wat with a value', wat({ '0x3dcccccd' }), { 'number\n  decimal     1,036,831,949\n  as a float  0.1\n  binary      0011 1101 1100 1100 1100 1100 1100 1101\n', 0 })
+check('wat without an answer', wat({ 'hello' }), { '', 1 })
+check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {
+  '0 9 * * 1 ~/a  at 09:00 every monday\n\nh = 0x5f3759df  the fast inverse square root from quake iii\n', 0,
+})
+
 -- notes only exist on a real screen, so this needs a second nvim with one
 local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })
 vim.rpcrequest(child, 'nvim_ui_attach', 80, 24, { rgb = true })

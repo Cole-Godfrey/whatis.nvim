@@ -1,0 +1,61 @@
+#!/usr/bin/env -S nvim -l
+-- explains a value, or writes notes behind the lines that get piped into it
+local script = vim.uv.fs_realpath(debug.getinfo(1, 'S').source:sub(2))
+vim.opt.rtp:prepend(vim.fs.dirname(vim.fs.dirname(script)))
+local whatis = require('whatis')
+
+local colorful = vim.uv.guess_handle(1) == 'tty' and (vim.env.NO_COLOR or '') == ''
+local codes = { bold = 1, italic = 3, underline = 4, reverse = 7, strikethrough = 9 }
+
+local function paint(text, look)
+  local out = {}
+  for name, code in pairs(codes) do
+    out[#out + 1] = look[name] and code or nil
+  end
+  for name, code in pairs({ fg = 38, bg = 48 }) do
+    local r, g, b = (look[name] or ''):match('^#(%x%x)(%x%x)(%x%x)$')
+    if r then
+      out[#out + 1] = ('%d;2;%d;%d;%d'):format(code, tonumber(r, 16), tonumber(g, 16), tonumber(b, 16))
+    end
+  end
+  return colorful and #out > 0 and ('\27[%sm%s\27[0m'):format(table.concat(out, ';'), text) or text
+end
+
+local function dim(text)
+  return colorful and '\27[2m' .. text .. '\27[0m' or text
+end
+
+local function explain(text)
+  local list = whatis.explain(text)
+  if #list == 0 then
+    io.stderr:write('nothing i know: ', text, '\n')
+    os.exit(1)
+  end
+  local lines, colors = whatis.render(list)
+  for i = #colors, 1, -1 do -- from the back, so the columns in front stay right
+    local c = colors[i]
+    local line = lines[c.row + 1]
+    local part = line:sub(c.from + 1, c.to)
+    part = c.look and paint(part, c.look) or c.group == 'WhatisTitle' and paint(part, { bold = true }) or dim(part)
+    lines[c.row + 1] = line:sub(1, c.from) .. part .. line:sub(c.to + 1)
+  end
+  io.stdout:write(table.concat(lines, '\n'), '\n')
+end
+
+local function annotate()
+  io.stdout:setvbuf('line')
+  for line in io.lines() do
+    local notes = whatis.notes((line:gsub('\27%[[%d;:]*m', ' ')))
+    if not io.stdout:write(line, notes and dim('  ' .. notes) or '', '\n') then
+      return -- nobody reads it anymore, like after head
+    end
+  end
+end
+
+if arg[1] and not arg[1]:find('^%-%-?h') then
+  explain(table.concat(arg, ' '))
+elseif arg[1] or vim.uv.guess_handle(0) == 'tty' then
+  io.stdout:write('wat 0x5f3759df      explains a value\n', 'crontab -l | wat    writes a note behind every line that has something to explain\n')
+else
+  annotate()
+end

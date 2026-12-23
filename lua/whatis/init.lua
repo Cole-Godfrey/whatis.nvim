@@ -163,11 +163,11 @@ end
 
 ---@param list whatis.Answer[]
 ---@return string[] lines
----@return { row: integer, from: integer, to: integer, group: string }[] colors
-local function render(list)
+---@return { row: integer, from: integer, to: integer, group: string, look?: vim.api.keyset.highlight }[] colors
+function M.render(list)
   local lines, colors = {}, {}
-  local function color(from, to, group)
-    colors[#colors + 1] = { row = #lines - 1, from = from, to = to, group = group }
+  local function color(from, to, group, look)
+    colors[#colors + 1] = { row = #lines - 1, from = from, to = to, group = group, look = look }
   end
   for i, answer in ipairs(list) do
     if i > 1 then
@@ -188,9 +188,7 @@ local function render(list)
           color(2, 2 + #label, 'WhatisLabel')
         end
         if look then
-          local group = 'WhatisLook' .. #lines
-          vim.api.nvim_set_hl(0, group, look)
-          color(#lines[#lines] - #part, #lines[#lines], group)
+          color(#lines[#lines] - #part, #lines[#lines], 'WhatisLook' .. #lines, look)
         end
       end
     end
@@ -201,7 +199,7 @@ end
 ---@param list whatis.Answer[]
 local function show(list)
   highlights()
-  local lines, colors = render(list)
+  local lines, colors = M.render(list)
   local buf, win = vim.lsp.util.open_floating_preview(lines, '', { border = config.border, focus_id = 'whatis', max_width = 100 })
   -- long values wrap under the value, not under the label
   vim.bo[buf].formatlistpat = [[^\s*\(\S\+ \)*\s\+]]
@@ -210,6 +208,9 @@ local function show(list)
   vim.api.nvim_win_set_config(win, { height = vim.api.nvim_win_text_height(win, {}).all })
   vim.api.nvim_buf_clear_namespace(buf, marks, 0, -1)
   for _, c in ipairs(colors) do
+    if c.look then
+      vim.api.nvim_set_hl(0, c.group, c.look)
+    end
     vim.api.nvim_buf_set_extmark(buf, marks, c.row, c.from, { end_col = c.to, hl_group = c.group })
   end
 end
@@ -266,15 +267,15 @@ function M.at(buf, row, col)
   here = certain(here)
   local list = answers(here)
   if #list > 0 then
-    return table.concat((render(list)), '\n'), here[1].s + skipped - 1, here[1].e + skipped
+    return table.concat((M.render(list)), '\n'), here[1].s + skipped - 1, here[1].e + skipped
   end
 end
 
-local shown = {} ---@type table<integer, true>
-local drawing = false
-
-local function draw(buf, row)
-  local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ''
+-- the short notes for a line
+---@param line string
+---@param buf? integer
+---@return string?
+function M.notes(line, buf)
   if line == '' or #line > 1000 then
     return
   end
@@ -283,16 +284,24 @@ local function draw(buf, row)
   end, kinds())
   local hits = vim.tbl_filter(function(hit)
     return hit.rank < 2 and hit.answer.short ~= nil
-  end, scan(wanted, context(buf, line)))
+  end, scan(wanted, context(buf or 0, line)))
   local notes = {}
   for _, hit in ipairs(hits) do
     if not vim.list_contains(notes, hit.answer.short) then
       notes[#notes + 1] = hit.answer.short
     end
   end
-  if #notes > 0 then
+  return #notes > 0 and table.concat(notes, ' · ') or nil
+end
+
+local shown = {} ---@type table<integer, true>
+local drawing = false
+
+local function draw(buf, row)
+  local notes = M.notes(vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or '', buf)
+  if notes then
     vim.api.nvim_buf_set_extmark(buf, inline_marks, row, 0, {
-      virt_text = { { ' ' .. table.concat(notes, ' · '), 'WhatisInline' } },
+      virt_text = { { ' ' .. notes, 'WhatisInline' } },
       hl_mode = 'combine',
       ephemeral = true,
     })
