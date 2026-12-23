@@ -62,6 +62,10 @@ some of what it knows:
 | `OnCalendar=Mon..Fri 09:00` | at 09:00, monday to friday, and the next three runs |
 | `\033]0;title\007` | sets the title of the window |
 | `^[[1;5C` | the key ctrl + right |
+| `CVE-2021-44228` | log4shell, log4j ran code out of what it logged |
+| `RFC 2616, section 10.3` | http/1.1, replaced by rfc 9110, 9111 and 9112, and a link to that section |
+| `PEP 572` | the walrus, `x := 1`, since python 3.8 |
+| `git diff HEAD^2` | the second parent, so what the merge brought in |
 | `676.5203681218851` | from the lanczos approximation of the gamma function |
 | `43758.5453` | from the one-line random function that shaders copy from each other |
 
@@ -69,7 +73,7 @@ some of what it knows:
 
 it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, log levels, protocol numbers, ssh keys, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding, user agents and plain hex, binary and octal, and it can tell which service an api key belongs to. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
 
-it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph. until when a version gets fixes comes from [endoflife.date](https://endoflife.date).
+it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph. it also knows what 760 rfcs, 380 peps, 210 cwes and the security holes with a name are about. until when a version gets fixes comes from [endoflife.date](https://endoflife.date).
 
 everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 
@@ -290,4 +294,4 @@ require('whatis').setup({
 
 ## missing a number?
 
-the well-known numbers are plain lists. most are in [constants.lua](lua/whatis/constants.lua), the ones with a decimal point are in [decimals.lua](lua/whatis/decimals.lua), and the tables that hash functions use are in [tables.lua](lua/whatis/tables.lua). error codes are in [errors.lua](lua/whatis/errors.lua), linter codes in [lints.lua](lua/whatis/lints.lua), versions in [versions.lua](lua/whatis/versions.lua), uuids in [uuids.lua](lua/whatis/uuids.lua) and other codes, like keys and system calls, in [codes.lua](lua/whatis/codes.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.
+the well-known numbers are plain lists. most are in [constants.lua](lua/whatis/constants.lua), the ones with a decimal point are in [decimals.lua](lua/whatis/decimals.lua), and the tables that hash functions use are in [tables.lua](lua/whatis/tables.lua). error codes are in [errors.lua](lua/whatis/errors.lua), linter codes in [lints.lua](lua/whatis/lints.lua), versions in [versions.lua](lua/whatis/versions.lua), rfcs and other standards in [standards.lua](lua/whatis/standards.lua), uuids in [uuids.lua](lua/whatis/uuids.lua) and other codes, like keys and system calls, in [codes.lua](lua/whatis/codes.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.

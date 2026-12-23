@@ -1,7 +1,7 @@
 -- the order here is the order answers show up in when a value could be several things
 local kinds = {}
 for _, name in ipairs({
-  'typed', 'cron', 'ids', 'versions', 'errors', 'lints', 'codes', 'keys', 'names', 'git', 'dates', 'time', 'network', 'files', 'support', 'colors', 'escapes', 'shell', 'text', 'regex',
+  'typed', 'cron', 'ids', 'versions', 'errors', 'lints', 'codes', 'keys', 'names', 'git', 'standards', 'dates', 'time', 'network', 'files', 'support', 'colors', 'escapes', 'shell', 'text', 'regex',
   'numbers', 'decimals',
 }) do
   vim.list_extend(kinds, require('whatis.kinds.' .. name))

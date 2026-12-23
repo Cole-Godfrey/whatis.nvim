@@ -214,7 +214,8 @@ up on |K| and doesn't get a note.
     base64            text in base64, or the type of a file in it
     capabilities      CapEff: 00000000a80425fb in /proc/1/status
     character         \u200b, U+202E, &nbsp; and invisible characters
-    color             #1e1e2e, rgb(), hsl(), oklch() and oklab()
+    color             #1e1e2e, rgb(), hsl(), oklch(), oklab() and names like
+                      papayawhip
     constant          numbers with a meaning, see lua/whatis/constants.lua,
                       lua/whatis/decimals.lua and lua/whatis/tables.lua
     cpu               250m in kubernetes
@@ -232,6 +233,8 @@ up on |K| and doesn't get a note.
     error name        ECONNREFUSED, SQLITE_BUSY, ERR_CERT_DATE_INVALID, 42P01
     exit code *       137 and other codes with a meaning
     file type         the first line of xxd or hexdump -C
+    git               HEAD~3, main@{1}, @{u}, @@ -12,7 +12,9 @@ and the marks of a
+                      conflict
     hash *            which hash it could be. hashes of nothing are certain
     http status *     404
     ip                addresses and ranges, ipv4 and ipv6
@@ -264,11 +267,15 @@ up on |K| and doesn't get a note.
                       client_max_body_size 10485760 are
     snowflake         when a discord or x (twitter) id was made
     ssh key           what sort a public key is
+    standard          rfc 2616, pep 572, iso 8601, ieee 802.11ax and others, and
+                      security holes like CVE-2021-44228 and CWE-79
     support           whether a version still gets fixes, like node:18,
                       python 3.9, ubuntu-20.04 and debian bookworm
     system call       syscall=59 in the audit log and from seccomp
     terminal code     \033[1;31m, \e[2K, \033]0;title\007, keys like ^[[1;5C and
                       others that start with an escape
+    typed             42, ?., 1920x1080, 1h30m, 2 + 2 and what else people type
+                      after |:Whatis|. files don't get checked for these
     ulid              when it was made
     unix time         from seconds to nanoseconds
     url encoded       %20 and the like
