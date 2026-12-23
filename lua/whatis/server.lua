@@ -6,7 +6,7 @@ local to_buf = vim.uri and vim.uri.to_buf or vim.uri_to_bufnr
 local encoding = 'utf-16'
 
 -- a language server that only knows hover and runs inside neovim, so K shows what a value
--- means next to what the other servers say
+-- means next to what the other servers say. stdio.lua is the one for other editors
 ---@param dispatchers vim.lsp.rpc.Dispatchers
 ---@return table client with the functions neovim needs to talk to a server
 return function(dispatchers)

@@ -9,7 +9,7 @@ await mkdir('site')
 const read = (file) => readFile(file, 'utf8')
 
 // the plugin's own files in one, behind a stand-in for the parts of neovim they use
-let code = await read('vim.lua')
+let code = await read('../cli/vim.lua')
 for (const file of (await readdir('../lua', { recursive: true })).filter((f) => f.endsWith('.lua')).sort()) {
   const name = file.replace(/([/\\]init)?\.lua$/, '').replace(/[/\\]/g, '.')
   code += `\npackage.preload['${name}'] = function(...)\n${await read('../lua/' + file)}\nend\n`

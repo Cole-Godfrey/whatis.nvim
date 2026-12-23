@@ -418,9 +418,13 @@ local several = whatis.explain('fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758
 check('several values, from left to right', vim.tbl_map(function(a) return a.text end, several), { '12.9898, 78.233, 43758.5453', '0x5f3759df' })
 check('and which is which', whatis.render(several)[4], 'well-known number  0x5f3759df')
 
--- the command for terminals
+-- the command for terminals. with $WAT it's the one that runs without neovim
+local function run_wat(args, stdin)
+  local command = vim.env.WAT and { vim.env.WAT } or { vim.v.progpath, '-l', 'bin/wat' }
+  return vim.system(vim.list_extend(command, args), { stdin = stdin }):wait()
+end
 local function wat(args, stdin)
-  local out = vim.system(vim.list_extend({ vim.v.progpath, '-l', 'bin/wat' }, args), { stdin = stdin }):wait()
+  local out = run_wat(args, stdin)
   return { (out.stdout:gsub('\r', '')), out.code }
 end
 check('wat with a value', wat({ '0x3dcccccd' }), { 'number\n  decimal     1,036,831,949\n  as a float  0.1\n  binary      0011 1101 1100 1100 1100 1100 1100 1101\n', 0 })
@@ -429,7 +433,45 @@ check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {
   '0 9 * * 1 ~/a  at 09:00 every monday\n\nh = 0x5f3759df  the fast inverse square root from quake iii\n', 0,
 })
 
-check('wat with windows line ends', vim.system({ vim.v.progpath, '-l', 'bin/wat' }, { stdin = 'h = 0x5f3759df\r\n' }):wait().stdout:gsub('\r+\n', '\r\n'), 'h = 0x5f3759df  the fast inverse square root from quake iii\r\n')
+check('wat with windows line ends', run_wat({}, 'h = 0x5f3759df\r\n').stdout:gsub('\r+\n', '\r\n'), 'h = 0x5f3759df  the fast inverse square root from quake iii\r\n')
+
+-- the language server for other editors
+local function talk(messages)
+  local input, replies = '', {}
+  for i, m in ipairs(messages) do
+    local text = vim.json.encode({ jsonrpc = '2.0', id = m[3] and i or nil, method = m[1], params = m[2] })
+    input = input .. ('Content-Length: %d\r\n\r\n%s'):format(#text, text)
+  end
+  for text in (run_wat({ '--lsp' }, input).stdout .. 'Content-Length'):gmatch('%d[\r\n]+(.-)Content%-Length') do
+    local reply = vim.json.decode(text, { luanil = { object = true } })
+    replies[reply.id] = reply.result or reply.error or 'nothing'
+  end
+  return replies
+end
+local file = { uri = 'file:///a.c' }
+local replies = talk({
+  { 'initialize', { capabilities = { textDocument = { hover = { contentFormat = { 'markdown', 'plaintext' } } } } }, true },
+  { 'initialized', vim.empty_dict() },
+  { 'textDocument/didOpen', { textDocument = { uri = file.uri, languageId = 'c', version = 1, text = '// \r\n"𝕏ü" + 0x5f3759df;\n' } } },
+  { 'textDocument/hover', { textDocument = file, position = { line = 1, character = 10 } }, true },
+  { 'textDocument/hover', { textDocument = file, position = { line = 1, character = 1 } }, true },
+  { 'textDocument/inlayHint', { textDocument = file, range = { start = { line = 0, character = 0 }, ['end'] = { line = 9, character = 0 } } }, true },
+  { 'textDocument/didChange', { textDocument = file, contentChanges = { { text = 'chmod 0640 x' } } } },
+  { 'textDocument/hover', { textDocument = file, position = { line = 0, character = 7 } }, true },
+  { 'textDocument/rename', vim.empty_dict(), true },
+  { 'shutdown', nil, true },
+  { 'exit' },
+})
+check('server says what it can do', replies[1].capabilities, { hoverProvider = true, inlayHintProvider = true, positionEncoding = 'utf-16', textDocumentSync = 1 })
+check('hover', replies[4], {
+  contents = { kind = 'markdown', value = '**well-known number**\n```text\nmeans    the fast inverse square root from quake iii\ndecimal  1,597,463,007\n```' },
+  range = { start = { line = 1, character = 8 }, ['end'] = { line = 1, character = 18 } },
+})
+check('hover on nothing', replies[5], 'nothing')
+check('notes as hints', replies[6], { { position = { line = 1, character = 19 }, label = 'the fast inverse square root from quake iii', paddingLeft = true } })
+check('hover after a change', replies[8].range, { start = { line = 0, character = 6 }, ['end'] = { line = 0, character = 10 } })
+check('a request it does not know', replies[9].code, -32601)
+check('shutdown', replies[10], 'nothing')
 
 -- notes only exist on a real screen, so this needs a second nvim with one
 local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })

@@ -24,3 +24,22 @@ jobs:
         run: |
           nvim -l tests/run.lua
           TZ=EST5EDT nvim -l tests/run.lua
+
+  # the same tests with the program that runs without neovim
+  wat:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      - name: test
+        shell: bash
+        run: |
+          cargo build --release --locked --manifest-path cli/Cargo.toml
+          WAT=cli/target/release/wat nvim -l tests/run.lua

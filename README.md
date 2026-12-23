@@ -1,6 +1,6 @@
 # whatis.nvim
 
-put your cursor on a magic number and see what it means. works in neovim, [in tmux](#in-tmux) and [in a terminal](#in-a-terminal), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
+put your cursor on a magic number and see what it means. works in neovim, [in a terminal](#in-a-terminal), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -76,17 +76,26 @@ end)
 
 ## in a terminal
 
-`bin/wat` does the same outside the editor. give it a value, or pipe anything into it and it writes a note behind every line that has something to explain:
+`wat` does the same outside the editor. give it a value, or pipe anything into it and it writes a note behind every line that has something to explain:
 
 ![crontab -l piped into wat, with a note behind each line like "at 09:00 every monday". below that, wat 1767225600 shows the time in utc and local time](.github/wat.png)
 
 with `docker ps -a | wat` you see what `Exited (137)` means, for example.
 
-it only needs `nvim` in your `$PATH`. link it into a folder that's in there too. this is the path if you use lazy.nvim:
+if you have the plugin, `wat` is already there. it runs in `nvim`, so you only have to link it into your `$PATH`. with lazy.nvim that's:
 
 ```sh
 ln -s ~/.local/share/nvim/lazy/whatis.nvim/bin/wat ~/.local/bin/wat
 ```
+
+without neovim, there's a program with everything built in. this gets the one for your linux machine or your mac:
+
+```sh
+curl -fLo ~/.local/bin/wat "https://github.com/Cole-Godfrey/whatis.nvim/releases/latest/download/wat-$(uname -s)-$(uname -m)"
+chmod +x ~/.local/bin/wat
+```
+
+the one for windows is on [the releases page](https://github.com/Cole-Godfrey/whatis.nvim/releases/latest), and with rust you can build it yourself with `cargo install --git https://github.com/Cole-Godfrey/whatis.nvim`.
 
 ## in tmux
 
@@ -94,16 +103,16 @@ hold alt and click on a value in any pane, and a popup says what it means. that 
 
 ![clicking on a cron schedule, a token and an exit code in a log, with a popup next to each one](.github/tmux.gif)
 
-it needs `nvim`, tmux 3.2 and `set -g mouse on`. add this line to your `tmux.conf`, again with the path for lazy.nvim:
-
-```tmux
-run-shell ~/.local/share/nvim/lazy/whatis.nvim/whatis.tmux
-```
-
-or with [tpm](https://github.com/tmux-plugins/tpm):
+it needs tmux 3.2, `set -g mouse on`, and either `nvim` or [the program](#in-a-terminal) in your `$PATH`. with [tpm](https://github.com/tmux-plugins/tpm), add this to your `tmux.conf`:
 
 ```tmux
 set -g @plugin 'Cole-Godfrey/whatis.nvim'
+```
+
+or, if you already have it from lazy.nvim:
+
+```tmux
+run-shell ~/.local/share/nvim/lazy/whatis.nvim/whatis.tmux
 ```
 
 for a key that does the same in copy mode, or another click if your terminal keeps alt+click for itself, set these before that line:
@@ -112,6 +121,28 @@ for a key that does the same in copy mode, or another click if your terminal kee
 set -g @whatis-key K
 set -g @whatis-click C-MouseUp1Pane
 ```
+
+## in helix and other editors
+
+`wat --lsp` is a language server. it answers when you ask for the docs of what's under your cursor (`space` `k` in helix), and sends the notes as inlay hints:
+
+![space k on 0x5f3759df in helix says it's the fast inverse square root from quake iii, and the other lines have notes at the end](.github/helix.png)
+
+get [`wat`](#in-a-terminal) first. in helix, you then add it to the languages you want it in. this goes into `~/.config/helix/languages.toml`:
+
+```toml
+[language-server.whatis]
+command = "wat"
+args = ["--lsp"]
+
+[[language]]
+name = "c"
+language-servers = ["clangd", "whatis"]
+```
+
+`space` `k` asks all of them. inlay hints only come from the first one in the list that has any, and only with `display-inlay-hints = true` under `[editor.lsp]` in your `config.toml`.
+
+other editors work the same way if they can run more than one language server for a file.
 
 ## settings
 

@@ -66,7 +66,7 @@ to always have the notes on for some files: >lua
 ==============================================================================
 in a terminal                                                *whatis-terminal*
 
-bin/wat does the same outside the editor. link it into your $PATH, then: >sh
+`wat` does the same outside the editor. link bin/wat into your $PATH, then: >sh
 
     wat 0x5f3759df
     crontab -l | wat
@@ -74,13 +74,19 @@ bin/wat does the same outside the editor. link it into your $PATH, then: >sh
 the first one explains a value. the second one writes a note behind every line
 that has something to explain, and works with anything you pipe into it. it
 runs `nvim`, but without your config, so it always has the default settings.
+for machines without neovim there's a program with everything built in:
+https://github.com/Cole-Godfrey/whatis.nvim/releases/latest
+
+`wat --lsp` is a language server for other editors, with hover and inlay
+hints. inside neovim you don't need it, see |whatis-keys|.
 
 ==============================================================================
 in tmux                                                          *whatis-tmux*
 
 hold alt and click on a value in any pane, and a popup says what it means. any
-key or click closes it. this needs `nvim` in your $PATH, tmux 3.2, a line with
-`set -g mouse on` in your tmux.conf, and one with the path of the plugin: >
+key or click closes it. this needs `nvim` or `wat` in your $PATH, tmux 3.2, a
+line with `set -g mouse on` in your tmux.conf, and one with the path of the
+plugin: >
 
     run-shell ~/.local/share/nvim/lazy/whatis.nvim/whatis.tmux
 <

@@ -1,0 +1,19 @@
+[package]
+name = "wat"
+version = "0.5.0"
+edition = "2021"
+description = "explains magic numbers in a terminal, tmux and editors with language servers"
+repository = "https://github.com/Cole-Godfrey/whatis.nvim"
+license = "MIT"
+publish = false
+
+[dependencies]
+mlua = { version = "0.11", features = ["lua51", "vendored"] }
+unicode-width = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+strip = true
+lto = true

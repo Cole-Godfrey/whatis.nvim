@@ -63,16 +63,13 @@ function M.setup(opts)
   active = nil
 end
 
+---@param file integer|{ path: string, ft: string } a buffer, or what's known about a file without one
 ---@return whatis.Context
-local function context(buf, line)
-  return {
-    line = line,
-    lower = line:lower(),
-    path = vim.api.nvim_buf_get_name(buf),
-    ft = vim.bo[buf].filetype,
-    now = os.time(),
-    utc = config.utc,
-  }
+local function context(file, line)
+  if type(file) == 'number' then
+    file = { path = vim.api.nvim_buf_get_name(file), ft = vim.bo[file].filetype }
+  end
+  return { line = line, lower = line:lower(), path = file.path, ft = file.ft, now = os.time(), utc = config.utc }
 end
 
 -- the most certain answer first, then the one about the least text. sorts the hits too
@@ -96,13 +93,13 @@ end
 ---@return whatis.Hit[] here
 ---@return whatis.Hit[] hits
 ---@return integer skipped how much of the line got left out in front
-local function look(buf, line, col)
+local function look(file, line, col)
   local skipped = 0
   if #line > 8000 then -- minified files
     skipped = math.max(col - 4001, 0)
     line, col = line:sub(skipped + 1, col + 4000), col - skipped
   end
-  local hits = scan(kinds(), context(buf, line))
+  local hits = scan(kinds(), context(file, line))
   return vim.tbl_filter(function(hit)
     return hit.s <= col and hit.e >= col
   end, hits), hits, skipped
@@ -275,7 +272,24 @@ function M.hover()
   end
 end
 
--- the text for a value that's certain, and where it starts and ends. rows and columns start at 0
+-- the answers for a value that's certain, and where it starts and ends. columns start at 0
+---@param line string
+---@param col integer
+---@param file integer|{ path: string, ft: string }
+---@return whatis.Answer[]
+---@return integer? from
+---@return integer? to
+function M.find(line, col, file)
+  local here, _, skipped = look(file, line, col + 1)
+  here = certain(here)
+  local list = answers(here)
+  if #list > 0 then
+    return list, here[1].s + skipped - 1, here[1].e + skipped
+  end
+  return list
+end
+
+-- the same for a buffer, as text. rows start at 0 too
 ---@param buf integer
 ---@param row integer
 ---@param col integer
@@ -284,19 +298,17 @@ end
 ---@return integer? to
 function M.at(buf, row, col)
   local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ''
-  local here, _, skipped = look(buf, line, col + 1)
-  here = certain(here)
-  local list = answers(here)
-  if #list > 0 then
-    return table.concat((M.render(list)), '\n'), here[1].s + skipped - 1, here[1].e + skipped
+  local list, from, to = M.find(line, col, buf)
+  if from then
+    return table.concat((M.render(list)), '\n'), from, to
   end
 end
 
 -- the short notes for a line
 ---@param line string
----@param buf? integer
+---@param file? integer|{ path: string, ft: string }
 ---@return string?
-function M.notes(line, buf)
+function M.notes(line, file)
   if line == '' or #line > 1000 then
     return
   end
@@ -305,7 +317,7 @@ function M.notes(line, buf)
   end, kinds())
   local hits = vim.tbl_filter(function(hit)
     return hit.rank < 2 and hit.answer.short ~= nil
-  end, scan(wanted, context(buf or 0, line)))
+  end, scan(wanted, context(file or 0, line)))
   local notes = {}
   for _, hit in ipairs(hits) do
     if not vim.list_contains(notes, hit.answer.short) then

@@ -1,0 +1,38 @@
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  wat:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: wat-Linux-x86_64 }
+          - { os: ubuntu-24.04-arm, name: wat-Linux-aarch64 }
+          - { os: macos-15-intel, name: wat-Darwin-x86_64 }
+          - { os: macos-latest, name: wat-Darwin-arm64 }
+          - { os: windows-latest, name: wat-Windows-x86_64.exe }
+    steps:
+      - uses: actions/checkout@v7
+      - name: build
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then # alpine, so it runs on every linux
+            docker run --rm -v "$PWD:/src" -w /src/cli rust:alpine sh -c 'apk add musl-dev && cargo build --release --locked'
+          else
+            cargo build --release --locked --manifest-path cli/Cargo.toml
+          fi
+      - name: upload
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp cli/target/release/wat ${{ matrix.name }}
+          ./${{ matrix.name }} 0x5f3759df
+          gh release upload ${{ github.event.release.tag_name }} ${{ matrix.name }}

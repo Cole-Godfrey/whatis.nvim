@@ -1,7 +1,7 @@
--- the parts of neovim that the plugin uses, so it can run in a browser with lua 5.1
+-- the parts of neovim that the plugin uses, so it can run without it: in the program and in the browser
 vim = { g = {}, NIL = setmetatable({}, { __tostring = function() return 'null' end }) }
 
--- this lua has 32-bit integers and neovim's hasn't, so big numbers get written and read by hand
+-- in some builds lua has 32-bit integers and neovim's never has, so big numbers get written and read by hand
 local format, number = string.format, tonumber
 local digits = '0123456789abcdefghijklmnopqrstuvwxyz'
 
@@ -15,39 +15,43 @@ local function in_base(n, base)
   return out
 end
 
-function string.format(text, ...)
-  local args, i = { ... }, 0
-  return (text:gsub('%%([-+ #0]*)(%d*)(%.?%d*)([%a%%])', function(flags, width, precision, kind)
-    if kind == '%' then
-      return '%'
-    end
-    i = i + 1
-    local value, spec = args[i], '%' .. flags .. width .. precision
-    if kind == 's' then
-      return format(spec .. 's', tostring(value))
-    elseif not kind:find('[dixXo]') or math.abs(value) < 2 ^ 31 then
-      return format(spec .. kind, value)
-    end
-    local out = in_base(math.floor(math.abs(value)), kind == 'o' and 8 or kind:lower() == 'x' and 16 or 10)
-    out = (value < 0 and '-' or '') .. (kind == 'X' and out:upper() or out)
-    return ((flags:find('0') and '0' or ' '):rep((number(width) or 0) - #out)) .. out
-  end))
+if format('%x', 2 ^ 40) ~= '10000000000' then
+  function string.format(text, ...)
+    local args, i = { ... }, 0
+    return (text:gsub('%%([-+ #0]*)(%d*)(%.?%d*)([%a%%])', function(flags, width, precision, kind)
+      if kind == '%' then
+        return '%'
+      end
+      i = i + 1
+      local value, spec = args[i], '%' .. flags .. width .. precision
+      if kind == 's' then
+        return format(spec .. 's', tostring(value))
+      elseif not kind:find('[dixXo]') or math.abs(value) < 2 ^ 31 then
+        return format(spec .. kind, value)
+      end
+      local out = in_base(math.floor(math.abs(value)), kind == 'o' and 8 or kind:lower() == 'x' and 16 or 10)
+      out = (value < 0 and '-' or '') .. (kind == 'X' and out:upper() or out)
+      return ((flags:find('0') and '0' or ' '):rep((number(width) or 0) - #out)) .. out
+    end))
+  end
 end
 
-function tonumber(value, base)
-  if not base or base == 10 then
-    return number(value)
-  end
-  local n = 0
-  local text = tostring(value):lower():gsub(base == 16 and '^0x' or '^$', '')
-  for c in text:gmatch('.') do
-    local d = digits:find(c, 1, true)
-    if not d or d > base then
-      return nil
+if number('ffffffffff', 16) ~= 2 ^ 40 - 1 then
+  function tonumber(value, base)
+    if not base or base == 10 then
+      return number(value)
     end
-    n = n * base + d - 1
+    local n = 0
+    local text = tostring(value):lower():gsub(base == 16 and '^0x' or '^$', '')
+    for c in text:gmatch('.') do
+      local d = digits:find(c, 1, true)
+      if not d or d > base then
+        return nil
+      end
+      n = n * base + d - 1
+    end
+    return text ~= '' and n or nil
   end
-  return text ~= '' and n or nil
 end
 
 function vim.trim(text)
@@ -428,3 +432,27 @@ vim.api = {
     return ''
   end,
 }
+
+-- the program brings the rest, and the browser doesn't need it
+if outside then
+  vim.api.nvim_strwidth = outside.width
+  vim.fn.strdisplaywidth = function(text, column)
+    return text == '\t' and 8 - column % 8 or outside.width(text)
+  end
+  vim.fn.split = chars
+  vim.env = setmetatable({}, {
+    __index = function(_, name)
+      return outside.env(name)
+    end,
+  })
+  function vim.uv.guess_handle(handle)
+    return outside.is_tty(handle) and 'tty' or 'pipe'
+  end
+  function vim.system(args)
+    return {
+      wait = function()
+        return { stdout = outside.run(unpack(args)) }
+      end,
+    }
+  end
+end

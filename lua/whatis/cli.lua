@@ -1,0 +1,136 @@
+-- what bin/wat does
+local whatis = require('whatis')
+
+local colorful = vim.uv.guess_handle(1) == 'tty' and (vim.env.NO_COLOR or '') == ''
+local codes = { bold = 1, italic = 3, underline = 4, reverse = 7, strikethrough = 9 }
+
+local function paint(text, look)
+  local out = {}
+  for name, code in pairs(codes) do
+    out[#out + 1] = look[name] and code or nil
+  end
+  for name, code in pairs({ fg = 38, bg = 48 }) do
+    local r, g, b = (look[name] or ''):match('^#(%x%x)(%x%x)(%x%x)$')
+    if r then
+      out[#out + 1] = ('%d;2;%d;%d;%d'):format(code, tonumber(r, 16), tonumber(g, 16), tonumber(b, 16))
+    end
+  end
+  return colorful and #out > 0 and ('\27[%sm%s\27[0m'):format(table.concat(out, ';'), text) or text
+end
+
+local function dim(text)
+  return colorful and '\27[2m' .. text .. '\27[0m' or text
+end
+
+local function explained(list)
+  local lines, colors = whatis.render(list)
+  for i = #colors, 1, -1 do -- from the back, so the columns in front stay right
+    local c = colors[i]
+    local line = lines[c.row + 1]
+    local part = line:sub(c.from + 1, c.to)
+    part = c.look and paint(part, c.look) or c.group == 'WhatisTitle' and paint(part, { bold = true }) or dim(part)
+    lines[c.row + 1] = line:sub(1, c.from) .. part .. line:sub(c.to + 1)
+  end
+  return lines
+end
+
+local function explain(text)
+  local list = whatis.explain(text)
+  if #list == 0 then
+    io.stderr:write('nothing i know: ', text, '\n')
+    os.exit(1)
+  end
+  io.stdout:write(table.concat(explained(list), '\n'), '\n')
+end
+
+local function annotate()
+  io.stdout:setvbuf('line')
+  for line in io.lines() do
+    local text, ending = line:match('^(.-)(\r?)$')
+    local notes = whatis.notes((text:gsub('\27%[[%d;:]*m', ' ')))
+    if not io.stdout:write(text, notes and dim('  ' .. notes) or '', ending, '\n') then
+      return -- nobody reads it anymore, like after head
+    end
+  end
+end
+
+local function tmux(...)
+  return vim.system({ 'tmux', ... }, { text = true }):wait().stdout
+end
+
+-- which byte of a line is at a column of the screen. some letters are two columns wide
+local function byte_at(line, x)
+  local byte, cells = 0, 0
+  for _, char in ipairs(vim.fn.split(line, '\\zs')) do
+    cells = cells + vim.fn.strdisplaywidth(char, cells)
+    if cells > x then
+      return byte
+    end
+    byte = byte + #char
+  end
+end
+
+-- whatis.tmux puts everything about a click into an option before it runs this
+local function popup()
+  local client, width, height, position, status, pane, left, top, scrolled, x, y, line =
+    tmux('show-option', '-gv', '@whatis-at'):match('^(%S+) (%d+) (%d+) (%S+) (%S+) (%S+) (%d+) (%d+) (%d*) (%d+) (%d+) (.-)\n?$')
+  if not client then
+    return
+  end
+  local byte = byte_at(line, tonumber(x))
+  -- long values go on in the next row, so this puts the rows of a wrapped line back together
+  local n = y - (tonumber(scrolled) or 0)
+  local function rows(from, to)
+    return (tmux('capture-pane', '-p', '-J', '-t', pane, '-S', tostring(from), '-E', tostring(to)):gsub('\n$', ''))
+  end
+  local row = rows(n, n)
+  if vim.startswith(row, line) then -- or else it has scrolled on since the click
+    local before = rows(n - 50, n):match('[^\n]*$')
+    line = before .. rows(n, n + 50):match('^[^\n]*'):sub(#row + 1)
+    byte = byte_at(row, tonumber(x))
+    byte = byte and byte + #before - #row
+  end
+  local list = byte and whatis.explain(line, byte) or {}
+  if #list == 0 then
+    tmux('display-message', '-c', client, 'nothing i know there')
+    return
+  end
+
+  colorful = true
+  local lines, widths = explained(list), {}
+  for i, l in ipairs(lines) do
+    lines[i] = ' ' .. l
+    widths[i] = vim.fn.strdisplaywidth((l:gsub('\27%[[%d;]*m', ''))) + 2
+  end
+  local w, h = math.min(math.max(unpack(widths)), width - 2), 0
+  for _, n in ipairs(widths) do
+    h = h + math.ceil(n / w) -- long lines wrap
+  end
+  w, h = w + 2, h + 2 -- the border
+  local at = top + y + (position == 'top' and (tonumber(status) or status == 'on' and 1) or 0)
+  local bottom = at + 1 + h <= tonumber(height) and at + 1 + h or math.max(at, h)
+  -- hides the cursor, and closes on any key or click
+  local show = "stty -echo -icanon; printf '\\033[?25l\\033[?1000h%s' \"$1\"; dd bs=1 count=1 >/dev/null 2>&1"
+  tmux(
+    'display-popup', '-c', client, '-E', '-x', tostring(left + x), '-y', tostring(bottom), '-w', tostring(w), '-h', tostring(h),
+    'sh', '-c', show, 'sh', table.concat(lines, '\n')
+  )
+end
+
+return function(args)
+  if args[1] == '--tmux' then
+    popup()
+  elseif args[1] == '--lsp' then
+    require('whatis.stdio')()
+  elseif args[1] and not args[1]:find('^%-%-?h') then
+    explain(table.concat(args, ' '))
+  elseif args[1] or vim.uv.guess_handle(0) == 'tty' then
+    io.stdout:write([[
+wat 0x5f3759df      explains a value
+crontab -l | wat    writes a note behind every line that has something to explain
+wat --lsp           is a language server for editors
+]])
+  else
+    annotate()
+  end
+end

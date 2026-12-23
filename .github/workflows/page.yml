@@ -3,7 +3,7 @@ name: page
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'lua/**', 'tests/**', '.github/*.gif', '.github/workflows/page.yml']
+    paths: ['web/**', 'lua/**', 'cli/vim.lua', 'tests/**', '.github/*.gif', '.github/workflows/page.yml']
   workflow_dispatch:
 
 permissions:

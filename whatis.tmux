@@ -1,6 +1,7 @@
 #!/bin/sh
 # for tmux: alt and click on a value in any pane to see what it means
 wat=$(cd "$(dirname "$0")" && pwd)/bin/wat
+command -v nvim >/dev/null || wat=wat # the one that runs without neovim
 click=$(tmux show-option -gqv @whatis-click)
 key=$(tmux show-option -gqv @whatis-key)
 
