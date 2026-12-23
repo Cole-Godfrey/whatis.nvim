@@ -41,6 +41,8 @@ local function in_config(ctx)
   return python_files[ctx.path:match('[^/\\]*$')] or false
 end
 
+local only_flake8 = { E704 = true, E901 = true, W601 = true, W606 = true }
+
 local function python(text, ctx)
   local words = list('python')[text]
   local more ---@type string?
@@ -49,7 +51,7 @@ local function python(text, ctx)
     text = text:gsub('B', 'S')
     words = list('python')[text]
   end
-  if words and (words:find('gone from ruff', 1, true) or text:find('^E1[23]') or text:find('^W50[34]')) then
+  if words and (words:find('gone from ruff', 1, true) or text:find('^E1[23]') or text:find('^W50[34]') or only_flake8[text]) then
     more = nil
   end
   return answer('python linter', words, text, more)
@@ -72,7 +74,8 @@ local function explain(text, ctx, s)
     end
   end
   local tool = tools[letters]
-  if tool and (four or letters == 'TS' or letters == 'MD') and (not tool[4] or ctx.asked or util.has(ctx, tool[4]) or letters == 'E' and ctx.ft == 'rust') then
+  local sure = tool and (not tool[4] or ctx.asked or util.has(ctx, tool[4]) or letters == 'E' and ctx.ft == 'rust' or letters == 'MD' and ctx.path:find('markdownlint', 1, true))
+  if sure and (four or letters == 'TS' or letters == 'MD') then
     local code = (letters == 'MD' or letters == 'CA' or letters == 'IDE') and text:lower() or text
     return answer(tool[1], list(tool[2])[text], code, tool[3])
   end
