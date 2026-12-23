@@ -165,8 +165,8 @@ function M.after(rules)
   end)
 end
 
--- how escape gets written, as patterns. cat -v and zsh show it as ^[ and less as ESC
-M.escapes = { '\\033', '\\33', '\\027', '\\27', '\\x1[bB]', '\\e', '\\E', '\\u001[bB]', '\\u{1[bB]}', '\27', '%^%[', 'ESC' }
+-- how escape gets written, as patterns. vim has \<Esc>, cat -v and zsh show it as ^[ and less as ESC
+M.escapes = { '\\033', '\\33', '\\027', '\\27', '\\x1[bB]', '\\e', '\\<[eE][sS][cC]>', '\\E', '\\u001[bB]', '\\u{1[bB]}', '\27', '%^%[', 'ESC' }
 
 -- a pattern for n hex digits
 function M.hex(n)

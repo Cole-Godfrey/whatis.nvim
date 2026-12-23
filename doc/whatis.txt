@@ -259,6 +259,9 @@ up on |K| and doesn't get a note.
     number *          other bases, and how much it is in bytes or seconds
     objectid          when a mongodb id was made
     oid               1.3.6.1.5.5.7.3.1 and others from certificates and snmp
+    option            the letters and words in vim's options, like
+                      formatoptions=jcroql and completeopt=menuone,noselect,
+                      also in lua and in modelines
     password hash     bcrypt, argon2, yescrypt and others, and how strong
     port *            what usually listens on it
     protocol          numbers for ip protocols, ethernet types, tls versions

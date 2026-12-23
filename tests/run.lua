@@ -1288,6 +1288,56 @@ says('set "a=%dest%\\%sss%_microsoft-*.manifest"', nil, nil, bat)
 says('%~dp0', '%~dp0', 'the folder that this script is in, with a \\ at the end', asked)
 says('%PATH%', '%PATH%', 'the folders where commands get looked for, with ; between them', asked)
 
+-- vim's options
+local rc, conf = { path = '.vimrc', ft = 'vim' }, { path = 'lua/options.lua', ft = 'lua' }
+says('set formatoptions-=cro', 'cro', 'r: enter in a comment starts the next line as a comment too', rc)
+says('set formatoptions-=cro', 'cro', 'careful: only takes them out if they come right after each other, like cro. one -= for each always works', rc)
+says('set formatoptions-=o', 'o', 'careful: many file types set this again when a file opens, so it only stays if an autocommand for FileType does it', rc)
+check('an autocommand comes after the file types', #hits('autocmd FileType * setlocal fo-=o', rc)[2].answer.rows, 3)
+says('set nowrap ts=4 so=3 " short lines', '4', 'a tab is 4 columns wide', rc)
+says('set nowrap ts=4 so=3 " short lines', 'nowrap', 'turns this off: lines that are too long go on in the next row', rc)
+says('set statusline +=%<%f\\ %m%=%l/%L', '%<%f\\ %m%=%l/%L', '%m: [+] if there are changes, [-] if it can\'t be changed', rc)
+says('nnoremap <leader>w :set wrap! wrap?<CR>', 'wrap', 'switches this on or off: lines that are too long go on in the next row', rc)
+says([[let &t_SI = "\<Esc>[6 q"]], [[\<Esc>[6 q]], 'make the cursor a bar', rc)
+says('let &ts = 8', '8', 'a tab is 8 columns wide', rc)
+says('set x=5', nil, nil, rc)
+says("vim.opt.completeopt = { 'menu', 'noselect' }", "{ 'menu', 'noselect' }", "noselect: doesn't choose the first match for you", conf)
+says("vim.opt.listchars = { tab = '» ', trail = '·' }", "{ tab = '» ', trail = '·' }", 'tab: tabs, as » and then blank', conf)
+says("vim.opt.formatoptions:remove('cro')", "'cro'", "careful: takes nothing out before neovim 0.13, and since then only if they come right after each other. { 'c', 'r', 'o' } always works", conf)
+says("vim.opt.fo = vim.opt.fo - 'a' + 'j'", "'j'", 'careful: neovim 0.13 stops with an error here, only one + or - works now. :append and :remove always work', conf)
+says("vim.o.mouse = ''", "''", 'empty: the terminal handles the mouse, so selecting works like in other programs', conf)
+says('vim.wo[win].signcolumn = "yes:2"', '"yes:2"', 'always there, with room for 2 signs', conf)
+says("vim.api.nvim_set_option_value('buftype', 'nofile', { buf = b })", "'nofile'", "it doesn't belong to a file and never gets saved", conf)
+says('return { lines = 5, number = 3, wrap = true }', nil, nil, conf)
+says("  eob = ' ',", "eob = ' '", 'eob: the lines after the end of the file, left blank', { path = 'a.lua', ft = 'lua', line = "  eob = ' ',", lines = function() return { 'fillchars = {', "  eob = ' ',", '}' } end })
+says("  eob = ' ',", nil, nil, conf)
+says('/* vi:set ft=c ts=4 sw=4 et: */', 'vi:set ft=c ts=4 sw=4 et', 'expandtab: the tab key writes spaces', c)
+says('# vim: noet ts=8', 'vim: noet ts=8', 'tabstop=8: a tab is 8 columns wide', py)
+says('# vim: a good editor', nil, nil, py)
+says('set -e x=5', nil, nil, { path = 'a.txt' })
+says('set ts=2 sw=2 et', 'set ts=2 sw=2 et', 'expandtab: the tab key writes spaces', asked)
+says('%f:%l:%c:%m', '%f:%l:%c:%m', '%m: the message', asked)
+says("'100,<50,s10,h", "'100,<50,s10,h", '<50: up to 50 lines of each register', asked)
+says('n-v-c:block,i:ver25', 'n-v-c:block,i:ver25', 'i: insert: a line on the left, 25% of a letter wide', asked)
+
+if vim.api.nvim_get_all_options_info then -- everything that this neovim has
+  local options, off = require('whatis.options'), {}
+  for name, info in pairs(vim.api.nvim_get_all_options_info()) do
+    local option = options.get(name)
+    if not option or info.shortname ~= option.short or (info.type == 'boolean') ~= (option.sort == 'on') then
+      off[#off + 1] = name
+    end
+  end
+  check('every option is there', off, {})
+  for name, value in pairs({ formatoptions = 'tcqj', shortmess = 'ltToOCF', cpoptions = 'aABceFs_', whichwrap = 'b,s', guicursor = vim.o.guicursor, completeopt = vim.o.completeopt, diffopt = vim.o.diffopt, sessionoptions = vim.o.sessionoptions, foldopen = vim.o.foldopen, shada = vim.o.shada, listchars = vim.o.listchars, wildmode = 'longest:full,full' }) do
+    local option, letters = options.get(name), 0
+    for _, row in ipairs((options.explain(option, '=', value, nil, {})).rows) do
+      letters = letters + (row[1] ~= 'vim' and row[1] ~= name and 1 or 0)
+    end
+    check('all of ' .. name, letters, option.sort == 'flags' and #value:gsub(',', '') or #vim.split(value, ','))
+  end
+end
+
 -- names of colors, but not the ones that everybody knows
 says('  color: papayawhip;', 'papayawhip', 'very light yellow', { path = 'a.css', ft = 'css' })
 says('  background: tomato;', 'tomato', 'red', { path = 'a.css', ft = 'css' })
