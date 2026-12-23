@@ -10,7 +10,7 @@ vim.api.nvim_create_user_command('Whatis', function(cmd)
   elseif cmd.args ~= '' then
     whatis.peek({ text = cmd.args })
   else
-    whatis.peek({ range = cmd.range > 0 })
+    whatis.peek({ range = cmd.range == 2 })
   end
 end, {
   nargs = '*',

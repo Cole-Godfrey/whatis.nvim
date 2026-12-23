@@ -92,11 +92,19 @@ local base64 = {
 local colors = { [0] = 'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white' }
 local styles = {
   [0] = 'back to normal', [1] = 'bold', [2] = 'dim', [3] = 'italic', [4] = 'underlined', [5] = 'blinking', [7] = 'reversed',
-  [8] = 'hidden', [9] = 'crossed out', [22] = 'not bold or dim', [23] = 'not italic', [24] = 'not underlined',
-  [25] = 'not blinking', [27] = 'not reversed', [28] = 'not hidden', [29] = 'not crossed out',
-  [39] = 'normal text color', [49] = 'normal background',
+  [8] = 'hidden', [9] = 'crossed out', [21] = 'double underline', [22] = 'not bold or dim', [23] = 'not italic',
+  [24] = 'not underlined', [25] = 'not blinking', [27] = 'not reversed', [28] = 'not hidden', [29] = 'not crossed out',
+  [39] = 'normal text color', [49] = 'normal background', [53] = 'line above', [55] = 'no line above', [59] = 'normal underline color',
 }
-local looks = { [1] = 'bold', [3] = 'italic', [4] = 'underline', [7] = 'reverse', [9] = 'strikethrough' }
+local looks = { [1] = 'bold', [3] = 'italic', [4] = 'underline', [7] = 'reverse', [9] = 'strikethrough', [21] = 'underdouble' }
+local underlines = {
+  ['4:0'] = { 'not underlined' },
+  ['4:1'] = { 'underlined', 'underline' },
+  ['4:2'] = { 'double underline', 'underdouble' },
+  ['4:3'] = { 'curly underline', 'undercurl' },
+  ['4:4'] = { 'dotted underline', 'underdotted' },
+  ['4:5'] = { 'dashed underline', 'underdashed' },
+}
 local xterm = {
   [0] = '#000000', '#cd0000', '#00cd00', '#cdcd00', '#0000ee', '#cd00cd', '#00cdcd', '#e5e5e5',
   '#7f7f7f', '#ff0000', '#00ff00', '#ffff00', '#5c5cff', '#ff00ff', '#00ffff', '#ffffff',
@@ -117,20 +125,42 @@ local function rgb(n)
   return ('#%02x%02x%02x'):format(level(floor(n / 36)), level(floor(n / 6) % 6), level(n % 6))
 end
 
+local parts = {
+  [38] = { 'text', 'fg' },
+  [48] = { 'background', 'bg' },
+  [58] = { 'underline', 'sp' },
+}
+
 ---@return string? words
 ---@return vim.api.keyset.highlight? look
 local function style(args)
-  local codes, words, look = vim.split(args, '[;:]'), {}, {}
+  local words, look, codes = {}, {}, {}
+  for _, arg in ipairs(vim.split(args, ';')) do
+    local line = underlines[arg]
+    if line then
+      words[#words + 1] = line[1]
+      if line[2] then
+        look[line[2]] = true
+      end
+    else -- 38:2::255:135:0 is the same as 38;2;255;135;0
+      vim.list_extend(codes, vim.split(arg:gsub(':+', ':'), ':'))
+    end
+  end
+  if #codes == 1 and codes[1] == '' and #words > 0 then
+    codes = {}
+  end
   local i = 1
   while i <= #codes do
     local n = tonumber(codes[i]) or 0
     local tone = n % 10
-    local where = (n == 48 or (n >= 40 and n < 48) or n >= 100) and 'background' or 'text'
-    local key = where == 'text' and 'fg' or 'bg'
-    if n == 38 or n == 48 then
+    if parts[n] then
+      local where, key = unpack(parts[n])
       local a, b, c = tonumber(codes[i + 2]), tonumber(codes[i + 3]), tonumber(codes[i + 4])
       if codes[i + 1] == '5' and a and a < 256 then
-        look[key], look['cterm' .. key], i = rgb(a), a, i + 2
+        look[key], i = rgb(a), i + 2
+        if key ~= 'sp' then
+          look['cterm' .. key] = a
+        end
         words[#words + 1] = ('%s in color %d (%s)'):format(where, a, rgb(a))
       elseif codes[i + 1] == '2' and a and b and c then
         look[key], i = ('#%02x%02x%02x'):format(a, b, c), i + 4
@@ -144,9 +174,10 @@ local function style(args)
         look[looks[n]] = true
       end
     elseif colors[tone] and ((n >= 30 and n < 50) or (n >= 90 and n < 110)) then
-      local bright = n >= 90
-      look[key], look['cterm' .. key] = rgb(tone + (bright and 8 or 0)), tone + (bright and 8 or 0)
-      words[#words + 1] = (bright and 'bright ' or '') .. colors[tone] .. ' ' .. where
+      local back = n >= 100 or (n >= 40 and n < 50)
+      local color = tone + (n >= 90 and 8 or 0)
+      look[back and 'bg' or 'fg'], look[back and 'ctermbg' or 'ctermfg'] = rgb(color), color
+      words[#words + 1] = (n >= 90 and 'bright ' or '') .. colors[tone] .. (back and ' background' or ' text')
     else
       return
     end

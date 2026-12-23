@@ -223,7 +223,10 @@ function M.hover()
   elseif #vim.lsp.get_clients({ bufnr = 0, method = 'textDocument/hover' }) > 0 then
     vim.lsp.buf.hover()
   else
-    pcall(vim.cmd.normal, { 'K', bang = true })
+    local ok, err = pcall(vim.cmd.normal, { (vim.v.count > 0 and vim.v.count or '') .. 'K', bang = true })
+    if not ok then
+      vim.notify(tostring(err):gsub('^.-(E%d+:)', '%1'), vim.log.levels.ERROR)
+    end
   end
 end
 

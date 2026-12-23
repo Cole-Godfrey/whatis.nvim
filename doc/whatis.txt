@@ -19,7 +19,7 @@ commands                                       *whatis-commands* *:Whatis*
 :Whatis                 explain the value under the cursor. if there is none,
                         explain the next one on the line.
 
-:{range}Whatis          explain what is selected.
+:'<,'>Whatis            explain what is selected.
 
 :Whatis {text}          explain {text}.
 
