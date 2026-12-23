@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>in these programs, 2027 starts on december 27</title>
-<meta name="description" content="YYYY in a date format is the year that the week belongs to, so YYYY-MM-dd turns december 27, 2026 into 2027-12-27. what that does in 49 programs, and a check for your own repository.">
+<meta name="description" content="YYYY in a date format is the year that the week belongs to, so YYYY-MM-dd turns december 27, 2026 into 2027-12-27. what that does in 50 programs, and a check for your own repository.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; style-src 'self'; img-src 'self'">
 <meta property="og:title" content="in these programs, 2027 starts on december 27">
-<meta property="og:description" content="YYYY in a date format is the year that the week belongs to, so YYYY-MM-dd turns december 27, 2026 into 2027-12-27. what that does in 49 programs, and a check for your own repository.">
+<meta property="og:description" content="YYYY in a date format is the year that the week belongs to, so YYYY-MM-dd turns december 27, 2026 into 2027-12-27. what that does in 50 programs, and a check for your own repository.">
 <meta property="og:image" content="https://cole-godfrey.github.io/whatis.nvim/years.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://cole-godfrey.github.io/whatis.nvim/years.html">
@@ -25,7 +25,7 @@
 <p>in java, kotlin, scala and swift, <code>yyyy</code> is the year and <code>YYYY</code> is the year that the week belongs to. they're the same on most days, so nobody notices when it's the wrong one. but in the us, december 27, 2026 is the first day of the first week of 2027. from then until new year, <code>YYYY-MM-dd</code> is a year ahead and says 2027-12-27.</p>
 <p>scala's package index has this mistake. zio 2.1.24 came out on december 28, 2025, and this is what it said about that on december 23, 2026:</p>
 <img src="scaladex.png" width="510" height="292" alt="two versions of zio on scala's package index. 2.1.24 is from 12 months ago, and the exact date above that says 28 Dec 2026.">
-<p>i found this mistake in the code or the log settings of 262 projects on github. below is what it does in 49 of them.</p>
+<p>i found this mistake in the code or the log settings of 262 projects on github. below is what it does in 50 of them.</p>
 <form data-dates>
   <label for="repo">look for it in any public repository on github</label>
   <div><input id="repo" placeholder="owner/name" spellcheck="false" autocapitalize="off" autocomplete="off"><button class="action">check</button></div>
@@ -42,6 +42,7 @@
 <p>it happens in almost every year, only on other days. in 2025 it was december 28 to 31 in the us, and december 29 to 31 in europe.</p>
 <h2>dates that get saved, sent or compared</h2>
 <table>
+<tr><td>dateFormatter.dateFormat = "<mark>YYYY</mark>-MM-dd HH:mm:ss"</td><td>if you share a file from the mac app until december 28, 2026, it stays shared until december 28, 2027. <a href="https://github.com/nextcloud/desktop/blob/369892fd7e3ef442c86e63920fa568f60bef98bb/shell_integration/MacOSX/NextcloudIntegration/FileProviderUIExt/Extensions/NKShare%2BExtensions.swift#L122">nextcloud</a>, since 2024</td></tr>
 <tr><td>dateFormatter.dateFormat = @"<mark>YYYY</mark>-MM-dd HH:mm:ss";</td><td>it deletes what you copied more than 30 days ago. from january 26 to 30 it gets that day wrong by a year, and only keeps the newest 25 things. <a href="https://github.com/textmate/textmate/blob/346b52b108b387462d4b3def481fb74983ae89f3/Frameworks/OakAppKit/src/OakPasteboard.mm#L745">textmate</a>, since 2020</td></tr>
 <tr><td>formatter.dateFormat = "<mark>YYYY</mark>-MM-dd"</td><td>birthdays have this problem in most years. december 31, 1990 gets sent as december 31, 1991. <a href="https://github.com/adaptyteam/AdaptySDK-iOS/blob/06bce16647a391635bfc301534921f2ddb93236c/Sources/Profile/Entities/AdaptyProfileParameters.Builder.swift#L55">adapty</a>, since 2022</td></tr>
 <tr><td>DateTimeFormatter.ofPattern("<mark>YYYY</mark>MMdd")</td><td>it asks atop for the log of a day that's a year away. <a href="https://github.com/prestodb/presto/blob/7c6855a82b018be308ca3ff6d3f1e6d3b4f661f1/presto-atop/src/main/java/com/facebook/presto/atop/AtopProcessFactory.java#L46">presto</a>, since 2016</td></tr>
