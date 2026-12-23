@@ -148,15 +148,19 @@ function M.explain(text, col)
   if col then
     return answers((look(0, text, col + 1)))
   end
-  local ctx = context(0, vim.trim(text))
-  ctx.asked = true
-  local whole = vim.tbl_filter(function(hit)
-    return hit.s == 1 and hit.e == #ctx.line
-  end, scan(kinds(), ctx))
-  if #whole > 0 then
+  local ctx = context(0, vim.trim((text:gsub('\\\r?\n%s*', ' '))))
+  ctx.asked, ctx.typed = true, true
+  local whole, loose = {}, false ---@type whatis.Hit[], boolean?
+  for _, hit in ipairs(scan(kinds(), ctx)) do
+    if hit.s == 1 and hit.e == #ctx.line then
+      whole[#whole + 1] = hit
+      loose = loose or hit.answer.loose
+    end
+  end
+  if #whole > (loose and 1 or 0) then
     return answers(whole)
   end
-  local joined = without_gaps(ctx.line)
+  local joined = not loose and without_gaps(ctx.line)
   if joined then
     return M.explain(joined)
   end
@@ -167,6 +171,7 @@ function M.explain(text, col)
     return M.explain('0x' .. hex)
   end
   ctx = context(0, ctx.line)
+  ctx.typed = true
 
   -- a longer text can have several values in it. the ones that mean the same share one answer
   local list, known = {}, {}
@@ -200,7 +205,7 @@ function M.values(line, col)
   local list = {}
   for _, hit in ipairs(col and answers(here) and here or hits) do
     local last = list[#list]
-    if (col or hit.rank < 3) and (not last or hit.s + skipped > last.to) then
+    if (col or hit.rank < 3 and not hit.answer.part) and (not last or hit.s + skipped > last.to) then
       list[#list + 1] = { from = hit.s + skipped, to = hit.e + skipped }
     end
   end

@@ -485,9 +485,12 @@ says([[regexp.MustCompile(`^(\w+)+$`)]], [[^(\w+)+$]], 'like abc', { ft = 'go' }
 for _, case in ipairs({
   { [["C:\dir\write\*.txt"]] }, { [[grep "^$name=" x]], 'sh' }, { [[x = a / b * (c + d) / 2]], 'javascript' }, { '// see /^a+b/ and so on', 'c' },
   { [[s:find('(x)', 1, true)]], 'lua' }, { [[ls src/**/*.(js|ts)]], 'sh' },
-  { [[echo "$(basename "$x")" | tr -d '[:space:]']], 'sh' }, { [[sort -k 2 (see man)]] }, { [[print("%d (%s)")]] },
+  { [[print("%d (%s)")]] },
 }) do
   says(case[1], nil, nil, { ft = case[2] })
+end
+for _, line in ipairs({ [[echo "$(basename "$x")" | tr -d '[:space:]']], [[sort -k 2 (see man)]] }) do
+  check(line, vim.tbl_filter(function(hit) return hit.answer.title == 'regex' end, hits(line, { ft = 'sh' })), {})
 end
 local regex = require('whatis.regex')
 local function reads(text, want, sort)
@@ -1120,6 +1123,93 @@ says('EIP-1559 fees', 'EIP-1559', 'a base fee that gets burned')
 says('a BIP39 seed', 'BIP39', '12 or 24 words as a backup')
 for _, line in ipairs({ '--ecma6', 'pep talk 7', 'isolated 100', 'erc 7', 'strip 39', 'a perfc 2119', 'sp 800', 'version 802.4', 'PEP 4242', 'JEP 999' }) do
   says(line, nil)
+end
+
+-- json without spaces
+says('{"cron":"0 9 * * 1-5","tz":"utc"}', '0 9 * * 1-5', 'at 09:00, monday to friday')
+says('{"level":"error","time":1767225600}', '1767225600', '2026-01-01 00:00:00 UTC', asked)
+
+-- commands and their flags
+local sh = { path = 'a.sh', ft = 'sh' }
+says('tar -xzf a.tgz', '-xzf', 'takes the files out, packed with gzip (.tar.gz, .tgz), which archive. - is what comes in or goes out', sh)
+says('tar xzf a.tgz', 'xzf', 'takes the files out, packed with gzip (.tar.gz, .tgz), which archive. - is what comes in or goes out', sh)
+says('git -C dir commit -qam "fix"', '-qam', 'says nothing, everything that changed, but no new files, the message', sh)
+says('sudo -u ada rm -rf build', '-rf', "folders too, with everything in them, never asks, and doesn't complain about files that aren't there", sh)
+says('ssh -v host rm -r x', '-r', 'folders too, with everything in them', sh)
+says('docker run --rm -p 8080:80 nginx', '-p', 'a port here leads to one in there, like 8080:80', sh)
+says('docker run nginx -p 80', '-p', nil, sh)
+says('find . -name "*.o" -exec rm -f {} +', '-f', "never asks, and doesn't complain about files that aren't there", sh)
+says('sort -t, -k2', '-t', "what's between the fields", sh)
+says('head -20 a.txt', '-20', 'this many lines', sh)
+says('echo "$(date -u)" | cut -d" " -f1', '-u', 'in utc', sh)
+says('ls -la # rm -rf x', '-rf', nil, sh)
+says('  -xzf a.tgz', '-xzf', 'takes the files out, packed with gzip (.tar.gz, .tgz), which archive. - is what comes in or goes out', { path = 'a.sh', ft = 'sh', lines = function() return { 'tar -v \\', '  -xzf a.tgz' } end })
+says('RUN apt-get install -y curl', '-y', "doesn't ask", { path = 'Dockerfile', ft = 'dockerfile' })
+says('\t@$(CC) -c $<', '-c', 'only compiles, without linking', { path = 'Makefile', ft = 'make' })
+says('CFLAGS += -Wall -O2', '-O2', 'optimizes', { path = 'Makefile', ft = 'make' })
+says('    "test": "NODE_ENV=test jest --ci",', '--ci', "doesn't write new snapshots", { path = 'package.json', ft = 'json' })
+says('cmd := exec.Command("git", "log", "--oneline")', '--oneline', 'one line for each', { path = 'a.go', ft = 'go' })
+says("subprocess.run(['tar', '-tf', name])", '-tf', "lists what's in it, which archive. - is what comes in or goes out", { path = 'a.py', ft = 'python' })
+says('Run `chmod -R 755 dir` first.', '-R', 'the folder and everything in it', { path = 'a.md', ft = 'markdown' })
+says('use top -down thinking', nil, nil, { path = 'a.md', ft = 'markdown' })
+says('fd = -1;', '-1', nil, { path = 'a.c', ft = 'c' })
+says('x = sort -n;', '-n', nil, { path = 'a.c', ft = 'c' })
+
+local function command(text)
+  local answer = whatis.explain(text)[1]
+  return answer and answer.title == 'command' and table.concat(vim.tbl_map(function(row) return row[1] end, answer.rows), ', ') or nil
+end
+for text, want in pairs({
+  ['tar -xzvf backup.tar.gz'] = 'tar, -x, -z, -v, -f backup.tar.gz',
+  ['/usr/bin/tar xzfC a.tgz /tmp'] = 'tar, x, z, f a.tgz, C /tmp',
+  ['$ git commit -am "x"'] = 'git commit, -a, -m "x"',
+  ['npm i -D jest && npx jest --ci'] = 'npm i, -D, npx, jest, --ci',
+  ["cut -d' ' -f1"] = "cut, -d' ', -f1",
+  ["ssh -p 2222 host 'tar -c x' | tar -x"] = 'ssh, -p 2222, tar, -c, tar, -x',
+  ['docker run \\\n  --rm \\\n  alpine sh -c "ls -l"'] = 'docker run, --rm, sh, -c "ls -l", ls, -l',
+  ['python3 -m venv .venv'] = 'python3 -m venv',
+  ['cargo --version'] = 'cargo, --version',
+  ['cargo install --version 1.2 x'] = 'cargo install, --version 1.2',
+  ['cargo test -- --nocapture'] = 'cargo test, --nocapture',
+  ['ssh -vvv host'] = 'ssh, -vvv',
+  ['kill -9 42'] = 'kill, -9',
+  ['rm -rf ~'] = 'rm, -r, -f, ~',
+  ['java -jar a.jar -v'] = 'java, -jar a.jar',
+  ['dd if=a.iso of=/dev/sda bs=4M'] = 'dd, if=a.iso, of=/dev/sda, bs=4M',
+  ['less'] = 'less',
+}) do
+  check(text, command(text), want)
+end
+for _, text in ipairs({ 'find the cat', 'hello -v', 'make sense', 'date', '--force' }) do
+  local answer = whatis.explain(text)[1]
+  check(text .. ' is not a command', answer and answer.title == 'command' and #answer.rows > 1 or false, false)
+end
+check('a command and what is in it', vim.tbl_map(function(a) return a.title end, whatis.explain('chmod -R 0640 dir')), { 'command', 'file mode' })
+
+do -- the list of commands
+  local list = require('whatis.commands')
+  local wrong = {}
+  for name, of in pairs(list.same) do
+    wrong[#wrong + 1] = not list.commands[of] and name or nil
+  end
+  for name, of in pairs(list.variables) do
+    wrong[#wrong + 1] = not list.commands[of] and name or nil
+  end
+  for name, entry in pairs(list.commands) do
+    for _, other in ipairs({ entry.also or name, entry.behind or name, not name:find('^python %-m') and name:match('^(.*) ') or name }) do
+      wrong[#wrong + 1] = not list.commands[other] and name .. ' needs ' .. other or nil
+    end
+    local seen = {}
+    for _, line in ipairs(vim.split(entry[2] or '', '\n', { trimempty = true })) do
+      local names, means = line:match('^([^|]+)|([^|%s].*)$')
+      for word in (names or ''):gmatch('%S+') do
+        wrong[#wrong + 1] = seen[word] and name .. ' has two ' .. word or nil
+        seen[word] = true
+      end
+      wrong[#wrong + 1] = not means and name .. ': ' .. line or nil
+    end
+  end
+  check('every command is written right', wrong, {})
 end
 
 -- names of colors, but not the ones that everybody knows

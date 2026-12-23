@@ -7,33 +7,10 @@ local function shell()
   return loaded
 end
 
--- files that have shell commands in them, or variables written like in a shell
-local parts = { yaml = true, markdown = true, properties = true, toml = true, just = true, justfile = true, service = true }
-
----@param ctx whatis.Context
----@return 'fish'|'zsh'|'sh'|'make'|'part'|'any'|nil
-local function sort(ctx)
-  local language, name = util.language(ctx), ctx.path:match('[^/\\]*$'):lower()
-  if ctx.ft == 'fish' or name:find('%.fish$') then
-    return 'fish'
-  elseif ctx.ft == 'zsh' or name:find('^%.z') or name:find('%.zsh$') then
-    return 'zsh'
-  elseif language == 'shell' or name:find('^%.bash') or name == '.profile' or name:find('%.bats$') or name:find('%.ksh$') or name == 'pkgbuild' or name:find('%.ebuild$') then
-    return 'sh'
-  elseif language == 'make' or language == 'makefile' or name:find('^gnumakefile') or name:find('%.mk$') then
-    return 'make'
-  end
-  if language == 'dockerfile' or name:find('dockerfile') or name:find('^containerfile') then
-    local first = ctx.line:match('^%s*(%u+)%s')
-    return first and not first:find('^[RCEH][UMNE][NDTA]') and 'part' or 'sh'
-  end
-  return (parts[language] or name:find('^%.env')) and 'part' or language == '' and 'any' or nil
-end
-
 ---@param ctx whatis.Context
 ---@return whatis.Found[]
 local function read(ctx)
-  local line, what = ctx.line, sort(ctx)
+  local line, what = ctx.line, util.shell(ctx)
   if not line:find('[$<>&{%-+#:=|]') then
     return {}
   end
@@ -56,7 +33,7 @@ local function read(ctx)
 end
 
 local find_make, explain_make = util.all_at_once(function(ctx)
-  local what = sort(ctx)
+  local what = util.shell(ctx)
   if what ~= 'make' and not (ctx.asked and (not what or what == 'any')) then
     return {}
   end

@@ -216,6 +216,9 @@ up on |K| and doesn't get a note.
     character         \u200b, U+202E, &nbsp; and invisible characters
     color             #1e1e2e, rgb(), hsl(), oklch(), oklab() and names like
                       papayawhip
+    command           tar -xzvf, git commit -am and the flags of many others, in
+                      scripts, dockerfiles, makefiles, ci files and in code
+                      that starts them
     constant          numbers with a meaning, see lua/whatis/constants.lua,
                       lua/whatis/decimals.lua and lua/whatis/tables.lua
     cpu               250m in kubernetes

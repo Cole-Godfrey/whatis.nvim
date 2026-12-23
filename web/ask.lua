@@ -3,7 +3,7 @@ local checker = require('whatis.check')
 
 -- what the page calls. one line gets answers, and several lines get a note each
 function ask(text)
-  if not vim.trim(text):find('\n') then
+  if not vim.trim(text):gsub('\\\r?\n', ' '):find('\n') then -- a command can go on in the next line, with \ at the end
     return vim.json.encode({ answers = whatis.explain(text) })
   end
   local lines = {}

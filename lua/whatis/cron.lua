@@ -541,8 +541,14 @@ function M.find(line, init, hint)
     run = {}
   end
   for at, raw in line:gmatch('()(%S+)') do
+    local function field(text) -- also in "0 5 * * * *".to_owned()
+      return (text:gsub('["\'`].*$', ''):gsub('[)%]},;]+$', ''))
+    end
     local opening = raw:match('^(.*["\'`(%[])[%w*?]') or '' -- also in job('*/5 * * * *')
-    local word = raw:sub(#opening + 1):gsub('["\'`].*$', ''):gsub('[)%]},;]+$', '') -- also in "0 5 * * * *".to_owned()
+    if #run > 0 and looks_like_field(field(raw)) then -- the 5 in {"cron":"0 9 * * 5","tz":"utc"}
+      opening = ''
+    end
+    local word = field(raw:sub(#opening + 1))
     if opening ~= '' then
       close()
     end

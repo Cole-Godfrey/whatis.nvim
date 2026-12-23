@@ -49,6 +49,30 @@ function M.language(ctx)
   return languages[ft] or languages[ext] or ft ~= '' and ft or ext
 end
 
+-- files that have shell commands in them, or variables written like in a shell
+local parts = { yaml = true, markdown = true, properties = true, toml = true, just = true, justfile = true, service = true }
+
+-- what sort of shell commands a file has
+---@param ctx whatis.Context
+---@return 'fish'|'zsh'|'sh'|'make'|'part'|'any'|nil
+function M.shell(ctx)
+  local language, name = M.language(ctx), ctx.path:match('[^/\\]*$'):lower()
+  if ctx.ft == 'fish' or name:find('%.fish$') then
+    return 'fish'
+  elseif ctx.ft == 'zsh' or name:find('^%.z') or name:find('%.zsh$') then
+    return 'zsh'
+  elseif language == 'shell' or name:find('^%.bash') or name == '.profile' or name:find('%.bats$') or name:find('%.ksh$') or name == 'pkgbuild' or name:find('%.ebuild$') then
+    return 'sh'
+  elseif language == 'make' or language == 'makefile' or name:find('^gnumakefile') or name:find('%.mk$') then
+    return 'make'
+  end
+  if language == 'dockerfile' or name:find('dockerfile') or name:find('^containerfile') then
+    local first = ctx.line:match('^%s*(%u+)%s')
+    return first and not first:find('^[RCEH][UMNE][NDTA]') and 'part' or 'sh'
+  end
+  return (parts[language] or name:find('^%.env')) and 'part' or language == '' and 'any' or nil
+end
+
 -- whether the line has one of these words. a plain search is a lot faster than a pattern
 ---@param ctx whatis.Context
 ---@param words string[]

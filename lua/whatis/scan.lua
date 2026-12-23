@@ -7,6 +7,7 @@
 ---@field now integer unix seconds
 ---@field utc? boolean show short times in utc
 ---@field asked? boolean someone typed or selected exactly this text
+---@field typed? boolean the same, but there can be several values in it
 ---@field said? table<string[], boolean> which words the line has, filled in by util.mentions
 ---@field found? table<function, whatis.Found[]> what util.all_at_once found in the line
 
@@ -16,6 +17,8 @@
 ---@field short? string what the inline notes show
 ---@field rank? integer replaces the rank of the kind
 ---@field text? string which part of a longer text it's about
+---@field loose? boolean the values inside of it still get their own answers
+---@field part? boolean a part of something that has its own answer, like a flag of a command
 
 ---@class whatis.Found
 ---@field s integer
@@ -39,7 +42,7 @@
 -- a hit loses to one that covers it and is more certain, or just as certain and longer or the same.
 -- so the 2026 in a date and the hex value of a unix time don't get their own answer
 local function beats(a, b)
-  if a.s > b.s or a.e < b.e then
+  if a.s > b.s or a.e < b.e or a.answer.loose and b.rank < 2 then
     return false
   end
   local longer = a.e - a.s > b.e - b.s

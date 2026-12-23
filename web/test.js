@@ -25,4 +25,11 @@ const wrong = [...(await read('index.html')).matchAll(/<button>(.*?<mark>(.*?)<\
   return (answers[0]?.text ?? text(all)) !== text(marked)
 })
 for (const [, all] of wrong) console.log('FAIL example', text(all))
-process.exitCode = said.endsWith(' 0 failed') && !wrong.length ? 0 : 1
+
+// a command can go on in the next line
+const { answers } = JSON.parse(ask('docker run \\\n  --rm \\\n  alpine ls -l\n'))
+const names = answers?.[0].rows.map(([name]) => name).join(' ')
+const right = names === 'docker run --rm ls -l'
+if (!right) console.log('FAIL docker run over three lines', names)
+
+process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right ? 0 : 1

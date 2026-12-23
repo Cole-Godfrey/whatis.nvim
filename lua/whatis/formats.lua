@@ -248,7 +248,7 @@ function M.find(ctx)
   in_calls(ctx, found)
   if ctx.asked and #found == 0 then
     local family = guess(line)
-    if M.only_format(line, family) or family == 'strftime' and line:find('^[%%%a%s%p]+$') and select(2, has_parts(dates().read(line, family))) > 0 and #line < 60 then
+    if M.only_format(line, family) or family == 'strftime' and line:find('^[%%%a%s%p]+$') and not line:find('%s%-%-?%a') and select(2, has_parts(dates().read(line, family))) > 0 and #line < 60 then
       return { { s = 1, e = #line, text = line, family = family, sure = true } }
     end
   end
