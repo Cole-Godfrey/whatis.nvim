@@ -187,6 +187,29 @@ local function purpose6(g, prefix)
   return 'reserved'
 end
 
+-- x[::2] and image[:, ::1] are slices in python
+local function in_slice(line, s)
+  return line:sub(1, s - 1):find('[%w_%)%]]%[[^%[%]]*$') ~= nil
+end
+
+local host_words = { 'host', 'listen', 'bind', 'addr', 'inet', 'loopback', 'ipv?6?%f[%A]', 'server' }
+
+-- a::b is more likely c++ than an address, and eight groups of two are more likely bytes
+local function likely(text, line, s, e, ctx)
+  if ctx.asked or line:find('^/%d', e + 1) then
+    return true
+  elseif in_slice(line, s) then
+    return false
+  elseif text == '::' or text == '::1' then
+    local quoted = line:find('^["\']', s - 1) and line:find('^["\']', e + 1)
+    local boxed = line:find('^%[', s - 1) and line:find('^%]', e + 1)
+    -- int [::1] is a type in cython
+    boxed = boxed and (line:find('^%]:%d', e + 1) or not line:find('^%w ', s - 3))
+    return quoted or boxed or (text == '::1' or line:find('^%[', s - 1)) and util.mentions(ctx, host_words)
+  end
+  return text:find('%x%x%x') ~= nil and (not text:find('::', 1, true) or text:find('%d') ~= nil)
+end
+
 local ipv6 = {
   name = 'ip',
   find = function(line, init, ctx)
@@ -197,11 +220,7 @@ local ipv6 = {
       end
       local text = line:sub(s, e):gsub('%.+$', ''):gsub('([^:]):$', '%1')
       e = s + #text - 1
-      -- a::b is more likely c++ than an address, and eight groups of two are more likely bytes
-      local likely = ctx.asked or line:find('^/%d', e + 1) or (text:find('%d') and text:find('%f[:]::%f[^:]'))
-        or (text == '::' and (line:find('^%[', s - 1) or line:find('^["\']', e + 1)))
-        or (not text:find('::', 1, true) and text:find('%x%x%x'))
-      if likely and not line:find('^[%w_]', e + 1) and from_ipv6(text) then
+      if not line:find('^[%w_]', e + 1) and likely(text, line, s, e, ctx) and from_ipv6(text) then
         local prefix = line:match('^/%d%d?%d?%f[%W]', e + 1)
         return s, e + (prefix and #prefix or 0)
       end

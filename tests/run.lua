@@ -63,6 +63,42 @@ says('-2147483648', '-2147483648', 'the smallest signed 32-bit integer')
 says('MAX = 0x7fffffff', '0x7fffffff', 'decimal: 2,147,483,647')
 says('-65537', '65537', '0x10001')
 
+-- decimals
+says('float l = 0.2126 * r + 0.7152 * g + 0.0722 * b;', '0.7152', 'how much red, green and blue count for brightness in srgb and hd video (rec. 709)')
+says('dot(c, vec3(.299, .587, .114))', '.114', 'how much red, green and blue count for brightness in jpeg and old tv (rec. 601)')
+says('fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453)', '43758.5453', 'from the one-line random function that shaders copy from each other')
+says('c <= 0.04045 ? c / 12.92 : x', '12.92', 'from the formula between srgb and linear light')
+says('N = 6.02214076e23', '6.02214076e23', "avogadro's number, how many particles a mole has")
+says('k = 1.38e-23', '1.38e-23', "boltzmann's constant, turns temperature into energy")
+says('p = [676.5203681218851, -1259.1392167224028]', '1259.1392167224028', 'from the lanczos approximation of the gamma function')
+says('x * 3.14159', '3.14159', 'pi')
+says('x * 3.1415927f', '3.1415927f', 'pi')
+says('x * 6.2831855f', '6.2831855f', '2 * pi, a full circle in radians')
+says('x * 0.70710677f', '0.70710677f', '1 / sqrt(2), also the sine and cosine of 45 degrees')
+says('x * 1.7976931348623157e+308', '1.7976931348623157e+308', 'the largest 64-bit float')
+says('a = 299792458.0;', '299792458.0', 'the speed of light in meters per second')
+says('x / 4294967296.0f', '4294967296.0f', '2^32, one more than an unsigned 32-bit integer can hold')
+says('3.14', '3.14', 'pi', asked)
+says('lbs = kg * 2.2', '2.2', 'a kilogram in pounds')
+for _, line in ipairs({
+  'cost: 12.92', 'python-version: 3.14', 'v1.4142.0', 'weight: 2.2 kg', 'eps = 0.000001', 'x = 1.0000001', 'min(x, 0.9999999)', '1.7976931348623157e+309', '0.0 .0 0.5f',
+  'x[::-1]', 'a[::2] + b[1::2]', 'np_floats[:, :, ::1] bx', 'has this form in 2D::', 'np.ones(1 * 4 * 8 * 9)', 'x = 2 * 3 * 4;',
+  'chmod(1.0640)', 'return hi.x / 255.0;', 'status = 0.404', '20161209:0500,-0.86', '[node unique_id=1615142350]', '{"userId": 1615142350}',
+  '123456789.123456789e+123456789', 'cdef Py_ssize_t [::1] histo', 'RandomState(3086985977)',
+  '0.6666666666666666', 'x = 0.1666666667', 'createCanvas(100, 100, P2D)',
+}) do
+  says(line)
+end
+says('6.02e+23', '23', nil)
+says('::1 localhost', '::1', 'loopback, this machine')
+says('http://[::1]:3000', '::1', 'loopback, this machine')
+says('listen [::1];', '::1', 'loopback, this machine')
+says('"exp": 4102444799', '4102444799', '2099-12-31 23:59:59 UTC')
+says("app.listen(80, '::')", '::', 'every address of this machine, when listening')
+says('cron: * 4 * 8 *', '* 4 * 8 *', 'every minute from 04:00 to 04:59, in august')
+says('retention: P7D', 'P7D', '7 days')
+says('valid = 1767225600', '1767225600', '2026-01-01 00:00:00 UTC')
+
 -- numbers
 says('ttl = 86400', '86400', 'as seconds: 1 day')
 says('maxAge: 60 * 60 * 24 * 7', '60 * 60 * 24 * 7', '604,800')
@@ -75,7 +111,7 @@ says('0x3ff8000000000000', '0x3ff8000000000000', 'as a float: 1.5')
 says('0b1010', '0b1010', '10')
 says('0xffff_ffff_ffff_fffe', '0xffff_ffff_ffff_fffe', '18,446,744,073,709,551,614')
 says('0..65535', '65535', 'hex: 0xffff')
-for _, line in ipairs({ '3.14159', 'v1.2.3', '100px', 'foo_12', '1e9', '.5' }) do
+for _, line in ipairs({ '3.7', 'v1.2.3', '100px', 'foo_12', '1e9', '.5' }) do
   check(line .. ' is not a whole number', #hits(line), 0)
 end
 

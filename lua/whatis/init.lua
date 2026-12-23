@@ -244,9 +244,12 @@ local function draw(buf, row)
   local hits = vim.tbl_filter(function(hit)
     return hit.rank < 2 and hit.answer.short ~= nil
   end, scan(wanted, context(buf, line)))
-  local notes = vim.tbl_map(function(hit)
-    return hit.answer.short
-  end, hits)
+  local notes = {}
+  for _, hit in ipairs(hits) do
+    if not vim.list_contains(notes, hit.answer.short) then
+      notes[#notes + 1] = hit.answer.short
+    end
+  end
   if #notes > 0 then
     vim.api.nvim_buf_set_extmark(buf, inline_marks, row, 0, {
       virt_text = { { ' ' .. table.concat(notes, ' · '), 'WhatisInline' } },

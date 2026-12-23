@@ -155,12 +155,16 @@ local function iso_duration(text)
   return { title = 'duration', short = words, rows = rows }
 end
 
+local span_words = { 'duration', 'period', 'interval', 'retention', 'ttl', 'expir', 'every', 'max_?age', 'lifecycle', 'delay', 'timeout' }
+
 local duration = {
   name = 'duration',
   find = util.patterns('%f[%w]P[%d.,YMWDTHS]+%f[%W]', '%f[%w]%d+[hs]%f[%W]', '%f[%w]%d+ms%f[%W]'),
   explain = function(text, ctx, s)
     if text:find('^P') then
-      return iso_duration(text)
+      -- P2D is also a drawing mode in processing
+      local short = text:find('^P%d+%u$') and not ctx.line:find('^["\']', s - 1)
+      return not (short and not util.mentions(ctx, span_words)) and iso_duration(text) or nil
     end
     -- 720h, the way go and kubernetes write it
     local n, unit = text:match('^(%d+)(%a+)$')
@@ -174,8 +178,15 @@ local duration = {
   end,
 }
 
+-- unique_id=1615142350 is not a time
+local function is_id(line, s)
+  local key = line:sub(math.max(s - 40, 1), s - 1):match('([%w_]+)["\']?%s*[=:]%s*["\']?$')
+  return key ~= nil
+    and (key:find('^%a?[iI][dD]$') or key:find('_[iI][dD]$') or key:find('%lI[dD]$') or key:lower():find('hash$') or key:lower():find('seed$')) ~= nil
+end
+
 local units = { [10] = 'seconds', [13] = 'milliseconds', [16] = 'microseconds', [19] = 'nanoseconds' }
-local stamp_words = { 'time', 'stamp', 'nano', '_ns%f[%W]', '%f[%w]ns%f[%W]', '%f[%w]ts%f[%W]', '_at%f[%W]', 'date', 'epoch', 'expir' }
+local stamp_words = { 'time', 'stamp', 'nano', '_ns%f[%W]', '%f[%w]ns%f[%W]', '%f[%w]ts%f[%W]', '_at%f[%W]', 'date', 'epoch', 'expir', '%f[%a]exp%f[%A]' }
 
 local unix = {
   name = 'unix time',
@@ -187,6 +198,8 @@ local unix = {
   explain = function(text, ctx, s)
     if s > 1 and ctx.line:find('^%-', s - 1) and (s == 2 or ctx.line:find('^[^%w_)%]]', s - 2)) then
       return -- negative
+    elseif is_id(ctx.line, s) then
+      return
     end
     local int, frac = text:match('^(%d+)%.?(%d*)$')
     local unit = units[#int]
@@ -195,6 +208,9 @@ local unix = {
     end
     local t = tonumber(int:sub(1, 10))
     if t < 1e9 or t >= 4102444800 then -- 2001 to 2100
+      return
+    end
+    if t > ctx.now + 20 * 31556952 and not util.mentions(ctx, stamp_words) then -- 20 years from now
       return
     end
     -- 1000000000 and 1073741824 (1 gib) are more likely to be themselves

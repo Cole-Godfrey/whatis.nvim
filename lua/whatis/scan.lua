@@ -37,6 +37,11 @@ local function beats(a, b)
   return a.rank < b.rank or (a.rank == b.rank and a.e - a.s > b.e - b.s)
 end
 
+-- the 0640 in 1.0640 and the 255 in 255.0 aren't values of their own
+local function in_decimal(line, s, e)
+  return line:find('^%.%d', e + 1) or (line:byte(s - 1) == 46 and line:byte(s - 2) ~= 46)
+end
+
 -- every value in a line, from left to right
 ---@param kinds whatis.Kind[]
 ---@param ctx whatis.Context
@@ -51,7 +56,7 @@ return function(kinds, ctx)
         break
       end
       local text = ctx.line:sub(s, e)
-      local answer = kind.explain(text, ctx, s, e)
+      local answer = not (text:find('^%d+$') and in_decimal(ctx.line, s, e)) and kind.explain(text, ctx, s, e)
       if answer then
         local rank = answer.rank or kind.rank or 1
         if ctx.asked and rank == 2 then

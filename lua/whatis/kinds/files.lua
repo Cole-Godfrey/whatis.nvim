@@ -148,8 +148,8 @@ local mode = {
     local mask = text:match('^0?o?0?([0-7][0-7][0-7])$')
     if mask and (before:find('umask%W*$') or (ctx.asked and mask:find('^0'))) then
       return umask(mask)
-    elseif before:find('[+-]$') then
-      return -- the +0200 of a time zone
+    elseif before:find('[+-]$') or before:find('%d:$') then
+      return -- the +0200 of a time zone, or a time like 20261222:0640
     end
     local m = read(text, ctx)
     if not m then

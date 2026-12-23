@@ -16,7 +16,13 @@ return {
   ['0x7ff8000000000000'] = 'nan (not a number) as a 64-bit float',
   ['1000000007'] = 'a prime, the usual modulus in programming contests',
   ['998244353'] = 'a prime that allows fast polynomial multiplication, a common modulus in programming contests',
+
+  -- the earth and beyond
   ['299792458'] = 'the speed of light in meters per second',
+  ['6378137'] = "the earth's radius at the equator in meters (wgs 84, what gps and web maps use)",
+  ['6371000'] = "the earth's average radius in meters, rounded",
+  ['149597870700'] = 'the distance from the earth to the sun in meters (an astronomical unit)',
+  ['101325'] = 'the usual air pressure at sea level in pascals',
 
   -- hashes
   ['0x9e3779b9'] = '2^32 ' .. golden,
@@ -97,6 +103,7 @@ return {
   ['1288834974657'] = '2010-11-04 in unix time, where x (twitter) ids start',
   ['25569'] = 'the days between 1899-12-30 and 1970-01-01, turns excel dates into unix time',
   ['2440588'] = '1970-01-01 as a julian day number',
+  ['2451545'] = 'noon on 2000-01-01 as a julian day number, where astronomers count from',
   ['719468'] = 'the days from march 1 of year 0 to 1970-01-01, used to turn a number of days into a date',
   ['146097'] = 'the days in 400 years, after which the calendar repeats',
 

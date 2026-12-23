@@ -102,7 +102,8 @@ them and they never get a note.
 
     base64            text in base64, or the type of a file in it
     character         \u200b, U+202E, &#8203; and invisible characters
-    constant          numbers with a meaning, see lua/whatis/constants.lua
+    constant          numbers with a meaning, see lua/whatis/constants.lua and
+                      lua/whatis/decimals.lua
     cron              what a schedule means and when it runs next
     date              dates and times, also from http headers and server logs
     duration          PT1H30M and 720h

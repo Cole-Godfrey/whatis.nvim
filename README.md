@@ -24,6 +24,8 @@ some of what it knows:
 | `e3b0c44298fc1c14...` | sha-256 of nothing, so whatever got hashed was empty |
 | `0x58465342` | "XFSB" |
 | `ttl = 604800` | 7 days |
+| `676.5203681218851` | from the lanczos approximation of the gamma function |
+| `43758.5453` | from the one-line random function that shaders copy from each other |
 
 it also reads dates, iso durations, ulids, mongodb and discord ids, http statuses, hashes, unicode escapes, url encoding and plain hex, binary and octal.
 
@@ -113,4 +115,4 @@ require('whatis').setup({
 
 ## missing a number?
 
-the well-known numbers are one plain list in [constants.lua](lua/whatis/constants.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.
+the well-known numbers are two plain lists, [constants.lua](lua/whatis/constants.lua) and, for numbers with a decimal point, [decimals.lua](lua/whatis/decimals.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.

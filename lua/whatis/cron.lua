@@ -373,12 +373,18 @@ function M.find(line, init, hint)
     end
   end
 
+  -- 2 * 3 * 4 is more likely a multiplication, without quotes around it
+  local function is_product(text, s, e)
+    local shape = text:gsub('%d+', 'n'):gsub('%s+', ' '):gsub('^%* ', '') .. ' '
+    return shape:gsub('n %* ', ''):find('^n? ?$') and not (line:find('^["\'`]', s - 1) and line:find('^["\'`]', e + 1))
+  end
+
   local run = {}
   local function close()
     if #run == 5 or #run == 6 then
       local s, e = run[1].s, run[#run].e
       local text = line:sub(s, e)
-      if (hint or text:find('[*?]')) and M.parse(text) then
+      if (hint or (text:find('[*?]') and not is_product(text, s, e))) and M.parse(text) then
         offer(s, e)
       end
     end

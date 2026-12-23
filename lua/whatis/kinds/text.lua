@@ -65,7 +65,7 @@ local base64 = {
   find = util.patterns('%f[%w+/_-][%w+/_-]+=?=?'),
   explain = function(text, ctx)
     local long = #text >= 16 or (#text >= 8 and (ctx.asked or text:find('=$')))
-    if not long or (#text % 4 ~= 0 and not text:find('[_-]') and #text < 64) then
+    if not long or text:find('^%d+$') or (#text % 4 ~= 0 and not text:find('[_-]') and #text < 64) then
       return
     end
     local out = util.from_base64(text)

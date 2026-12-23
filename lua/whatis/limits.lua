@@ -2,6 +2,7 @@
 return {
   ['32767'] = 'the largest signed 16-bit integer',
   ['-32768'] = 'the smallest signed 16-bit integer',
+  ['65504'] = 'the largest 16-bit float',
   ['65535'] = 'the largest unsigned 16-bit integer, or -1 as a signed one',
   ['65536'] = '2^16, one more than an unsigned 16-bit integer can hold',
   ['16777215'] = 'the largest 24-bit integer',

@@ -28,7 +28,8 @@ local function parse(text)
 end
 
 -- a whole number the way code writes it. 3.14, 100px and the 12 in x_12 don't count
-local function find_literal(line, init)
+---@param zeros? boolean 299792458.0 counts too
+local function find_literal(line, init, zeros)
   while true do
     local s, e = line:find("%f[%w_]%d[%w_']*", init)
     if not s then
@@ -36,8 +37,14 @@ local function find_literal(line, init)
     end
     local text = line:sub(s, e):gsub("[_']+$", ''):gsub("'%w%w?$", '')
     e = s + #text - 1
-    if line:find('^%.%d', e + 1) then
+    local tail = zeros and line:match('^%.0+[fFdDlLmM]?%f[^%w_.]', e + 1)
+    if tail and text:find('^%d+$') then
+      return s, e + #tail
+    elseif line:find('^%.%d', e + 1) then
       init = line:match('^[%w.]*()', e + 1)
+      if line:find('^[eE][+-]%d', init - 1) then -- the 23 in 6.02e+23
+        init = line:match('^%d+()', init + 1)
+      end
     elseif (line:byte(s - 1) == 46 and line:byte(s - 2) ~= 46) or not parse(text) then -- .5, but not 0..5
       init = e + 1
     else
@@ -77,7 +84,7 @@ local function known(name, list)
   return {
     name = name,
     find = function(line, init)
-      local s, e = find_literal(line, init)
+      local s, e = find_literal(line, init, true)
       if s and s > init and line:find('^%-', s - 1) and (s == 2 or line:find('^[^%w_)%]]', s - 2)) then
         s = s - 1
       end
@@ -85,7 +92,7 @@ local function known(name, list)
     end,
     explain = function(text)
       local sign, number = text:match('^(%-?)(.*)$')
-      local base, digits = parse(number)
+      local base, digits = parse((number:gsub('%.0+%a?$', '')))
       local decimal = util.to_decimal(digits, base)
       local found = (sign == '-' and minus or plain)[decimal]
       if not found then
