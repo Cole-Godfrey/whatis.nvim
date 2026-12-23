@@ -69,7 +69,7 @@ return {
   ['0x431bde83 0x431bde82d7b634db'] = 'compilers multiply by this instead of dividing by 1000000',
   ['0x44b82fa1 0x112e0be826d694b3'] = 'compilers multiply by this instead of dividing by 1000000000, like for the seconds in nanoseconds',
 
-  -- the earth and beyond
+  -- the earth and the sky
   ['299792458'] = 'the speed of light in meters per second',
   ['6378137'] = "the earth's radius at the equator in meters (wgs 84, what gps and web maps use)",
   ['6371000'] = "the earth's average radius in meters, rounded",

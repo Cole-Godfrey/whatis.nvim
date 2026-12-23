@@ -30,7 +30,7 @@ await build({
   banner: { js: `/*\nlua.wasm is lua 5.1, copyright (c) 1994-2012 lua.org, puc-rio, and comes with wasmoon-lua5.1. both have this license:\n\n${await read('node_modules/wasmoon-lua5.1/LICENSE')}*/` },
 })
 await copyFile('node_modules/wasmoon-lua5.1/dist/liblua5.1.wasm', 'site/lua.wasm')
-for (const file of ['index.html', 'page.css', 'icon.svg', 'card.png']) await copyFile(file, 'site/' + file)
+for (const file of ['index.html', 'page.css', 'list.js', 'icon.svg', 'card.png']) await copyFile(file, 'site/' + file)
 await copyFile('../.github/demo.gif', 'site/neovim.gif')
 await copyFile('../.github/tmux.gif', 'site/tmux.gif')
 
@@ -65,7 +65,7 @@ const cell = (numbers) => {
 const id = (text) => text.replaceAll(' ', '-')
 const tables = [...sections].map(([name, rows]) => `<h2 id="${id(name)}">${name}</h2>
 <table>
-${rows.map(([numbers, words]) => `<tr><td>${cell(numbers)}</td><td>${escape(words)}</td></tr>`).join('\n')}
+${rows.map(([numbers, words]) => `<tr${numbers.length > 40 ? ` data-more="${numbers.join(' ')}"` : ''}><td>${cell(numbers)}</td><td>${escape(words)}</td></tr>`).join('\n')}
 </table>`).join('\n')
 const links = [...sections.keys()].map((name) => `<a href="#${id(name)}">${name}</a>`).join('\n')
 const list = await read('numbers.html')

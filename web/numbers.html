@@ -5,10 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>magic numbers and what they mean</title>
 <meta name="description" content="COUNT numbers that show up in code, logs and files without an explanation, like 0x5f3759df, 0x9e3779b9, 0xdeadbeef and 43758.5453, and where they come from.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+<meta property="og:title" content="magic numbers and what they mean">
+<meta property="og:description" content="COUNT numbers that show up in code, logs and files without an explanation, and where they come from.">
+<meta property="og:image" content="https://cole-godfrey.github.io/whatis.nvim/card.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://cole-godfrey.github.io/whatis.nvim/numbers.html">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="page.css">
+<script type="module" src="list.js"></script>
 </head>
 <body>
 <header>
@@ -19,6 +24,9 @@
 <h1>magic numbers and what they mean</h1>
 <p>these COUNT numbers show up in code, logs and files, mostly without a comment. the plugin tells you what one means when your cursor is on it, and you can <a href="./">try that here</a>.</p>
 <p>if you know one that's missing, <a href="https://github.com/Cole-Godfrey/whatis.nvim/issues">open an issue</a> and say where it comes from.</p>
+<label for="find">find a number or a word</label>
+<input id="find" type="search" spellcheck="false" autocapitalize="off" autocomplete="off">
+<p id="nothing" hidden>that's not in the list. <a href="./">see what else it could be</a>.</p>
 <nav>
 LINKS
 </nav>
