@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"Multiple vim.opt infix operations unsupported" in neovim 0.13</title>
+<meta name="description" content="since neovim 0.13, vim.opt.formatoptions = vim.opt.formatoptions - &quot;a&quot; + &quot;c&quot; stops with this error, because only one + or - is allowed. what to write instead, and why comments still go on in the next line.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'">
+<meta property="og:title" content="&quot;Multiple vim.opt infix operations unsupported&quot; in neovim 0.13">
+<meta property="og:description" content="what to write instead, and why comments still go on in the next line.">
+<link rel="canonical" href="https://cole-godfrey.github.io/whatis.nvim/vim-opt.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header>
+  <a href="./">whatis</a>
+  <a class="action" href="https://github.com/Cole-Godfrey/whatis.nvim">get it for neovim</a>
+</header>
+<main class="list">
+<h1>"Multiple vim.opt infix operations unsupported"</h1>
+<p>this error is new in neovim 0.13, which came out on december 9, 2026. <code>vim.opt</code> only takes one <code>+</code>, <code>-</code> or <code>^</code> at a time now, and that's <a href="https://github.com/neovim/neovim/blob/v0.13.0/runtime/doc/news.txt#L117">meant to be so</a>. up to 0.12 you could put several after each other, and i found 199 repositories on github that still do. these lines are the most common ones, copied from config to config:</p>
+<pre>vim.opt.formatoptions = vim.opt.formatoptions
+  - "a"
+  - "t"
+  + "c"
+  + "q"
+  - "o"
+  + "r"
+  + "n"
+  + "j"
+  - "2"</pre>
+<p>neovim stops reading the file there, so everything below these lines is missing too.</p>
+<h2 id="fix">what to write instead</h2>
+<pre>vim.opt.formatoptions:remove({ "a", "t", "o", "2" })
+vim.opt.formatoptions:append("cqrnj")</pre>
+<p>this does the same, and it works in neovim 0.10, 0.11, 0.12 and 0.13.</p>
+<p>mind the difference between the two. <code>:append</code> only takes a list like <code>{ "c", "q" }</code> since 0.13, and before that it says <code>E539: Illegal character</code>. <code>:remove</code> needs the list, because <code>:remove("at")</code> takes nothing out before 0.13, and since then only if the two letters stand next to each other.</p>
+<p>it's the same for other options made of letters, like <code>shortmess</code>. if an option has commas, a list works in both: <code class="long">vim.opt.wildignore:append({ "*.o", "*.obj" })</code>.</p>
+<h2 id="comments">why comments still go on in the next line</h2>
+<p>many want to turn off <code>r</code> and <code>o</code>. with them, a new line after a comment starts with <code>//</code> or <code>--</code> too. but both are still off when your config runs, so there's nothing to take out yet. they get turned on later, by neovim's own settings for the type of file you open. i tried 35 common types in 0.13, and 19 of them do that, like lua, c, javascript, rust and shell scripts.</p>
+<p>an autocommand can take them out after that:</p>
+<pre>vim.api.nvim_create_autocmd("FileType", {
+  callback = function()
+    vim.opt_local.formatoptions:remove({ "r", "o" })
+  end,
+})</pre>
+<p>in vim, put this somewhere after <code>filetype plugin on</code>:</p>
+<pre>autocmd FileType * setlocal formatoptions-=r formatoptions-=o</pre>
+<p><code>formatoptions-=ro</code> looks like the same, but it only takes the letters out if they stand right next to each other, in this order. in perl files there's a <code>q</code> between them, so nothing happens there.</p>
+<h2 id="letters">what the letters mean</h2>
+<p>neovim starts with <code>tcqj</code> and vim with <code>tcq</code>.</p>
+FORMATOPTIONS
+<p><a href="options.html">all other options of vim and neovim</a> are on a page of their own. in neovim, <a href="https://github.com/Cole-Godfrey/whatis.nvim">whatis.nvim</a> tells you the same when your cursor is on one, and <a href="./#set%20formatoptions-%3Dcro">you can try that here</a>.</p>
+</main>
+</body>
+</html>

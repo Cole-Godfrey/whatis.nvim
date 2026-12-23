@@ -162,7 +162,7 @@ clipboard cb =list which clipboard copying and pasting use
   autoselect selected text gets copied to "* right away
   autoselectplus selected text gets copied to "+ right away
   autoselectml the same for text selected with the mouse outside of visual mode
-  exclude:# doesn't connect to x11 or wayland if the name of the terminal fits #
+  exclude:# doesn't connect to x11 or wayland if the name of the terminal fits #{this pattern}
   html pastes and copies html as it is
   "" y, d and p only use registers inside vim
 clipmethod cpm =list ways to reach the clipboard, the first one that works counts
@@ -641,7 +641,7 @@ messagesopt mopt =list how messages show up
   history:# :messages remembers the last #
   maxheight:# a long message takes up # percent of the screen at most
   wait:# waits # ms after a long message
-  pager:# the key # opens a long message in full
+  pager:# #{this key} opens a long message in full
   timeout:# a message stays for # ms
   progress:c shows progress in the command line
 mkspellmem msm =plain how much memory :mkspell uses
@@ -797,8 +797,8 @@ shada sd =shada what neovim remembers after it's closed
   c does nothing
   f marks like 'A and '0
   h doesn't mark the last search again
-  n writes it to #
-  r no marks for files in #
+  n writes it to #{this file}
+  r no marks for files in #{this folder}
   s nothing that's bigger than # kb
   "" nothing
 shadafile sdf = the file for what neovim remembers after it's closed
@@ -885,8 +885,8 @@ spellsuggest sps =list how z= finds suggestions
   best looks for small mistakes and words that sound alike, best for english
   fast only looks for small mistakes
   double adds up small mistakes and the sound
-  file:# takes them from the file #
-  expr:# takes them from #
+  file:# takes them from #{this file}
+  expr:# takes them from #{this expression}
   timeout:# stops after # ms
   # shows # at most
 splitbelow sb : a new window opens below
@@ -1265,6 +1265,7 @@ end
 ---@class whatis.Parts the parts of a value
 ---@field [integer] string
 ---@field pairs? string[][] from a lua table like { tab = '» ' }
+---@field keyed? boolean from a lua table like { c = true }
 
 -- what a value has in it, as rows. they get the value as text and its parts
 ---@type table<string, fun(option: whatis.Option, text: string, parts: whatis.Parts): table[]>
@@ -1871,6 +1872,8 @@ local function careful(option, op, value, parts, where)
   local lua = op == ':remove' or op == '-'
   if where.chain then
     return { 'careful', 'neovim 0.13 stops with an error here, only one + or - works now. :append and :remove always work' }
+  elseif option.sort == 'flags' and parts and not parts.keyed and not lua then
+    return { 'careful', ("a list of letters only works since neovim 0.13. '%s' works in every version"):format((value:gsub(',', ''))) }
   elseif op ~= '-=' and not lua then
     return
   end

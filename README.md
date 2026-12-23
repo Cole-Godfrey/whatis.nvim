@@ -14,7 +14,7 @@ some of what it knows:
 | `0640` | rw-r-----, and who can do what |
 | `tar -xzvf backup.tar.gz` | `x` takes the files out, `z` is for gzip, `v` prints each name and `f` says which archive. the same for `git`, `docker`, `curl` and about 400 others |
 | `printf("%08.3f", x)` | a number with 3 digits after the point, at least 8 wide, zeros in front, so `0003.142`. also `{:>10,}` in python, `{:#?}` in rust and `{0:N2}` in .net |
-| `set formatoptions-=cro` | new lines after a comment don't start with `//` anymore, and why that often doesn't work: many file types set it again |
+| `set formatoptions-=cro` | new lines after a comment don't start with `//` anymore, and [why that often doesn't work](https://cole-godfrey.github.io/whatis.nvim/vim-opt.html#comments) |
 | `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
 | `name=${path##*/}` | the name at the end of the path, without the folders. `/home/ada/cat.jpg` turns into `cat.jpg` |
 | `SimpleDateFormat("YYYY-MM-dd")` | what each part is and what it writes, and that `YYYY` is wrong around new year |
@@ -78,7 +78,7 @@ some of what it knows:
 
 it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, log levels, protocol numbers, ssh keys, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding, user agents and plain hex, binary and octal, and it can tell which service an api key belongs to. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
 
-it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph. it also knows what 760 rfcs, 380 peps, 210 cwes and the security holes with a name are about, and what every option in vim and neovim does. until when a version gets fixes comes from [endoflife.date](https://endoflife.date).
+it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph. it also knows what 760 rfcs, 380 peps, 210 cwes and the security holes with a name are about, and [what every option in vim and neovim does](https://cole-godfrey.github.io/whatis.nvim/options.html). until when a version gets fixes comes from [endoflife.date](https://endoflife.date).
 
 everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 

@@ -65,3 +65,25 @@ const links = [...sections.keys()].map((name) => `<a href="#${id(name)}">${name}
 const list = await read('numbers.html')
 await writeFile('site/numbers.html', list.replaceAll('COUNT', count).replace('LINKS', () => links).replace('TABLES', () => tables))
 console.log(count, 'numbers in', sections.size, 'sections')
+
+// vim's options, with the letters and words that each one can have
+const options = []
+for (const line of (await read('../lua/whatis/options.lua')).match(/\[=\[\n(.*?)\]=\]/s)[1].trimEnd().split('\n')) {
+  const [, word, meaning] = line.match(/^  (\S+) (.*)$/) ?? []
+  const [, name, short, sort, text] = line.match(/^(\w+) ?(\w*) (:|=\w*) ?(.*)$/) ?? []
+  if (word) options.at(-1).words.push([word, meaning])
+  else options.push({ name, short, sort, text, words: [] })
+}
+// # is where the value goes, and #{...} what to say without one
+const say = (text) => escape(text.replace(/##/g, '\0').replace(/#\{(.*?)\}/g, '$1').replace('#in', 'n spaces in').replace('#out', 'n spaces back').replace(/#(?![a-z])/g, 'n').replace(/\0/g, '#'))
+const word = (text, meaning, option) => text === '""' ? 'empty' : /flags|cino/.test(option.sort) ? escape(text) : escape(text.replace(/#/g, meaning.includes('#{') ? '…' : 'n'))
+const words = (option) => `<ul class="letters">\n${option.words.map(([text, meaning]) => `<li><b>${word(text, meaning, option)}</b> ${say(meaning)}</li>`).join('\n')}\n</ul>`
+const vimOpt = await read('vim-opt.html')
+await writeFile('site/vim-opt.html', vimOpt.replace('FORMATOPTIONS', () => words(options.find((option) => option.name === 'formatoptions'))))
+const rows = (list) => `<table class="options">\n${list.map((option) => `<tr id="${option.name}"><td>${option.name}${option.short && ` <small>${option.short}</small>`}</td><td>${say(option.text)}${option.words.length ? words(option) : ''}</td></tr>`).join('\n')}\n</table>`
+const letters = [...new Set(options.map((option) => option.name.startsWith('t_') ? 't_' : option.name[0]))]
+const parts = letters.map((letter) => [letter === 't_' ? 'terminal codes' : letter, options.filter(({ name }) => letter === 't_' ? name.startsWith('t_') : name[0] === letter && !name.startsWith('t_'))])
+await writeFile('site/options.html', (await read('options.html')).replaceAll('COUNT', options.filter(({ name }) => !name.startsWith('t_')).length)
+  .replace('LINKS', () => parts.map(([name]) => `<a href="#${id(name)}">${name}</a>`).join('\n'))
+  .replace('TABLES', () => parts.map(([name, list]) => `<h2 id="${id(name)}">${name}</h2>\n${rows(list)}`).join('\n')))
+console.log(options.length, 'options of vim')

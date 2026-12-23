@@ -201,7 +201,7 @@ local function items(line, i)
       return
     end
     if key and text == 'true' then
-      parts[#parts + 1] = key
+      parts[#parts + 1], parts.keyed = key, true
     elseif key then
       list[#list + 1] = { key, text }
     else

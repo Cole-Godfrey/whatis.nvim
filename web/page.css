@@ -106,8 +106,8 @@ button:hover mark, button[aria-pressed=true] mark { background: var(--wash); }
 .plugin img:last-child { grid-column: 2; }
 kbd { padding: 1px 6px; border: 1px solid var(--control); border-radius: 4px; background: var(--surface); font: 14px var(--mono); }
 
-footer { display: flex; justify-content: space-between; gap: 16px 48px; padding: 20px 0 28px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
-footer p { max-width: 62ch; }
+footer { display: flex; flex-wrap: wrap; gap: 10px 32px; padding: 20px 0 28px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+footer p:first-child { flex-basis: 100%; }
 footer a { white-space: nowrap; }
 
 /* the list of all numbers */
@@ -134,6 +134,12 @@ summary { margin: 48px 0 8px; font-size: 18px; font-weight: 600; cursor: pointer
 .list td:first-child { width: 50%; padding-right: 48px; font: 14px/24px var(--mono); overflow-wrap: anywhere; }
 .list .plain td:first-child { font: inherit; }
 .long { white-space: normal; overflow-wrap: anywhere; }
+
+.list pre { max-width: 74ch; margin-top: 12px; padding: 12px 16px; overflow-x: auto; border-radius: 6px; background: var(--surface); font: 14px/1.6 var(--mono); }
+.letters { display: grid; grid-template-columns: fit-content(10em) minmax(0, 1fr); gap: 6px 24px; max-width: 80ch; margin-top: 10px; padding: 0; }
+.letters li { display: contents; }
+.letters b { font: 14px/24px var(--mono); overflow-wrap: anywhere; }
+@media (min-width: 861px) { .list .options td:first-child { width: 34%; } }
 
 /* the days of a month */
 .calendar { display: block; width: 100%; max-width: 510px; margin-top: 18px; font-size: 15px; }

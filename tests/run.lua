@@ -1305,6 +1305,7 @@ says("vim.opt.completeopt = { 'menu', 'noselect' }", "{ 'menu', 'noselect' }", "
 says("vim.opt.listchars = { tab = '» ', trail = '·' }", "{ tab = '» ', trail = '·' }", 'tab: tabs, as » and then blank', conf)
 says("vim.opt.formatoptions:remove('cro')", "'cro'", "careful: takes nothing out before neovim 0.13, and since then only if they come right after each other. { 'c', 'r', 'o' } always works", conf)
 says("vim.opt.fo = vim.opt.fo - 'a' + 'j'", "'j'", 'careful: neovim 0.13 stops with an error here, only one + or - works now. :append and :remove always work', conf)
+says("vim.opt.shortmess:append({ 's', 'I' })", "{ 's', 'I' }", "careful: a list of letters only works since neovim 0.13. 'sI' works in every version", conf)
 says("vim.o.mouse = ''", "''", 'empty: the terminal handles the mouse, so selecting works like in other programs', conf)
 says('vim.wo[win].signcolumn = "yes:2"', '"yes:2"', 'always there, with room for 2 signs', conf)
 says("vim.api.nvim_set_option_value('buftype', 'nofile', { buf = b })", "'nofile'", "it doesn't belong to a file and never gets saved", conf)
@@ -1694,7 +1695,7 @@ end
 vim.fn.delete(folder, 'rf')
 
 -- notes only exist on a real screen, so this needs a second nvim with one
-local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })
+local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '-n', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })
 vim.rpcrequest(child, 'nvim_ui_attach', 80, 24, { rgb = true })
 local function row(n)
   return vim.trim(vim.rpcrequest(child, 'nvim_exec_lua', [[
