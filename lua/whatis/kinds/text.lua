@@ -349,20 +349,6 @@ local character = {
   end,
 }
 
-local errno = {
-  name = 'error',
-  rank = 2,
-  find = util.patterns('%f[%w_]E[%u%d_]+%f[^%w_]'),
-  explain = function(text)
-    local n = vim.uv.errno[text]
-    local words = n and vim.uv.translate_sys_error(n)
-    if words then
-      words = words:gsub('^[%u%d_]+: ', '')
-      return { title = 'system error', short = words, rows = { { 'means', words } } }
-    end
-  end,
-}
-
 -- the numbers are left out when they aren't the same on linux and macs
 local signals = {
   SIGHUP = { 'its terminal went away. many servers read their settings again when they get it', 1 },
@@ -411,4 +397,4 @@ local signal = {
 }
 
 ---@type whatis.Kind[]
-return { url, base64, terminal, character, errno, signal }
+return { url, base64, terminal, character, signal }

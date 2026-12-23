@@ -7,6 +7,7 @@
 ---@field utc? boolean show short times in utc
 ---@field asked? boolean someone typed or selected exactly this text
 ---@field said? table<string[], boolean> which words the line has, filled in by util.mentions
+---@field after? table<table, { s: integer, e: integer, answer: whatis.Answer }[]> what util.after found in the line
 
 ---@class whatis.Answer
 ---@field title string
@@ -29,13 +30,14 @@
 ---@field order integer
 ---@field answer whatis.Answer
 
--- a hit loses to one that covers it and is more certain, or just as certain and longer.
+-- a hit loses to one that covers it and is more certain, or just as certain and longer or the same.
 -- so the 2026 in a date and the hex value of a unix time don't get their own answer
 local function beats(a, b)
   if a.s > b.s or a.e < b.e then
     return false
   end
-  return a.rank < b.rank or (a.rank == b.rank and a.e - a.s > b.e - b.s)
+  local longer = a.e - a.s > b.e - b.s
+  return a.rank < b.rank or (a.rank == b.rank and (longer or a.answer.title == b.answer.title))
 end
 
 -- the 0640 in 1.0640 and the 255 in 255.0 aren't values of their own

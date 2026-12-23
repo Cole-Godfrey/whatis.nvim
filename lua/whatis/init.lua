@@ -19,7 +19,7 @@ local inline_marks = vim.api.nvim_create_namespace('whatis.inline')
 ---@type whatis.Config
 local config = {
   utc = false,
-  inline = { 'constant', 'cron', 'duration', 'exit code', 'ip', 'mode', 'unix time' },
+  inline = { 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'linter code', 'mode', 'unix time', 'version' },
   kinds = {},
 }
 
@@ -121,7 +121,7 @@ function M.explain(text, col)
   if #whole > 0 then
     return answers(whole)
   end
-  ctx.asked = nil
+  ctx = context(0, ctx.line)
 
   -- a longer text can have several values in it. the ones that mean the same share one answer
   local list, known = {}, {}

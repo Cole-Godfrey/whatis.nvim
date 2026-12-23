@@ -22,6 +22,9 @@ some of what it knows:
 | `#1e1e2e` | very dark bluish gray |
 | `\u200b` | zero width space |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
+| `error.code === '23505'` | there's already a row with this value (postgres) |
+| `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
+| `minSdk = 24` | android 7.0 (nougat), from 2016 |
 | `localhost:5432` | postgres |
 | `e3b0c44298fc1c14...` | sha-256 of nothing, so whatever got hashed was empty |
 | `0xcccccccd` | compilers multiply by this instead of dividing by 10 |
@@ -29,7 +32,9 @@ some of what it knows:
 | `676.5203681218851` | from the lanczos approximation of the gamma function |
 | `43758.5453` | from the one-line random function that shaders copy from each other |
 
-it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding and plain hex, binary and octal. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
+it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding, user agents and plain hex, binary and octal. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
+
+it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, and 2,600 codes from linters and compilers: ruff, flake8, pylint, shellcheck, hadolint, markdownlint, c#, visual c++, rust, go and typescript.
 
 everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 
@@ -183,7 +188,10 @@ you only need `setup` if you want to change something. these are the defaults:
 require('whatis').setup({
   border = nil, -- of the popup. without one it follows 'winborder'
   utc = false, -- show the times in notes in utc instead of your time zone
-  inline = { 'constant', 'cron', 'duration', 'exit code', 'ip', 'mode', 'unix time' }, -- what gets a note
+  -- what gets a note
+  inline = {
+    'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'linter code', 'mode', 'unix time', 'version',
+  },
   kinds = {},
 })
 ```
@@ -208,4 +216,4 @@ require('whatis').setup({
 
 ## missing a number?
 
-the well-known numbers are plain lists. most are in [constants.lua](lua/whatis/constants.lua), the ones with a decimal point are in [decimals.lua](lua/whatis/decimals.lua), and the tables that hash functions use are in [tables.lua](lua/whatis/tables.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.
+the well-known numbers are plain lists. most are in [constants.lua](lua/whatis/constants.lua), the ones with a decimal point are in [decimals.lua](lua/whatis/decimals.lua), and the tables that hash functions use are in [tables.lua](lua/whatis/tables.lua). error codes are in [errors.lua](lua/whatis/errors.lua), linter codes in [lints.lua](lua/whatis/lints.lua) and versions in [versions.lua](lua/whatis/versions.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.

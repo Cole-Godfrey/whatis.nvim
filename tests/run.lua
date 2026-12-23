@@ -267,7 +267,6 @@ says('a\194\160b', '\194\160', 'no-break space')
 says([[\ud83d\ude00]], [[\ud83d\ude00]], 'code: U+1F600, 128512')
 says([[\xe2\x82\xac]], [[\xe2\x82\xac]], '€')
 says([[\x48\x69]], [[\x48\x69]], 'Hi')
-says('connect ECONNREFUSED', 'ECONNREFUSED', 'connection refused')
 says('sha256:e3b0c442', 'e3b0c442', 'sha-256 of nothing, so whatever got hashed was empty')
 says('exit status 137', '137', 'stopped by signal 9: sigkill, often because memory ran out')
 for _, line in ipairs({ '%5d %20s %2f', 'size=%5d', '+-%s%3d', 'i%20', '%APPDATA%', 'encryptedClientHello', 'some_long_identifier_name2', 'EXAMPLE' }) do
@@ -280,6 +279,126 @@ says('%20', '%20', 'text: space', asked)
 says('é', 'é', 'code: U+00E9, 233', asked)
 for _, line in ipairs({ 'SIGFOO', '&foo;', 'a && b;', '100Mb', '5m', 'é', '10 k', '2pi', '2 pi / 3' }) do
   says(line)
+end
+
+-- versions
+says('minSdk = 24', '24', 'android 7.0')
+says('minSdk = 24', '24', 'is: android 7.0 (nougat), from 2016')
+says('if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {', 'TIRAMISU', 'android 13')
+says('platforms;android-34', 'android-34', 'android 14')
+says('api_level = 13', '13', 'android 3.2')
+says('com.foo.Bar (class file version 61.0)', '61.0', 'java 17')
+says('Unsupported major.minor version 52.0', '52.0', 'java 8')
+says('was compiled against NODE_MODULE_VERSION 108', '108', 'node 18')
+says('#if __cplusplus >= 201703L', '201703L', 'c++17')
+says('#define _POSIX_C_SOURCE 200809L', '200809L', 'posix 2008')
+says('#if _MSC_VER < 1900', '1900', 'visual studio 2015')
+says('_MSC_VER == 1944', '1944', 'is: visual studio 2022, 17.14')
+says('MSVCP140.dll was not found', 'MSVCP140.dll', 'comes with the "visual c++ redistributable" for visual studio 2015 and later')
+says('Microsoft Windows [Version 10.0.22631.4317]', '10.0.22631', 'windows 11 23h2')
+says('#define _WIN32_WINNT 0x0601', '0x0601', 'windows 7')
+says('Darwin Kernel Version 23.5.0: Wed May  1', '23.5.0', 'is: macos 14 (sonoma), or ios 17')
+says("version `GLIBC_2.34' not found", 'GLIBC_2.34', 'ubuntu 22.04, debian 12, rhel 9 and later')
+says("version `GLIBCXX_3.4.30' not found", 'GLIBCXX_3.4.30', 'gcc 12, ubuntu 22.04, debian 12, rhel 10 and later')
+says('cp310-cp310-manylinux_2_28_x86_64', 'manylinux_2_28', 'every linux with glibc 2.28 or later')
+says('torch==2.3.0+cu121', 'cu121', 'built for cuda 12.1')
+says('#if PHP_VERSION_ID >= 80100', '80100', 'php 8.1.0')
+says('#if PG_VERSION_NUM >= 150004', '150004', 'postgres 15.4')
+says('server_version_num = 90624', '90624', 'postgres 9.6.24')
+says('#if LINUX_VERSION_CODE >= 331008', '331008', 'linux 5.13.0')
+says('#if PY_VERSION_HEX >= 0x030C0000', '0x030C0000', 'python 3.12.0')
+says('OPENSSL_VERSION_NUMBER >= 0x1010117fL', '0x1010117fL', 'openssl 1.1.1w')
+says('ecmaVersion: 12', '12', 'es2021')
+says('SET COMPATIBILITY_LEVEL = 150;', '150', 'sql server 2019')
+says('$release -ge 528040', '528040', '.net framework 4.8')
+says('#version 300 es', '300', 'opengl es 3.0 and webgl 2')
+says('numpy-2.1.0-cp312-cp312-manylinux_2_17_x86_64.whl', 'numpy-2.1.0-cp312-cp312-manylinux_2_17_x86_64.whl', 'python 3.12 only, on linux with glibc 2.17 or later, 64-bit intel and amd')
+says('six-1.16.0-py2.py3-none-any.whl', 'six-1.16.0-py2.py3-none-any.whl', 'any python, on every system')
+local chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+says('"' .. chrome .. '"', chrome, 'chrome 131 on windows 10 or 11')
+says('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'a program, googlebot')
+for _, line in ipairs({ 'android-8.1', 'level = 24', 'darwin-arm64', 'glibc', 'x = 201703', 'cuda_version >= (12, 1)', 'my.dll', 'ecmaVersion: 2020' }) do
+  says(line)
+end
+
+-- error codes
+says('ERROR:  23505: duplicate key value', '23505', "there's already a row with this value")
+says("if (err.code === '23505') {", '23505', 'name: unique_violation')
+says("RAISE EXCEPTION 'no' USING ERRCODE = '22023';", '22023', "a setting or an argument has a value that isn't allowed")
+says('if (error.code !== "42P01") throw error;', '42P01', 'no table with that name, at least not in search_path')
+says("ERROR 1045 (28000): Access denied for user 'root'@'localhost'", '1045', "wrong user or password, or the user can't log in from this host")
+says('SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry', '1062', 'name: ER_DUP_ENTRY')
+says('SQLSTATE[HY000] [2002] Connection refused', '2002', 'name: CR_CONNECTION_ERROR')
+says('Msg 2627, Level 14, State 1, Line 1', '2627', "there's already a row with this value")
+says('Error: 18456, Severity: 14, State: 8.', '8', 'wrong password')
+says('ORA-00942: table or view does not exist', 'ORA-00942', 'no table or view with that name, or this user is not allowed to see it')
+says('ORA-20001: too many things', 'ORA-20001', 'raised by the application itself, the text says why')
+says('MongoServerError: E11000 duplicate key', 'E11000', "there's already a document with this value")
+says("if (e.code === 'P2002') {", 'P2002', "there's already a row with this value")
+says('(code 2067 SQLITE_CONSTRAINT_UNIQUE)', 'SQLITE_CONSTRAINT_UNIQUE', 'number: 2067')
+says('connect ECONNREFUSED', 'ECONNREFUSED', 'number: 111 on linux, 61 on macs')
+says('return -EINVAL;', 'EINVAL', 'number: 22')
+says('OSError: [Errno 98] Address already in use', '98', 'on linux: EADDRINUSE, another program uses the port already')
+says("PermissionError: [Errno 13] Permission denied: '/etc/shadow'", '13', 'name: EACCES')
+says('Input/output error (os error 5)', '5', 'on windows: ERROR_ACCESS_DENIED, no permission, or another program uses the file')
+says('Access is denied. (os error 5)', '5', 'name: ERROR_ACCESS_DENIED')
+says('[   12.345678] usb 1-1: device descriptor read/64, error -71', '-71', "the device and the driver don't understand each other, often a bad cable or port")
+says('System error 1067 has occurred.', '1067', 'the service crashed')
+says('HRESULT: 0x80070020', '0x80070020', 'another program uses the file')
+says('WebSocket closed with code: 1006', '1006', 'the connection broke without a goodbye, often a proxy with a timeout or a server that crashed')
+says('rpc error: code = Unavailable desc = connection refused', 'Unavailable', 'number: 14')
+says('grpc-status: 7', '7', 'name: PERMISSION_DENIED')
+says('grpc.StatusCode.DEADLINE_EXCEEDED', 'DEADLINE_EXCEEDED', 'took longer than the caller wanted to wait')
+says('Main process exited, code=exited, status=203/EXEC', '203/EXEC', "the program in ExecStart= can't be run: wrong path, not executable, or no #! line")
+says('SSL alert number 48', '48', 'name: unknown_ca')
+says('Error Domain=NSURLErrorDomain Code=-1009 "offline"', '-1009', 'no internet')
+says('SSL error code 1, net_error -202', '-202', 'name: ERR_CERT_AUTHORITY_INVALID')
+says('net::ERR_CONNECTION_REFUSED', 'ERR_CONNECTION_REFUSED', 'number: -102')
+says('curl: (7) Failed to connect', '7', "couldn't connect, nothing listens there or something blocks it")
+says('dsn=5.7.26, status=bounced', '5.7.26', 'the mail has no spf or dkim that fits the domain, or dmarc says no')
+says('NVRM: Xid (PCI:0000:3b:00): 79, pid=1234', '79', 'the gpu is gone from the bus, because of power, heat, the slot or a defect')
+says('npm ERR! code ERESOLVE', 'ERESOLVE', "two packages need versions of a third one that don't go together")
+says('1062', '1062', "there's already a row with this value", asked)
+says('-34018', '-34018', 'an entitlement is missing, often because the app is signed wrong', asked)
+for _, line in ipairs({ '"zip_code": "23505"', 'P2002', 'version 5.7.1', 'EXAMPLE_ENOENT', 'STATE_ERRNO = 5', 'x = -3', 'port 1006', 'err_code = -3', 'the Xid (2): x' }) do
+  says(line)
+end
+
+-- linter codes
+says('# shellcheck disable=SC2086', 'SC2086', 'more: https://www.shellcheck.net/wiki/SC2086')
+says('import os  # noqa: F401, E501', 'F401', 'nothing uses the import')
+says('import os  # noqa: F401, E501', 'E501', 'more: https://docs.astral.sh/ruff/rules/E501')
+says('  "E501",', 'E501', 'the line is too long', { path = '/x/pyproject.toml' })
+says('select = ["E", "UP"]', 'UP', 'old ways to write something that newer versions of python do better (pyupgrade)', { path = '/x/ruff.toml' })
+says('run(x, shell=True)  # nosec B602', 'B602', 'a command with shell=True, so text from others could run more commands')
+says('# pylint: disable=R0913', 'R0913', 'too many arguments')
+says('# pylint: disable=E1101', 'E1101', 'the object does not have that, or pylint can not see it')
+says('# hadolint ignore=DL3008', 'DL3008', 'apt-get install without versions, so every build can get different ones')
+says('<!-- markdownlint-disable MD033 -->', 'MD033', 'html in the text')
+says('#pragma warning disable CS8618', 'CS8618', 'has no ?, but is still null after the constructor. required, a ? or a first value fix that')
+says('#pragma warning(disable: 4996 4244)', '4244', 'the number may not fit into the smaller type')
+says('error LNK2019: unresolved external symbol', 'LNK2019', 'something is used, but no file has it, often a .lib or a .cpp is missing')
+says('error[E0382]: borrow of moved value', 'E0382', 'the value was moved away already, a reference or .clone() keeps it')
+says('//nolint:staticcheck // SA1019', 'SA1019', 'uses something that is deprecated')
+says('// @ts-expect-error TS2345', 'TS2345', 'the argument has the wrong type')
+says('E501', 'E501', 'the line is too long', asked)
+for _, line in ipairs({ 'E501', 'room B008', 'C4996', 'MD013', 'select = ["E"]', 'SC9999' }) do
+  says(line)
+end
+
+-- the long lists are written by hand, so this looks for slips
+for name, lists in pairs({ errors = require('whatis.errors'), lints = require('whatis.lints') }) do
+  local wrong = {}
+  for list, entries in pairs(lists) do
+    for code, entry in pairs(entries) do
+      local words = type(entry) == 'table' and entry[3] or entry
+      if type(words) ~= 'string' or words == '' or words:find('^%s') or words:find('%s$') or words:find('  ') or words:find('%a%.$') then
+        wrong[#wrong + 1] = list .. ' ' .. tostring(code)
+      end
+    end
+  end
+  table.sort(wrong)
+  check('words in ' .. name, wrong, {})
 end
 
 -- colors

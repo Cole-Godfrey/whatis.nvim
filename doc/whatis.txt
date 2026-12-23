@@ -135,7 +135,10 @@ you only need `setup` to change something. these are the defaults: >lua
       utc = false,
 
       -- what gets a note with :Whatis inline
-      inline = { 'constant', 'cron', 'duration', 'exit code', 'ip', 'mode', 'unix time' },
+      inline = {
+        'constant', 'cron', 'duration', 'error code', 'exit code', 'ip',
+        'linter code', 'mode', 'unix time', 'version',
+      },
 
       -- false turns something off, a table adds your own
       kinds = {},
@@ -159,17 +162,24 @@ and never get a note.
     cron              what a schedule means and when it runs next
     date              dates and times, also from http headers and server logs
     duration          PT1H30M and 720h
-    error *           system errors like ECONNREFUSED
+    error code        numbers of errors from linux, windows, macs, databases,
+                      websockets, grpc, tls, curl, systemd, mail servers and
+                      nvidia, when the line says what they are
+    error name        ECONNREFUSED, SQLITE_BUSY, ERR_CERT_DATE_INVALID, 42P01
     exit code *       137 and other codes with a meaning
     hash *            which hash it could be. hashes of nothing are certain
     http status *     404
     ip                addresses and ranges, ipv4 and ipv6
     jwt               what's in a json web token. the signature isn't checked
     limit             the largest and smallest numbers of common types
+    linter code       SC2086, # noqa: E501, CS8602 and others from shellcheck,
+                      ruff, flake8, pylint, hadolint, markdownlint, c#, visual
+                      c++, rust, go and typescript
     mode              0644, drwxr-xr-x and the modes in git diffs
     number *          other bases, and how much it is in bytes or seconds
     objectid          when a mongodb id was made
     port *            what usually listens on it
+    python package    where a wheel (.whl) works
     signal *          SIGTERM and the others, with their numbers
     size *            128Mi and 10GB in bytes
     snowflake         when a discord or x (twitter) id was made
@@ -177,7 +187,10 @@ and never get a note.
     ulid              when it was made
     unix time         from seconds to nanoseconds
     url encoded       %20 and the like
+    user agent        which browser and system it is
     uuid              its version, and when it was made if it says so
+    version           which release a number stands for, like minSdk 24, java
+                      class version 61, __cplusplus, _MSC_VER or GLIBC_2.34
     version range     ^1.2.3, ~1.2 and ~> 1.2
 
 cron schedules are read in your time zone, except in github workflows, aws
