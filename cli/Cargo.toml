@@ -11,9 +11,6 @@ publish = false
 mlua = { version = "0.11", features = ["lua51", "vendored"] }
 unicode-width = "0.2"
 
-[target.'cfg(windows)'.dependencies]
-libc = "0.2"
-
 [profile.release]
 strip = true
 lto = true

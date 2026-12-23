@@ -41,12 +41,21 @@ fn run() -> Result<()> {
         .call(Variadic::from_iter(args))
 }
 
-fn main() {
-    // or windows changes the line ends
-    #[cfg(windows)]
-    for handle in [0, 1] {
-        unsafe { libc::setmode(handle, libc::O_BINARY) };
+// windows changes line ends unless it's told that these are bytes
+#[cfg(windows)]
+fn keep_bytes() {
+    extern "C" {
+        fn _setmode(handle: i32, mode: i32) -> i32;
     }
+    const O_BINARY: i32 = 0x8000;
+    for handle in [0, 1] {
+        unsafe { _setmode(handle, O_BINARY) };
+    }
+}
+
+fn main() {
+    #[cfg(windows)]
+    keep_bytes();
     if let Err(err) = run() {
         eprintln!("wat: {err}");
         exit(2);
