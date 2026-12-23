@@ -36,7 +36,7 @@ local function text_of(list)
   return table.concat(vim.tbl_map(function(answer)
     local lines = vim.list_extend(whatis.render({ answer }), { '```' })
     lines[1] = '**' .. lines[1] .. '**\n```text'
-    return table.concat(lines, '\n'):gsub('\n  ', '\n')
+    return (table.concat(lines, '\n'):gsub('\n  ', '\n'))
   end, list), '\n\n')
 end
 

@@ -13,6 +13,7 @@
 ---@field rows { [1]: string, [2]: string, [3]?: vim.api.keyset.highlight }[] label, value and how to color the value
 ---@field short? string what the inline notes show
 ---@field rank? integer replaces the rank of the kind
+---@field text? string which part of a longer text it's about
 
 ---@class whatis.Kind
 ---@field name string

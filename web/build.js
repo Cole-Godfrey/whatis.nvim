@@ -56,7 +56,7 @@ const number = (text) => {
 const id = (text) => text.replaceAll(' ', '-')
 const tables = [...sections].map(([name, rows]) => `<h2 id="${id(name)}">${name}</h2>
 <table>
-${rows.map(([n, words]) => `<tr><td>${number(n)}</td><td>${escape(words)}</td></tr>`).join('\n')}
+${rows.map(([n, words]) => `<tr id="${escape(n.split(' ')[0])}"><td>${number(n)}</td><td>${escape(words)}</td></tr>`).join('\n')}
 </table>`).join('\n')
 const links = [...sections.keys()].map((name) => `<a href="#${id(name)}">${name}</a>`).join('\n')
 const list = await read('numbers.html')
