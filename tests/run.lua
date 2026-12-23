@@ -131,7 +131,7 @@ says('id = 1541815603606036480', '1541815603606036480', 'hex: 0x1565a11f6217a000
 says('18446744073709551614', '18446744073709551614', 'hex: 0xfffffffffffffffe')
 says('memory: 128Mi', '128Mi', '134,217,728 bytes')
 says('~1.5 gb', '1.5 gb', 'is: 1,500,000,000 bytes, the same as 1.40 GiB')
-for _, line in ipairs({ '3.7', 'v1.2.3', '100px', 'foo_12', '1e9', '.5' }) do
+for _, line in ipairs({ '3.7', 'v1.2.3', '100px', 'foo_12', '.5' }) do
   check(line .. ' is not a whole number', #hits(line), 0)
 end
 
@@ -314,7 +314,7 @@ says('"~1.2"', '~1.2', '>=1.2.0 <1.3.0')
 says('gem "rails", "~> 7.1"', '~> 7.1', '>=7.1.0 <8.0.0')
 says('"~1.2"', '~1.2', '>=1.2.0 <2.0.0', { path = '/x/composer.json' })
 says('requests ~= 2.4', '~= 2.4', '>=2.4.0 <3.0.0')
-for _, line in ipairs({ 'HEAD~2', 'x^2', '~200 users', '0001', 'the 755 model', 'if x ~= 0 then', '{x:^20}', 'mode = buf[100:108]', 'date +0600' }) do
+for _, line in ipairs({ 'x^2', '~200 users', '0001', 'the 755 model', 'if x ~= 0 then', '{x:^20}', 'mode = buf[100:108]', 'date +0600' }) do
   says(line)
 end
 says('00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR', '8950 4e47 0d0a 1a0a 0000 000d 4948 4452', 'a png image')
@@ -1050,6 +1050,43 @@ for text, want in pairs({
   check(text, (whatis.explain(text)[1] or {}).title, want)
 end
 check('no value in the text', whatis.explain('hello world'), {})
+
+-- what people type when they try it
+for _, row in ipairs({
+  { '42', 'the answer to life, the universe and everything' }, { '42', '0x2a', 2 }, { '1,000,000', '0xf4240' }, { '1.000.000', '0xf4240' }, { '1 000 000', '0xf4240' }, { '1,235', '0x4d3' },
+  { '4242 4242 4242 4242', 'a visa card for tests, no bank gives it out' }, { '1e-9', '0.000000001' }, { '25e6', '25,000,000' }, { '1e10', '10,000,000,000' }, { '0x1.8p3', '12' }, { '0x1.fffffep+127', 'the largest 32-bit float' },
+  { '0.1', '0.1000000000000000055511151231257827021181583404541015625' }, { '0.30000000000000004', 'what 0.1 + 0.2 gives with 64-bit floats, because neither of them can be stored exactly' }, { '-1', '0xffffffff' },
+  { '2+2', '4' }, { '(2 + 3) * 4 - 6 / 4', '18.5' }, { '7 % 4', '3' }, { '/24', '256 addresses' }, { '1h30m', '1 hour 30 minutes' }, { '2 weeks', '14 days' }, { '500ms', '0.5' }, { 'MMXXVI', '2026' }, { '1920x1080', 'full hd (1080p)' }, { '1000x500', '500,000' },
+  { '4K', '4,096 bytes, or 4,000 where it counts in 1000s' }, { 'PST', '-08:00, the us and canada, pacific coast in winter' }, { 'rebeccapurple', 'dark purple' }, { '\\n', 'a new line' }, { '.*', 'like …' }, { '?.', "goes on only if there is something, or else the result is undefined, null or nil. it's called optional chaining (javascript, c#, kotlin, swift)" },
+  { 'MZ', "a windows program (.exe or .dll). it's named after mark zbikowski, who worked on ms-dos" }, { '#!/usr/bin/env python3', 'it gets run by python3, wherever that is installed' }, { 's/foo/bar/g', 'foo with bar' }, { '1.2.3-beta', 'it comes before 1.2.3 is done, so it counts as older' },
+  { '978-0-13-110362-7', 'the number of a book' }, { 'HEAD~3', '3 commits back' }, { 'main...dev', 'the commits that only one of main and dev has' }, { '@{u}', 'the branch that this one follows, like origin/main' }, { 'ORIG_HEAD', 'where HEAD was before the last merge, rebase or reset. git reset --hard ORIG_HEAD goes back there' },
+}) do
+  check(row[1], (whatis.explain(row[1])[row[3] or 1] or {}).short, row[2])
+end
+for _, text in ipairs({ 'utf-16', 'rsa-sha2-512', 'ed25519', 'MIXED', 'IIII', '555-1234-x' }) do
+  check(text, whatis.explain(text), {})
+end
+
+-- git
+says('git reset --hard HEAD~2', 'HEAD~2', '2 commits back')
+says('git show HEAD^^', 'HEAD^^', '2 commits back')
+says('git diff HEAD^2', 'HEAD^2', 'the second parent, so what the merge brought in')
+says('git checkout HEAD@{2}', 'HEAD@{2}', 'where HEAD was 2 moves ago, on this machine. git reflog lists them')
+says('git stash drop stash@{0}', 'stash@{0}', 'the newest stash')
+says('git log @{u}..', '@{u}', 'the branch that this one follows, like origin/main')
+says('@@ -12,7 +12,9 @@ function a()', '@@ -12,7 +12,9 @@', 'the 7 lines from line 12 of the old file are now the 9 lines from line 12 of the new one')
+says('@@ -1 +1,2 @@', '@@ -1 +1,2 @@', 'line 1 of the old file is now the 2 lines from line 1 of the new one')
+says('<<<<<<< HEAD', '<<<<<<< HEAD', 'a conflict. one side goes from here to =======, it comes from HEAD')
+says('fetch = +refs/heads/*:refs/remotes/origin/*', '+refs/heads/*:refs/remotes/origin/*', 'every branch, kept as origin/the same name')
+for _, line in ipairs({ 'hello @{name}', 'the HEAD of the list', 'mail@example.com', 'a = b ^ c', '=======', 'x = <<<<<<<<', 'path/../other', 'user@{host}' }) do
+  says(line, nil)
+end
+
+-- names of colors, but not the ones that everybody knows
+says('  color: papayawhip;', 'papayawhip', 'very light yellow', { path = 'a.css', ft = 'css' })
+says('  background: tomato;', 'tomato', 'red', { path = 'a.css', ft = 'css' })
+says('  color: red;', nil, nil, { path = 'a.css', ft = 'css' })
+says('  color: inherit;', nil, nil, { path = 'a.css', ft = 'css' })
 
 local several = whatis.explain('fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) + 0x5f3759df')
 check('several values, from left to right', vim.tbl_map(function(a) return a.text end, several), { '12.9898, 78.233, 43758.5453', '0x5f3759df' })

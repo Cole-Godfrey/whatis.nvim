@@ -473,6 +473,17 @@ return {
   ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'] = 'the event Transfer(address,address,uint256), in the logs whenever tokens move',
   ['0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925'] = 'the event Approval(address,address,uint256)',
 
+  -- cards for tests
+  ['4111111111111111 4242424242424242 4012888888881881 4000056655665556'] = 'a visa card for tests, no bank gives it out',
+  ['5555555555554444 5105105105105100 5200828282828210 2223003122003222'] = 'a mastercard for tests, no bank gives it out',
+  ['378282246310005 371449635398431'] = 'an american express card for tests, no bank gives it out',
+  ['6011111111111117 6011000990139424'] = 'a discover card for tests, no bank gives it out',
+  ['3566002020360505'] = 'a jcb card for tests, no bank gives it out',
+  ['3056930009020004 36227206271667'] = 'a diners club card for tests, no bank gives it out',
+  ['4000000000000002'] = 'a visa card for tests with stripe that always gets declined',
+  ['4000000000009995'] = 'a visa card for tests with stripe that never has enough money',
+  ['4000002500003155 4000002760003184'] = 'a visa card for tests with stripe that asks for a confirmation (3d secure)',
+
   -- noise
   ['15731 789221 1376312589'] = "from hugo elias's noise function, which lots of old tutorials copy",
   ['1619 6971 60493 19990303'] = 'from libnoise, a library for perlin noise',

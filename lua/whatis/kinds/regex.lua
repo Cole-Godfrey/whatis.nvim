@@ -222,7 +222,7 @@ local find, words = util.all_at_once(function(ctx)
     if line:find('^/.+/%a*$') then
       text, flags = line:match('^/(.+)/(%a*)$')
     end
-    local answer = matches(certain, text) and explain(text, { flags = flags })
+    local answer = (matches(certain, text) or text:find('%.[*+]')) and explain(text, { flags = flags })
     if not answer and line:find('%%') and (line:find('%%[adlpsuwx][-+*?]') or line:find('%%f%[') or line:find('%%b%p%p')) then
       answer = explain(line, { sort = 'lua' })
     end

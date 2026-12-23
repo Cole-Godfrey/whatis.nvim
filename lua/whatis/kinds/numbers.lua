@@ -412,6 +412,32 @@ local number = {
   end,
 }
 
+local powers = {
+  [3] = 'a thousand', [6] = 'a million', [9] = 'a billion', [12] = 'a trillion', [15] = 'a quadrillion', [18] = 'a quintillion',
+  [-3] = 'a thousandth, milli', [-6] = 'a millionth, micro', [-9] = 'a billionth, nano', [-12] = 'a trillionth, pico', [-15] = 'femto',
+}
+
+-- 1e-9 and 25e6
+local with_power = {
+  name = 'number',
+  rank = 3,
+  find = util.patterns('%f[%w_.]%d%d?%d?%d?[eE][+-]?%d%d?%f[^%w_.]'),
+  explain = function(text)
+    local digits, behind = text:match('^(%d+)[eE]%+?(-?%d+)$')
+    local power, rows = tonumber(behind) --[[@as integer]], {}
+    if power >= 0 and power <= 21 then
+      rows[1] = { 'is', util.commas(digits .. ('0'):rep(power)) }
+    elseif power < 0 and power >= -21 then
+      local all = ('0'):rep(1 - power - #digits) .. digits
+      rows[1] = { 'is', all:sub(1, #all + power) .. '.' .. all:sub(#all + power + 1) }
+    else
+      rows[1] = { 'is', ('%s with %d zeros %s'):format(digits, math.abs(power), power > 0 and 'behind it' or 'in front, counting the one before the point') }
+    end
+    rows[2] = digits == '1' and powers[power] and { 'called', powers[power] } or nil
+    return { title = 'number', short = rows[1][2], rows = rows }
+  end,
+}
+
 -- 10 * 1024 * 1024, 10 << 20, and 10485760 next to a word like size
 local size_in_bytes = {
   name = 'size',
@@ -457,6 +483,42 @@ local size = {
   end,
 }
 
+-- what a decimal turns into when a computer stores it
+local function exact(text)
+  local value = text:find('^%-?%d*%.%d+$') and #text < 25 and tonumber(text)
+  if not value then
+    return
+  end
+  local digits = ('%.80f'):format(value):gsub('0+$', '')
+  local short = text:gsub('0+$', ''):gsub('^(%-?)%.', '%10.')
+  if digits == short or digits:sub(-1) == '.' then
+    return
+  end
+  return { title = 'number', short = digits, rows = { { 'in 64 bits', 'really ' .. digits } }, rank = 3 }
+end
+
+-- how a negative number gets stored
+local function negative(text)
+  local n = tonumber(text:match('^%-(%d+)$'))
+  if not n or n < 1 or n > 2 ^ 31 then
+    return
+  end
+  local low = ('%08x'):format(2 ^ 32 - n)
+  return { title = 'number', short = '0x' .. low, rows = { { 'in 32 bits', '0x' .. low }, { 'in 64 bits', '0xffffffff' .. low } }, rank = 3 }
+end
+
+local stored = {
+  name = 'number',
+  find = function(line, init, ctx)
+    if ctx.asked and init == 1 then
+      return 1, #line
+    end
+  end,
+  explain = function(text)
+    return negative(text) or exact(text)
+  end,
+}
+
 ---@type whatis.Kind[]
 return {
   known('constant', require('whatis.constants'), require('whatis.tables')),
@@ -466,4 +528,6 @@ return {
   size_in_bytes,
   size,
   number,
+  with_power,
+  stored,
 }

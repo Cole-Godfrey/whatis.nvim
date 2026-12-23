@@ -116,6 +116,30 @@ local function look(file, line, col)
   end, hits), hits, skipped
 end
 
+-- 1,000,000 and 4242 4242 4242 4242 without what's between the digits
+---@param text string
+---@return string?
+local function without_gaps(text)
+  for _, sign in ipairs({ ',', '.', ' ', "'" }) do
+    local first, rest = text:match('^(%d+)%' .. sign .. '([%d%' .. sign .. ']+)$')
+    local parts = rest and vim.split(rest, sign, { plain = true }) or {}
+    local size = #(parts[1] or '')
+    local even = true
+    for _, part in ipairs(parts) do
+      even = even and #part == size
+    end
+    if even and (size == 3 and #first <= 3 and (#parts > 1 or sign == ',') or size == 4 and #first == 4 and #parts > 1) then
+      return first .. table.concat(parts)
+    end
+  end
+end
+
+-- the 8 in utf-8 and the 2021 in CVE-2021-44228
+local function in_a_name(line, s, e)
+  local before, after = line:sub(1, s - 1):match('[%w_-]*$'), line:match('^[%w_-]*', e + 1)
+  return before:find('%a') ~= nil or after:find('%a') ~= nil
+end
+
 -- everything a piece of text could be, or only what's at one column of it. columns start at 0
 ---@param text string
 ---@param col? integer
@@ -132,10 +156,14 @@ function M.explain(text, col)
   if #whole > 0 then
     return answers(whole)
   end
+  local joined = without_gaps(ctx.line)
+  if joined then
+    return M.explain(joined)
+  end
   -- like deadbeef, or de ad be ef
   local gap = ctx.line:match('^%x%x([ :])%x%x')
   local hex = gap and ctx.line:gsub(gap, '') or ctx.line
-  if hex:find('^%x+$') and hex:find('%a') and #hex > 2 and #hex <= 16 then
+  if hex:find('^%x+$') and hex:find('%a') and not hex:find('^%d+[eE]%d+$') and hex:lower() ~= 'ed25519' and #hex > 2 and #hex <= 16 then
     return M.explain('0x' .. hex)
   end
   ctx = context(0, ctx.line)
@@ -147,7 +175,7 @@ function M.explain(text, col)
     return hit.rank < 3
   end, hits) == 0
   for _, hit in ipairs(hits) do
-    if hit.rank < 3 or plain then
+    if hit.rank < 3 or plain and not in_a_name(ctx.line, hit.s, hit.e) then
       local key = hit.answer.title
       for _, row in ipairs(hit.answer.rows) do
         key = key .. '\n' .. row[1] .. '\n' .. row[2]

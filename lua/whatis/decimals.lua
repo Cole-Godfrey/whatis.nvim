@@ -99,6 +99,7 @@ return {
   { '173.7178', 'goes between the ratings of glicko and glicko-2' },
 
   -- the edges of floats
+  { '0.30000000000000004', 'what 0.1 + 0.2 gives with 64-bit floats, because neither of them can be stored exactly' },
   { '1.7976931348623157081e308', 'the largest 64-bit float' },
   { '2.2250738585072013831e-308', 'the smallest 64-bit float that still has all its digits' },
   { '4.9406564584124654418e-324', 'the smallest 64-bit float above 0' },

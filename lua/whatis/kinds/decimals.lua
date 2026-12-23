@@ -96,8 +96,38 @@ local function sure(n, row, ctx)
   return not row.near and n.digits + (abs(n.power) > 7 and 2 or 0) >= 5
 end
 
+-- 0x1.8p3, the way c writes floats without rounding them
+local hex_float = {
+  name = 'number',
+  find = util.patterns('%f[%w_]0[xX]%x+%.?%x*[pP][+-]?%d+'),
+  explain = function(text)
+    local whole, fraction, power = text:match('^0[xX](%x+)%.?(%x*)[pP]%+?(-?%d+)$')
+    local value = 0
+    for digit in (whole .. fraction):gmatch('%x') do
+      value = value * 16 + tonumber(digit, 16)
+    end
+    value = value * 2 ^ (tonumber(power) - 4 * #fraction)
+    local short
+    for digits = 6, 17 do
+      short = ('%.' .. digits .. 'g'):format(value)
+      if tonumber(short) == value then
+        break
+      end
+    end
+    local rows = { { 'is', short } }
+    for _, n in ipairs(known) do
+      if n.value == value then
+        table.insert(rows, 1, { 'means', n.row[2] })
+        break
+      end
+    end
+    return { title = 'number', short = rows[1][2], rows = rows }
+  end,
+}
+
 ---@type whatis.Kind[]
 return {
+  hex_float,
   {
     name = 'constant',
     find = find,
