@@ -134,6 +134,23 @@ local function popup()
   )
 end
 
+-- compares the comments in files with the values in front of them
+local function check(paths)
+  local checker = require('whatis.check')
+  local right, wrong = checker.files(#paths > 0 and paths or { '.' }, function(path, find)
+    local place = ('%s:%d:%d:'):format(path, find.row, find.lie.s)
+    io.stdout:write(paint(place, { bold = true }), ' ', checker.message(find.lie), '\n')
+  end)
+  if not right then
+    io.stderr:write('wat: there is no ', wrong, '\n')
+    os.exit(2)
+  end
+  if colorful then
+    io.stderr:write(dim(('%d comments with a time, a size or a schedule checked, %d wrong'):format(right + wrong, wrong)), '\n')
+  end
+  os.exit(wrong > 0 and 1 or 0)
+end
+
 return function(args)
   if args[1] == '--' then -- wat -- -1640531527
     explain(table.concat(args, ' ', 2))
@@ -144,6 +161,8 @@ return function(args)
   elseif args[1] == '--look' then
     colorful = true
     require('whatis.look')(io.read('*a'), args[2], explained)
+  elseif args[1] == '--check' then
+    check({ unpack(args, 2) })
   elseif args[1] == '--lsp' then
     require('whatis.stdio')()
   elseif args[1] == '--version' or args[1] == '-V' then
@@ -155,6 +174,7 @@ return function(args)
 wat 0x5f3759df      explains a value
 crontab -l | wat    writes a note behind every line that has something to explain
 dmesg | wat --look  shows the text and lets you go from value to value
+wat --check src     finds comments that say something else than the value in front of them
 wat --lsp           is a language server for editors
 ]])
   else

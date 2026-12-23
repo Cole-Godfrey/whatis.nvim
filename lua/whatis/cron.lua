@@ -445,7 +445,7 @@ function M.find(line, init, hint)
   end
   for at, raw in line:gmatch('()(%S+)') do
     local opening = raw:match('^(.*["\'`(%[])[%w*?]') or '' -- also in job('*/5 * * * *')
-    local word = raw:sub(#opening + 1):gsub('["\'`)%]},;]+$', '')
+    local word = raw:sub(#opening + 1):gsub('["\'`].*$', ''):gsub('[)%]},;]+$', '') -- also in "0 5 * * * *".to_owned()
     if opening ~= '' then
       close()
     end

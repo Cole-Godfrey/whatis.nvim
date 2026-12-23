@@ -9,6 +9,7 @@ local inline_marks = vim.api.nvim_create_namespace('whatis.inline')
 ---@class whatis.Config
 ---@field border? string|string[] border of the popup, 'winborder' is used without it
 ---@field utc? boolean show inline times in utc instead of this machine's time
+---@field check? boolean whether the language server warns about comments that say something else than their value
 ---@field inline? string[] kinds that `:Whatis inline` shows
 ---@field kinds? table<string, false|whatis.CustomKind> turn a kind off with false, or add your own
 
@@ -19,6 +20,7 @@ local inline_marks = vim.api.nvim_create_namespace('whatis.inline')
 ---@type whatis.Config
 local config = {
   utc = false,
+  check = true,
   inline = {
     'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
     'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'unix time', 'uuid', 'version',
@@ -354,6 +356,31 @@ function M.notes(line, file)
     end
   end
   return #notes > 0 and table.concat(notes, ' · ') or nil
+end
+
+-- the comments in a buffer that say something else than the value in front of them
+---@param buf integer
+---@return whatis.Find[]
+function M.wrong(buf)
+  local lines = config.check and vim.api.nvim_buf_get_lines(buf, 0, -1, false) or {}
+  return (require('whatis.check').lines(lines, vim.api.nvim_buf_get_name(buf), vim.bo[buf].filetype))
+end
+
+-- puts those of a whole project into the quickfix list
+---@param paths? string[] files and folders, the current one by default
+function M.check(paths)
+  local wat = vim.api.nvim_get_runtime_file('bin/wat', false)[1]
+  vim.system(vim.list_extend({ vim.v.progpath, '-l', wat, '--check' }, paths or {}), { text = true }, vim.schedule_wrap(function(out)
+    if out.code > 1 then
+      return vim.notify('whatis: ' .. vim.trim(out.stderr), vim.log.levels.ERROR)
+    end
+    vim.fn.setqflist({}, ' ', { title = 'whatis check', lines = vim.split(vim.trim(out.stdout), '\n'), efm = '%f:%l:%c: %m' })
+    if out.code == 0 then
+      vim.notify('whatis: no comment says something else than its value')
+    else
+      vim.cmd.copen()
+    end
+  end))
 end
 
 local shown = {} ---@type table<integer, true>

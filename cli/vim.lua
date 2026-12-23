@@ -453,6 +453,18 @@ if outside then
       return outside.env(name)
     end,
   })
+  function vim.uv.fs_stat(path)
+    local kind = outside.stat(path)
+    return kind and { type = kind }
+  end
+  vim.fs = {}
+  function vim.fs.dir(path)
+    local found, i = outside.list(path), 0
+    return function()
+      i = i + 1
+      return unpack(found[i] or {})
+    end
+  end
   function vim.uv.guess_handle(handle)
     return outside.is_tty(handle) and 'tty' or 'pipe'
   end

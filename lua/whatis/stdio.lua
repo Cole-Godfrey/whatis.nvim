@@ -1,8 +1,9 @@
 -- the language server for other editors, which talk to it over stdin and stdout
+local check = require('whatis.check')
 local whatis = require('whatis')
 
 local files = {} ---@type table<string, { path: string, ft: string, lines: string[] }>
-local encoding, markdown = 'utf-16', false
+local encoding, markdown, warnings = 'utf-16', false, false
 
 -- how many columns a letter counts for
 local function columns(char)
@@ -40,14 +41,50 @@ local function text_of(list)
   end, list), '\n\n')
 end
 
+local function write(message)
+  message.jsonrpc = '2.0'
+  local text = vim.json.encode(message)
+  io.write('Content-Length: ', #text, '\r\n\r\n', text)
+  io.flush()
+end
+
+-- warns about comments that say something else than the value in front of them
+local function warn(uri, finds)
+  if not warnings then
+    return
+  end
+  write({
+    method = 'textDocument/publishDiagnostics',
+    params = {
+      uri = uri,
+      diagnostics = vim.tbl_map(function(find)
+        local line, row = files[uri].lines[find.row], find.row - 1
+        return {
+          range = {
+            start = { line = row, character = to_column(line, find.lie.s - 1) },
+            ['end'] = { line = row, character = to_column(line, find.lie.e) },
+          },
+          severity = 2,
+          source = 'whatis',
+          message = check.message(find.lie),
+        }
+      end, finds),
+    },
+  })
+end
+
 local function open(item)
-  files[item.uri] = { path = item.uri, ft = item.languageId, lines = vim.split(item.text, '\r?\n') }
+  local file = { path = item.uri, ft = item.languageId, lines = vim.split(item.text, '\r?\n') }
+  files[item.uri] = file
+  warn(item.uri, (check.lines(file.lines, file.path, file.ft)))
 end
 
 local handlers = {
   initialize = function(params)
     local general = params.capabilities.general or {}
-    local hover = (params.capabilities.textDocument or {}).hover or {}
+    local document = params.capabilities.textDocument or {}
+    local hover = document.hover or {}
+    warnings = document.publishDiagnostics ~= nil
     if vim.list_contains(general.positionEncodings or {}, 'utf-8') then
       encoding = 'utf-8'
     end
@@ -66,6 +103,7 @@ local handlers = {
   end,
   ['textDocument/didClose'] = function(params)
     files[params.textDocument.uri] = nil
+    warn(params.textDocument.uri, {})
   end,
   ['textDocument/hover'] = function(params)
     local file, row = files[params.textDocument.uri], params.position.line
@@ -100,13 +138,6 @@ local function read()
     end
     size = tonumber(line:match('^[Cc]ontent%-[Ll]ength: *(%d+)')) or size
   end
-end
-
-local function write(message)
-  message.jsonrpc = '2.0'
-  local text = vim.json.encode(message)
-  io.write('Content-Length: ', #text, '\r\n\r\n', text)
-  io.flush()
 end
 
 return function()

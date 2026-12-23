@@ -211,6 +211,7 @@ says('60 5 * * * cron')
 local leap = cron.next(assert(cron.parse('0 0 29 2 */7')), time.days(2089, 1, 1), 0, 1)
 check('leap days', { time.date(leap[1].days) }, { 2128, 2, 29 })
 says("cron.schedule('*/5 * * * *', job)", '*/5 * * * *', 'every 5 minutes')
+says('"0 5 * * * *".to_owned()', '0 5 * * * *', 'every hour at :05')
 says('{"cron": "0 0 * * 0"}', '0 0 * * 0', 'at 00:00 every sunday')
 for text, want in pairs({
   ['Mon..Fri 09:00'] = 'at 09:00, monday to friday',
@@ -735,6 +736,25 @@ if vim.lsp.enable then
     { start = { line = 0, character = 20 }, ['end'] = { line = 0, character = 30 } }, -- the emoji counts as 2
   })
   check('which stays quiet about plain numbers', hover(12), nil)
+
+  vim.cmd.edit('wrong.c')
+  vim.bo.filetype = 'c'
+  local function warnings()
+    vim.wait(2000, function()
+      return #vim.diagnostic.get(0) > 0
+    end)
+    return vim.tbl_map(function(d) return { d.lnum, d.col, d.end_col, d.severity, d.message } end, vim.diagnostic.get(0))
+  end
+  vim.api.nvim_buf_set_lines(0, 0, 1, false, { '', 'wait(3 * 60000); // ü: 1 minute', 'wait(3 * 60000); /* 1 minute */' })
+  check('warnings for wrong comments', warnings(), {
+    { 2, 20, 28, vim.diagnostic.severity.WARN, '3 * 60000 is 3 minutes, the comment says 1 minute' },
+  })
+  vim.api.nvim_buf_set_lines(0, 2, 3, false, { 'wait(1 * 60000); /* 1 minute */' })
+  vim.wait(2000, function()
+    return #vim.diagnostic.get(0) == 0
+  end)
+  check('which go away', vim.diagnostic.get(0), {})
+  vim.cmd.bwipeout({ bang = true })
 end
 
 vim.bo.filetype = ''
@@ -784,6 +804,77 @@ check('values without plain numbers', parts('took 12345 at 1767225600, Exited (1
 check('any value at a column', parts('took 12345 at 1767225600, Exited (137)', 6), { '12345' })
 check('nothing at a column', parts('took 12345 at 1767225600', 2), {})
 
+-- comments that say something else than the value in front of them
+local checker = require('whatis.check')
+local function compare(path, line, above, below)
+  local finds, right = checker.lines({ above or '', line, below }, path)
+  return finds[1] and checker.message(finds[1].lie) or right > 0 and 'right' or 'nothing'
+end
+for _, case in ipairs({
+  { 'a.ts', 'maxAge: 60 * 60 * 24 * 7, // 1 day', '60 * 60 * 24 * 7 is 7 days, the comment says 1 day' },
+  { 'a.ts', 'const TIMEOUT = 3 * 60000 // 1 minute', '3 * 60000 is 3 minutes, the comment says 1 minute' },
+  { 'a.ts', "expiresIn: '7d', // 30 days", '7d is 7 days, the comment says 30 days' },
+  { 'a.js', 'timeout: 10 * 60 * 60 * 1000 // 10 minutes', '10 * 60 * 60 * 1000 is 10 hours, the comment says 10 minutes' },
+  { 'a.js', 'new Date(now - 30 * 24 * 60 * 60 * 1000), // 7 days ago', '30 * 24 * 60 * 60 * 1000 is 30 days, the comment says 7 days' },
+  { 'a.js', 'wait(30 * 60 * 1000) // 1 hour 30 minutes', '30 * 60 * 1000 is 30 minutes, the comment says 1 hour 30 minutes' },
+  { 'a.php', "'max-age' => 10 * 60 * 60, // 10 min, max age for chrome", '10 * 60 * 60 is 10 hours, the comment says 10 min' },
+  { 'a.go', 'const timeout = 5 * time.Minute // 10 minutes', '5 * time.Minute is 5 minutes, the comment says 10 minutes' },
+  { 'a.go', 'maxBuffer = 128 << 20 // 64MB (64*1024*1024)', '128 << 20 is 128 MB, the comment says 64MB' },
+  { 'a.rs', 'timeout: Duration::from_secs(60), // 5 minutes', 'Duration::from_secs(60) is 1 minute, the comment says 5 minutes' },
+  { 'a.java', 'static final int MAX = 64 * 1024 * 1024; //64KB', '64 * 1024 * 1024 is 64 MB, the comment says 64KB' },
+  { 'a.java', 'wait(TimeUnit.MINUTES.toMillis(5)); // 10 minutes', 'TimeUnit.MINUTES.toMillis(5) is 5 minutes, the comment says 10 minutes' },
+  { 'a.cc', 'constexpr auto kTimeoutMs = 6000; // 4 seconds timeout', '6000 is 6 seconds, the comment says 4 seconds' },
+  { 'a.h', '.double_click_us = 240000,  // 150ms', '240000 is 240 ms, the comment says 150ms' },
+  { 'a.h', '#define BLOCKSIZE_MAX 0x3200000 /* 32MB */', '0x3200000 is 50 MB, the comment says 32MB' },
+  { 'a.py', 'timeout = 14400  # 3 hours', '14400 is 4 hours, the comment says 3 hours' },
+  { 'a.rb', 'expires_in: 5.minutes # 10 minutes', '5.minutes is 5 minutes, the comment says 10 minutes' },
+  { 'a.sh', 'sleep 300 # 10 min', '300 is 5 minutes, the comment says 10 min' },
+  { 'a.yml', '  interval: 5m # every 10 minutes', '5m is 5 minutes, the comment says 10 minutes' },
+  { 'a.yml', '  memory: 512Mi # 1GB', '512Mi is 512 MB, the comment says 1GB' },
+  -- these are right
+  { 'a.js', 'maxAge: 60 * 60 * 24 * 7 // a week' },
+  { 'a.js', 'setTimeout(poll, 5 * 60 * 1000) // ~5 minutes' },
+  { 'a.js', 'wait(5400) // 1 hour 30 minutes' },
+  { 'a.js', 'const day = 86400 // 24h' },
+  { 'a.js', 'const limit = 1 << 20 // 1 MiB' },
+  { 'a.js', 'const limit = 5e6 // 5MB' },
+  { 'a.c', '#define SIZE 65536 /* 64K */' },
+  { 'a.c', 'usleep(500000); // 500ms' },
+  { 'a.go', 'time.Sleep(90 * time.Second) // 1.5 minutes' },
+  { 'a.py', 'timedelta(days=1, hours=12)  # 36 hours' },
+  { 'a.py', 'timeout = 99999  # about 27 hours' },
+  { 'a.py', 'expires = 15552000  # 6 months' },
+  -- and these can't be compared
+  { 'a.js', 'const frames = 60 // 1 second', 'nothing' },
+  { 'a.js', 'const pages = 12 // 5 minutes', 'nothing' },
+  { 'a.js', 'wait(5 * step * 1000) // 10 seconds', 'nothing' },
+  { 'a.js', 'wait(end - 1000) // 10 seconds', 'nothing' },
+  { 'a.js', 'wait(60000) // 5 times longer than before', 'nothing' },
+  { 'a.js', "get('https://example.com/60') // 10 seconds", 'nothing' },
+  { 'a.js', 'const text = "60 // 5 minutes"', 'nothing' },
+  { 'a.c', 'x = 0x40; // 5 minutes', 'nothing' },
+  { 'a.js', 'wait(60000 // 10 minutes', 'nothing', above = 'wait(10 *' },
+  { 'a.js', 'wait(60 // 10 minutes', 'nothing', below = '  * 10 * 1000)' },
+  { 'a.md', 'wait 60 // 5 minutes', 'nothing' },
+  -- schedules
+  { 'a.yml', "- cron: '0 */12 * * *' # Run every 4 hours", '0 */12 * * * is every 12 hours, the comment says every 4 hours' },
+  { 'a.yml', "- cron: '30 6 * * *'", '30 6 * * * is at 06:30 every day, the comment says every weekday', above = '  # every weekday at 6:30' },
+  { 'a.yml', "- cron: '0 9 * * *' # 6 AM UTC", '0 9 * * * is at 09:00 every day, the comment says 6 AM UTC' },
+  { '.github/workflows/a.yml', "- cron: '0 8 * * 1-5' # 8am ET", '0 8 * * 1-5 is at 08:00 UTC, monday to friday, the comment says 8am ET' },
+  { 'a.go', 'spec := "0 30 * * * *" // every half hour', '0 30 * * * * is every hour at :30, the comment says every half hour' },
+  { 'a.yml', "- cron: '0 0 * * 1' # every sunday", '0 0 * * 1 is at 00:00 every monday, the comment says sunday' },
+  { 'a.yml', "- cron: '0 */6 * * *' # every 6 hours" },
+  { 'a.yml', "- cron: '0 5 1,15 * *' # 05:00 UTC on the 1st and 15th of every month" },
+  { 'a.yml', "- cron: '0 0 1 */6 *' # every 6 months" },
+  { 'a.yml', "- cron: '0 9 * * 1-5' # daily, but not on weekends", 'nothing' },
+  { '.github/workflows/a.yml', "- cron: '0 13 * * 1-5' # 8am ET" },
+  { '.github/workflows/a.yml', "- cron: '0 8 * * 1-5' # 8am ET", 'nothing', below = '  timezone: America/New_York' },
+  { 'a.yml', "- cron: '0 7 * * 1' # after the nightly jobs", 'nothing' },
+  { 'a.yml', "- cron: '0 0 * * 1' # Sunday night (Monday 00:00 UTC)" },
+}) do
+  check('comment: ' .. (case.above or '') .. case[2], compare(case[1], case[2], case.above, case.below), case[3] or 'right')
+end
+
 -- the command for terminals. with $WAT it's the one that runs without neovim
 local function run_wat(args, stdin)
   local command = vim.env.WAT and { vim.env.WAT } or { vim.v.progpath, '-l', 'bin/wat' }
@@ -813,7 +904,11 @@ local function talk(messages)
   end
   for text in (run_wat({ '--lsp' }, input).stdout .. 'Content-Length'):gmatch('%d[\r\n]+(.-)Content%-Length') do
     local reply = vim.json.decode(text, { luanil = { object = true } })
-    replies[reply.id] = reply.result or reply.error or 'nothing'
+    if reply.id then
+      replies[reply.id] = reply.result or reply.error or 'nothing'
+    else
+      replies.sent = vim.list_extend(replies.sent or {}, { reply })
+    end
   end
   return replies
 end
@@ -841,6 +936,61 @@ check('notes as hints', replies[6], { { position = { line = 1, character = 19 },
 check('hover after a change', replies[8].range, { start = { line = 0, character = 6 }, ['end'] = { line = 0, character = 10 } })
 check('a request it does not know', replies[9].code, -32601)
 check('shutdown', replies[10], 'nothing')
+check('no warnings for editors without them', replies.sent, nil)
+
+local sent = talk({
+  { 'initialize', { capabilities = { textDocument = { publishDiagnostics = vim.empty_dict() } } }, true },
+  { 'textDocument/didOpen', { textDocument = { uri = file.uri, languageId = 'c', version = 1, text = '\r\nf("ü", 5 * 60); // 1 minute\r\n' } } },
+  { 'textDocument/didClose', { textDocument = file } },
+}).sent
+check('warnings for wrong comments', vim.tbl_map(function(m) return m.params end, sent), {
+  { uri = file.uri, diagnostics = { {
+    range = { start = { line = 1, character = 19 }, ['end'] = { line = 1, character = 27 } },
+    message = '5 * 60 is 5 minutes, the comment says 1 minute', severity = 2, source = 'whatis',
+  } } },
+  { uri = file.uri, diagnostics = {} },
+})
+
+-- the comments of a whole folder
+local folder = vim.fn.tempname()
+for path, text in pairs({
+  ['src/a.ts'] = 'wait(3 * 60000) // 1 minute\r\nwait(60000) // 1 minute\r\n',
+  ['.github/workflows/b.yml'] = "on:\n  schedule:\n    # every 4 hours\n    - cron: '0 */12 * * *'\n",
+  ['node_modules/c.js'] = 'wait(3 * 60000) // 1 minute\n',
+  ['d.js'] = 'wait(3 * 60000) // 1 minute\0\n',
+}) do
+  vim.fn.mkdir(vim.fs.dirname(folder .. '/' .. path), 'p')
+  local out = assert(io.open(folder .. '/' .. path, 'wb'))
+  out:write(text)
+  out:close()
+end
+local function in_folder(paths)
+  local out = wat(vim.list_extend({ '--check' }, paths))
+  return { (out[1]:gsub(vim.pesc(folder .. '/'), '')), out[2] }
+end
+local finds = {
+  '.github/workflows/b.yml:3:7: 0 */12 * * * is every 12 hours, the comment says every 4 hours\n'
+    .. 'src/a.ts:1:20: 3 * 60000 is 3 minutes, the comment says 1 minute\n', 1,
+}
+check('wat --check with a folder', in_folder({ folder }), finds)
+check('and with a file', in_folder({ folder .. '/node_modules/c.js' }), { 'node_modules/c.js:1:20: 3 * 60000 is 3 minutes, the comment says 1 minute\n', 1 })
+check('and with nothing wrong', in_folder({ folder .. '/d.js' }), { '', 0 })
+check('and without the file', in_folder({ folder .. '/e.js' }), { '', 2 })
+if vim.system({ 'git', 'init', '-q', folder }):wait().code == 0 then
+  check('and with git', in_folder({ folder }), finds)
+end
+if not vim.env.WAT then
+  vim.cmd.Whatis({ 'check', folder })
+  vim.wait(5000, function()
+    return #vim.fn.getqflist() > 0
+  end)
+  check(':Whatis check', vim.tbl_map(function(item) return { item.lnum, item.col, item.text } end, vim.fn.getqflist()), {
+    { 3, 7, '0 */12 * * * is every 12 hours, the comment says every 4 hours' },
+    { 1, 20, '3 * 60000 is 3 minutes, the comment says 1 minute' },
+  })
+  vim.cmd.cclose()
+end
+vim.fn.delete(folder, 'rf')
 
 -- notes only exist on a real screen, so this needs a second nvim with one
 local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })

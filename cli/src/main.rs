@@ -26,6 +26,29 @@ fn run() -> Result<()> {
         lua.create_function(|_, text: Text| Ok(text.to_string_lossy().width()))?,
     )?;
     outside.set(
+        "stat",
+        lua.create_function(|_, path: String| {
+            Ok(std::fs::metadata(path)
+                .ok()
+                .map(|m| if m.is_dir() { "directory" } else { "file" }))
+        })?,
+    )?;
+    outside.set(
+        "list",
+        lua.create_function(|_, path: String| {
+            let mut found = Vec::new();
+            for entry in std::fs::read_dir(path)?.flatten() {
+                let kind = match entry.file_type()? {
+                    kind if kind.is_dir() => "directory",
+                    kind if kind.is_file() => "file",
+                    _ => "link",
+                };
+                found.push([entry.file_name().to_string_lossy().into_owned(), kind.into()]);
+            }
+            Ok(found)
+        })?,
+    )?;
+    outside.set(
         "run",
         lua.create_function(|lua, args: Variadic<String>| {
             let out = Command::new(&args[0]).args(&args[1..]).output();

@@ -13,7 +13,10 @@ return function(dispatchers)
   local closed, id = false, 0
   local handlers = {
     initialize = function()
-      return { capabilities = { hoverProvider = true, positionEncoding = encoding }, serverInfo = { name = 'whatis' } }
+      return {
+        capabilities = { hoverProvider = true, positionEncoding = encoding, textDocumentSync = { openClose = true, change = 2 } },
+        serverInfo = { name = 'whatis' },
+      }
     end,
     ['textDocument/hover'] = function(params)
       local uri, row = params.textDocument.uri, params.position.line
@@ -32,6 +35,32 @@ return function(dispatchers)
       }
     end,
   }
+  local warned = {} ---@type table<string, boolean>
+
+  -- warnings for comments that say something else than the value in front of them
+  local function warn(uri)
+    local buf = not closed and uri ~= 'file://' and to_buf(uri) -- that's a buffer without a name
+    if not buf or not vim.api.nvim_buf_is_loaded(buf) then
+      return
+    end
+    local found = vim.tbl_map(function(find)
+      local line, row = vim.api.nvim_buf_get_lines(buf, find.row - 1, find.row, false)[1], find.row - 1
+      return {
+        range = {
+          start = { line = row, character = vim.str_utfindex(line, encoding, find.lie.s - 1, false) },
+          ['end'] = { line = row, character = vim.str_utfindex(line, encoding, find.lie.e, false) },
+        },
+        severity = vim.diagnostic.severity.WARN,
+        source = 'whatis',
+        message = require('whatis.check').message(find.lie),
+      }
+    end, require('whatis').wrong(buf))
+    if #found > 0 or warned[uri] then
+      warned[uri] = #found > 0 or nil
+      dispatchers.notification('textDocument/publishDiagnostics', { uri = uri, diagnostics = found })
+    end
+  end
+
   return {
     request = function(method, params, callback)
       id = id + 1
@@ -41,10 +70,14 @@ return function(dispatchers)
       end)
       return true, request
     end,
-    notify = function(method)
+    notify = function(method, params)
       if method == 'exit' and not closed then
         closed = true
         dispatchers.on_exit(0, 0)
+      elseif method == 'textDocument/didOpen' or method == 'textDocument/didChange' then
+        vim.schedule(function()
+          warn(params.textDocument.uri)
+        end)
       end
       return true
     end,
