@@ -24,13 +24,15 @@ local function change(on, args)
       on = {}
     elseif n < 10 then
       on[n] = code
+    elseif n == 21 then
+      on[4] = code
     elseif n == 22 then
       on[1], on[2] = nil, nil
     elseif n > 22 and n < 30 then
       on[n - 20] = nil
-    elseif n < 40 or (n >= 90 and n < 98) then
+    elseif (n >= 30 and n < 40) or (n >= 90 and n < 98) then
       on[38] = n ~= 39 and code or nil
-    elseif n < 50 or (n >= 100 and n < 108) then
+    elseif (n >= 40 and n < 50) or (n >= 100 and n < 108) then
       on[48] = n ~= 49 and code or nil
     elseif n == 58 or n == 59 then
       on[58] = n == 58 and code or nil
@@ -44,7 +46,8 @@ end
 ---@field text string without any codes
 ---@field looks { at: integer, codes: string }[] which colors and styles are on from where, like ;1;31
 ---@field breaks table<integer, true> where the terminal went on in the next row
----@field values? { from: integer, to: integer, row?: integer, column?: integer }[]
+---@field row? integer the first one it's in
+---@field values? whatis.Value[]
 
 local skipped = { '^\27%[[%d;:<=>?]*[ -/]*[@-~]', '^\27[%]P_^][^\7\27]*[\7\27]\\?', '^\27?.' }
 
@@ -186,7 +189,7 @@ end
 ---@return integer row
 ---@return integer column
 function View:place(n, value)
-  local row = self.lines[n].row
+  local row = self.lines[n].row or 1
   while value.from > self.rows[row].to do
     row = row + 1
   end
@@ -235,8 +238,11 @@ function View:move(step)
   local best
   while true do
     n, value = self:after(n, value, step)
+    if not value or value == self.value then
+      break
+    end
     local r, c = self:place(n, value)
-    if (r - row) * step < 0 or value == self.value or (best and best.row ~= r) then
+    if (r - row) * step < 0 or (best and best.row ~= r) then
       break
     elseif r ~= row and (not best or math.abs(c - column) < best.off) then
       best = { n = n, value = value, row = r, off = math.abs(c - column) }
