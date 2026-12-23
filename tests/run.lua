@@ -797,6 +797,8 @@ check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {
   '0 9 * * 1 ~/a  at 09:00 every monday\n\nh = 0x5f3759df  the fast inverse square root from quake iii\n', 0,
 })
 
+local cargo = table.concat(vim.fn.readfile('cli/Cargo.toml'), '\n')
+check('wat --version', run_wat({ '--version' }).stdout, 'wat ' .. cargo:match('version = "(.-)"') .. '\n')
 check('wat with windows line ends', run_wat({}, 'h = 0x5f3759df\r\n').stdout:gsub('\r+\n', '\r\n'), 'h = 0x5f3759df  the fast inverse square root from quake iii\r\n')
 
 -- the language server for other editors

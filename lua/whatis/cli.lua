@@ -1,6 +1,8 @@
 -- what bin/wat does
 local whatis = require('whatis')
 
+local version = '0.7.0' -- the same as in cli/Cargo.toml
+
 local colorful = vim.uv.guess_handle(1) == 'tty' and (vim.env.NO_COLOR or '') == ''
 local codes = { bold = 1, italic = 3, underline = 4, reverse = 7, strikethrough = 9 }
 
@@ -144,6 +146,8 @@ return function(args)
     require('whatis.look')(io.read('*a'), args[2], explained)
   elseif args[1] == '--lsp' then
     require('whatis.stdio')()
+  elseif args[1] == '--version' or args[1] == '-V' then
+    io.stdout:write('wat ', version, '\n')
   elseif args[1] and not args[1]:find('^%-%-?h') then
     explain(table.concat(args, ' '))
   elseif args[1] or vim.uv.guess_handle(0) == 'tty' then
