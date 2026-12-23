@@ -355,10 +355,11 @@ function M.notes(line, file)
   local hits = vim.tbl_filter(function(hit)
     return hit.rank < 2 and hit.answer.short ~= nil
   end, scan(wanted, context(file or 0, line)))
-  local notes = {}
+  local notes, lower = {}, line:lower()
   for _, hit in ipairs(hits) do
-    if not vim.list_contains(notes, hit.answer.short) then
-      notes[#notes + 1] = hit.answer.short
+    local note = hit.answer.short
+    if not vim.list_contains(notes, note) and not lower:find(note:lower(), 1, true) then -- there can be a comment that says the same
+      notes[#notes + 1] = note
     end
   end
   return #notes > 0 and table.concat(notes, ' · ') or nil

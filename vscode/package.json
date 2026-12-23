@@ -1,0 +1,53 @@
+{
+  "name": "whatis",
+  "displayName": "whatis",
+  "description": "hover over a magic number, unix time, cron schedule or token and see what it means. warns when a comment says something else than the number next to it.",
+  "version": "0.9.0",
+  "publisher": "cole-godfrey",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Cole-Godfrey/whatis.nvim"
+  },
+  "homepage": "https://cole-godfrey.github.io/whatis.nvim/",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Linters", "Other"],
+  "keywords": ["magic number", "cron", "crontab", "unix timestamp", "epoch", "jwt", "base64", "chmod", "exit code", "comments"],
+  "icon": "icon.png",
+  "type": "commonjs",
+  "main": "./dist/node.js",
+  "browser": "./dist/web.js",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "whatis.check",
+        "title": "whatis: look for wrong comments in this folder"
+      }
+    ],
+    "configuration": {
+      "title": "whatis",
+      "properties": {
+        "whatis.notes": {
+          "type": "boolean",
+          "default": true,
+          "description": "write what a value means at the end of its line"
+        },
+        "whatis.check": {
+          "type": "boolean",
+          "default": true,
+          "description": "warn when a comment says something else than the number or the schedule next to it"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "node build.mjs"
+  }
+}

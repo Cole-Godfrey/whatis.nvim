@@ -1,21 +1,15 @@
 // puts the whole site into web/site
-import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { build } from 'esbuild'
 import { Lua } from 'wasmoon-lua5.1'
+import { bundle } from './bundle.js'
 
 process.chdir(import.meta.dirname)
 await rm('site', { recursive: true, force: true })
 await mkdir('site')
 const read = (file) => readFile(file, 'utf8')
 
-// the plugin's own files in one, behind a stand-in for the parts of neovim they use
-let code = await read('../cli/vim.lua')
-const unused = /(cli|graph|look|server|stdio)\.lua$/
-for (const file of (await readdir('../lua', { recursive: true })).filter((f) => f.endsWith('.lua') && !unused.test(f)).sort()) {
-  const name = file.replace(/([/\\]init)?\.lua$/, '').replace(/[/\\]/g, '.')
-  code += `\npackage.preload['${name}'] = function(...)\n${await read('../lua/' + file)}\nend\n`
-}
-code += await read('ask.lua')
+const code = await bundle(/(cli|graph|look|server|stdio)\.lua$/) + await read('ask.lua')
 await writeFile('site/whatis.txt', code)
 
 await build({

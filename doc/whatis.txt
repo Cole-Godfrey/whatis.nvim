@@ -141,9 +141,10 @@ they're about, like these: >
 `wat --check` prints them for every file that git knows in this folder, or for
 the files and folders you give it. it returns 1 when it finds one, so it can
 run in ci. |:Whatis-check| puts them into the |quickfix| list, and with
-`vim.lsp.enable('whatis')` they show up as warnings while you write. it only
-says something when it's sure what the number is, so it misses some. write
-`wat-ignore` into a comment that it should leave alone.
+`vim.lsp.enable('whatis')` they show up as warnings while you write, and |gra|
+on one of them writes what's right. it only says something when it's sure what
+the number is, so it misses some. write `wat-ignore` into a comment that it
+should leave alone.
 
 ==============================================================================
 settings                                       *whatis-setup* *whatis.setup()*

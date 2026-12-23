@@ -5,18 +5,38 @@ local to_buf = vim.uri and vim.uri.to_buf or vim.uri_to_bufnr
 -- columns are counted in utf-16 because most servers do, and neovim warns when they don't agree
 local encoding = 'utf-16'
 
--- a language server that only knows hover and runs inside neovim, so K shows what a value
--- means next to what the other servers say. stdio.lua is the one for other editors
+-- a language server that runs inside neovim, so K shows what a value means next to what the
+-- other servers say. stdio.lua is the one for other editors
 ---@param dispatchers vim.lsp.rpc.Dispatchers
 ---@return table client with the functions neovim needs to talk to a server
 return function(dispatchers)
   local closed, id = false, 0
+
+  local function diagnostic(buf, find)
+    local line, row = vim.api.nvim_buf_get_lines(buf, find.row - 1, find.row, false)[1], find.row - 1
+    return {
+      range = {
+        start = { line = row, character = vim.str_utfindex(line, encoding, find.lie.s - 1, false) },
+        ['end'] = { line = row, character = vim.str_utfindex(line, encoding, find.lie.e, false) },
+      },
+      severity = vim.diagnostic.severity.WARN,
+      source = 'whatis',
+      message = require('whatis.check').message(find.lie),
+    }
+  end
+
   local handlers = {
     initialize = function()
       return {
-        capabilities = { hoverProvider = true, positionEncoding = encoding, textDocumentSync = { openClose = true, change = 2 } },
+        capabilities = {
+          hoverProvider = true, codeActionProvider = true, positionEncoding = encoding, textDocumentSync = { openClose = true, change = 2 },
+        },
         serverInfo = { name = 'whatis' },
       }
+    end,
+    ['textDocument/codeAction'] = function(params)
+      local buf = to_buf(params.textDocument.uri)
+      return require('whatis.check').actions(require('whatis').wrong(buf), params, function(find) return diagnostic(buf, find) end)
     end,
     ['textDocument/hover'] = function(params)
       local uri, row = params.textDocument.uri, params.position.line
@@ -43,18 +63,7 @@ return function(dispatchers)
     if not buf or not vim.api.nvim_buf_is_loaded(buf) then
       return
     end
-    local found = vim.tbl_map(function(find)
-      local line, row = vim.api.nvim_buf_get_lines(buf, find.row - 1, find.row, false)[1], find.row - 1
-      return {
-        range = {
-          start = { line = row, character = vim.str_utfindex(line, encoding, find.lie.s - 1, false) },
-          ['end'] = { line = row, character = vim.str_utfindex(line, encoding, find.lie.e, false) },
-        },
-        severity = vim.diagnostic.severity.WARN,
-        source = 'whatis',
-        message = require('whatis.check').message(find.lie),
-      }
-    end, require('whatis').wrong(buf))
+    local found = vim.tbl_map(function(find) return diagnostic(buf, find) end, require('whatis').wrong(buf))
     if #found > 0 or warned[uri] then
       warned[uri] = #found > 0 or nil
       dispatchers.notification('textDocument/publishDiagnostics', { uri = uri, diagnostics = found })

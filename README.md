@@ -1,6 +1,6 @@
 # whatis.nvim
 
-put your cursor on a magic number and see what it means. works in neovim, [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
+put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -152,7 +152,7 @@ src/session.ts:14:32: 60 * 60 * 24 * 7 is 7 days, the comment says 1 day
 src/upload.go:28:38: 128 << 20 is 128 MB, the comment says 64MB
 ```
 
-it goes through every file that git knows, or the files and folders you name. if it complains about something that's fine, write `wat-ignore` into that comment. in neovim, `:Whatis check` puts the same into the quickfix list, and `vim.lsp.enable('whatis')` shows it as a warning while you write.
+it goes through every file that git knows, or the files and folders you name. if it complains about something that's fine, write `wat-ignore` into that comment. in neovim, `:Whatis check` puts the same into the quickfix list, and with `vim.lsp.enable('whatis')` you get a warning while you write, and `gra` on it writes what's right.
 
 ![a typescript file in neovim with a yellow warning behind four lines, like "60 * 60 * 24 * 7 is 7 days, the comment says 1 day"](.github/check.png)
 
@@ -162,8 +162,14 @@ in a github workflow, these steps fail when there's a wrong one, and show it nex
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: Cole-Godfrey/whatis.nvim@v0.8.0
+- uses: Cole-Godfrey/whatis.nvim@v0.9.0
 ```
+
+## in vs code
+
+![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment says 30 minutes behind 60 * 60 * 1000, and a quick fix writes 1 hour](.github/vscode.gif)
+
+get [whatis.vsix](https://github.com/Cole-Godfrey/whatis.nvim/releases/latest/download/whatis.vsix) and install it with `code --install-extension whatis.vsix`, or with "install from vsix" in the menu of the extensions. it needs nothing else and also works in editors made from vs code, like cursor.
 
 ## in kitty
 
@@ -215,7 +221,7 @@ set -g @whatis-look e
 
 ## in helix and other editors
 
-`wat --lsp` is a language server. it answers when you ask for the docs of what's under your cursor (`space` `k` in helix), sends the notes as inlay hints and warns about [wrong comments](#wrong-comments):
+`wat --lsp` is a language server. it answers when you ask for the docs of what's under your cursor (`space` `k` in helix), sends the notes as inlay hints and warns about [wrong comments](#wrong-comments), which it can also fix:
 
 ![space k on 0x5f3759df in helix says it's the fast inverse square root from quake iii, and the other lines have notes at the end](.github/helix.png)
 

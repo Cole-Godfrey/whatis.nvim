@@ -755,7 +755,12 @@ if vim.lsp.enable then
   check('warnings for wrong comments', warnings(), {
     { 2, 20, 28, vim.diagnostic.severity.WARN, '3 * 60000 is 3 minutes, the comment says 1 minute' },
   })
-  vim.api.nvim_buf_set_lines(0, 2, 3, false, { 'wait(1 * 60000); /* 1 minute */' })
+  vim.api.nvim_win_set_cursor(0, { 3, 0 })
+  vim.lsp.buf.code_action({ apply = true })
+  local fixed = vim.wait(2000, function()
+    return vim.fn.getline(3) == 'wait(3 * 60000); /* 3 minutes */'
+  end)
+  check('which can be fixed', fixed or vim.fn.getline(3), true)
   vim.wait(2000, function()
     return #vim.diagnostic.get(0) == 0
   end)
@@ -783,6 +788,9 @@ for line, note in pairs({
 }) do
   check('note for ' .. line, whatis.notes(line) or 'nothing', note)
 end
+
+check('a note', whatis.notes('timeout = 15 * 60 * 1000'), '15 minutes')
+check('no note if a comment says the same', whatis.notes('timeout = 15 * 60 * 1000 // 15 Minutes'), nil)
 
 for text, want in pairs({
   deadbeef = 'well-known number',
@@ -959,6 +967,8 @@ check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {
 
 local cargo = table.concat(vim.fn.readfile('cli/Cargo.toml'), '\n')
 check('wat --version', vim.trim(run_wat({ '--version' }).stdout), 'wat ' .. cargo:match('version = "(.-)"'))
+local package = vim.json.decode(table.concat(vim.fn.readfile('vscode/package.json'), '\n'))
+check('the same version for vs code', package.version, cargo:match('version = "(.-)"'))
 check('wat with windows line ends', run_wat({}, 'h = 0x5f3759df\r\n').stdout:gsub('\r+\n', '\r\n'), 'h = 0x5f3759df  the fast inverse square root from quake iii\r\n')
 
 -- the language server for other editors
@@ -992,7 +1002,9 @@ local replies = talk({
   { 'shutdown', nil, true },
   { 'exit' },
 })
-check('server says what it can do', replies[1].capabilities, { hoverProvider = true, inlayHintProvider = true, positionEncoding = 'utf-16', textDocumentSync = 1 })
+check('server says what it can do', replies[1].capabilities, {
+  codeActionProvider = true, hoverProvider = true, inlayHintProvider = true, positionEncoding = 'utf-16', textDocumentSync = 1,
+})
 check('hover', replies[4], {
   contents = { kind = 'markdown', value = '**well-known number**\n```text\nmeans    the fast inverse square root from quake iii\ndecimal  1,597,463,007\n```' },
   range = { start = { line = 1, character = 8 }, ['end'] = { line = 1, character = 18 } },
@@ -1009,13 +1021,26 @@ local sent = talk({
   { 'textDocument/didOpen', { textDocument = { uri = file.uri, languageId = 'c', version = 1, text = '\r\nf("ü", 5 * 60); // 1 minute\r\n' } } },
   { 'textDocument/didClose', { textDocument = file } },
 }).sent
-check('warnings for wrong comments', vim.tbl_map(function(m) return m.params end, sent), {
+check('warnings in other editors', vim.tbl_map(function(m) return m.params end, sent), {
   { uri = file.uri, diagnostics = { {
     range = { start = { line = 1, character = 19 }, ['end'] = { line = 1, character = 27 } },
     message = '5 * 60 is 5 minutes, the comment says 1 minute', severity = 2, source = 'whatis',
   } } },
   { uri = file.uri, diagnostics = {} },
 })
+
+local function fixes(uri, text)
+  local range = { start = { line = 0, character = 0 }, ['end'] = { line = 0, character = 0 } }
+  local actions = talk({
+    { 'initialize', { capabilities = vim.empty_dict() }, true },
+    { 'textDocument/didOpen', { textDocument = { uri = uri, languageId = '', version = 1, text = text } } },
+    { 'textDocument/codeAction', { textDocument = { uri = uri }, range = range, context = { diagnostics = {} } }, true },
+  })[3]
+  return vim.tbl_map(function(a) return { a.title, a.edit.changes[uri][1].range.start.character, a.edit.changes[uri][1].newText } end, actions)
+end
+check('a fix', fixes('file:///a.ts', 'wait(3 * 60000) // 1 minute\nwait(5 * 60000) // 1 minute'), { { 'write "3 minutes"', 19, '3 minutes' } })
+check('a fix for a schedule', fixes('file:///a.yml', "- cron: '0 */12 * * *' # every 4 hours"), { { 'write "every 12 hours"', 25, 'every 12 hours' } })
+check('no fix if it takes more than that', fixes('file:///a.yml', "- cron: '0 9 * * *' # at 6 AM UTC"), {})
 
 -- the comments of a whole folder
 local folder = vim.fn.tempname()

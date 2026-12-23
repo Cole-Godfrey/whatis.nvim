@@ -36,3 +36,20 @@ jobs:
           cp cli/target/release/wat ${{ matrix.name }}
           ./${{ matrix.name }} 0x5f3759df
           gh release upload ${{ github.event.release.tag_name }} ${{ matrix.name }}
+
+  vscode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: package
+        run: |
+          npm ci --prefix web
+          cd vscode
+          npx --yes @vscode/vsce@4.1.1 package --out whatis.vsix
+      - name: upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload ${{ github.event.release.tag_name }} vscode/whatis.vsix

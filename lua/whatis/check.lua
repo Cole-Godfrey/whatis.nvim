@@ -1055,6 +1055,36 @@ end
 -- other people's code
 local skipped = set('node_modules vendor third_party thirdparty 3rdparty')
 
+-- what the comment should say, if other words in the same place are enough
+---@param lie whatis.Lie
+---@return string?
+local function fix(lie)
+  if cron.find(lie.value, 1) and not (lie.says:lower():find('^every ') and lie.is:find('^every [%w ]+$') and not lie.is:find(' at ')) then
+    return -- '9:30 utc' would become 'at 10:30 utc every sunday'
+  end
+  return lie.is
+end
+
+-- the same for a language server, which can put it in for you
+---@param finds whatis.Find[]
+---@param params table what the editor asked
+---@param diagnostic fun(find: whatis.Find): table
+---@return table[]
+function M.actions(finds, params, diagnostic)
+  local actions = {}
+  for _, find in ipairs(finds) do
+    local text = fix(find.lie)
+    if text and find.row > params.range.start.line and find.row <= params.range['end'].line + 1 then
+      local wrong = diagnostic(find)
+      actions[#actions + 1] = {
+        title = 'write "' .. text .. '"', kind = 'quickfix', diagnostics = { wrong }, isPreferred = true,
+        edit = { changes = { [params.textDocument.uri] = { { range = wrong.range, newText = text } } } },
+      }
+    end
+  end
+  return actions
+end
+
 ---@param path string
 function M.is_skipped(path)
   for part in path:gmatch('[^/\\]+') do
