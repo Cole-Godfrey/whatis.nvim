@@ -20,10 +20,7 @@ local callers = {
   '%f[%w]pattern%.%l+%(%s*$', 'preg_[%w_]+%(%s*%[?%s*$', '=~%s*$', '%f[%w]regexp_%w+%([^,]+,%s*$', '%f[%w]%l*regexp?%([^,"\'`]*$',
 }
 
-local slashed = {
-  javascript = true, typescript = true, javascriptreact = true, typescriptreact = true, vue = true, svelte = true, astro = true, html = true,
-  ruby = true, eruby = true, perl = true, awk = true, coffee = true, groovy = true, crystal = true,
-}
+local slashed = { javascript = true, html = true, ruby = true, perl = true, awk = true, crystal = true }
 local before_slash = {
   ['return'] = true, case = true, when = true, ['if'] = true, unless = true, ['elsif'] = true, ['and'] = true, ['or'] = true, ['not'] = true,
   split = true, ['typeof'] = true, ['in'] = true, ['of'] = true, ['else'] = true, puts = true, ['yield'] = true, ['while'] = true,
@@ -92,39 +89,13 @@ local function closing(line, at, slash)
   end
 end
 
--- each string in a line, and whether a backslash in it is only a backslash
-local function strings(line)
-  local list, i = {}, 1
-  while true do
-    local s = line:find('["\'`]', i)
-    if not s then
-      return list
-    end
-    local quote, prefix = line:sub(s, s), line:sub(1, s - 1):match('%f[%w]%a+$') or line:sub(s - 1, s - 1)
-    local e = s + 1
-    if prefix:find('^%a') and not prefix:find('^[rRbBuUfFL]+$') or line:find('^"%$%(', s) then -- don't, and "$(date)"
-      i = s + 1
-    else
-      while e <= #line and line:sub(e, e) ~= quote do
-        e = e + (line:sub(e, e) == '\\' and 2 or 1)
-      end
-      if e <= #line then
-        list[#list + 1] = { s = s + 1, e = e - 1, raw = prefix:find('[rR@]') ~= nil or quote == '`', filled = prefix:find('[fF$]') ~= nil }
-        i = e + 1
-      else
-        i = s + 1
-      end
-    end
-  end
-end
-
 -- like "^$name", "#{name}" and "{{ name }}". nothing can match a letter behind the end
 local function template(text)
   return text:find('[$#]{') or text:find('{{') or (' ' .. text):find('[^\\]%$[%w_(]')
 end
 
 local function in_lua(ctx, found)
-  for _, string in ipairs(strings(ctx.line)) do
+  for _, string in ipairs(util.strings(ctx.line)) do
     local text, before = ctx.line:sub(string.s, string.e), ctx.line:sub(1, string.s - 2)
     local after = ctx.line:sub(string.e + 1)
     local called = before:find('[:.]g?match%(%s*$') or before:find('[:.]gsub%(%s*$') or before:find('[:.]find%(%s*$')
@@ -141,7 +112,8 @@ local function in_lua(ctx, found)
 end
 
 local function in_strings(ctx, found, quick)
-  for _, string in ipairs(strings(ctx.line)) do
+  local language = util.language(ctx)
+  for _, string in ipairs(util.strings(ctx.line)) do
     local s, text = string.s, ctx.line:sub(string.s, string.e)
     local before = ctx.lower:sub(1, s - 2):gsub('%f[%w][rbuf]+$', ''):gsub('[@$]$', '')
     local flags
@@ -154,11 +126,11 @@ local function in_strings(ctx, found, quick)
       text = text:gsub('\\\\', '\\')
     end
     text = text:gsub('\\(["\'`])', '%1')
-    if (ctx.ft == 'cpp' or ctx.ft == 'c') and string.raw then -- R"(this)"
+    if language == 'cpp' and string.raw then -- R"(this)"
       local mark, body = text:match('^(%w*)%((.*)%)(%w*)$')
       text, s = body or text, body and s + #mark + 1 or s
     end
-    local said, sort = matches(callers, before) and not (ctx.ft == 'elixir' and before:find('=~%s*$')), nil
+    local said, sort = matches(callers, before) and not (language == 'elixir' and before:find('=~%s*$')), nil
     local start = ctx.line:sub(1, s - 2)
     local search = (start:match('^.*%f[%w](%l?grep%s.*)$') or start:match('^.*%f[%w](rg%s.*)$') or '|'):gsub('(["\']).-%1', '')
     if not search:find('[|;]') and not search:find('%-%-[%w-]+=$') and not search:find('%s%-%a*F') and not search:find('%s%-[gt]%s*$') then
@@ -174,7 +146,7 @@ local function in_strings(ctx, found, quick)
 end
 
 local function in_slashes(ctx, found, quick)
-  local line, i = ctx.line, 1
+  local line, language, i = ctx.line, util.language(ctx), 1
   while true do
     local at = line:find('/', i, true)
     if not at then
@@ -188,7 +160,7 @@ local function in_slashes(ctx, found, quick)
     if e then
       local text, flags = line:sub(at + 1, e - 1), line:match('^%a*', e + 1)
       local ends = not text:find('%s%*$') and not flags:find('[^dgimsuyvxnAo]') and not line:find('^[%w/*"\'`]', e + 1 + #flags)
-      if ends and not template(text) and (matches(certain, text) or slashed[ctx.ft] and text:find('[\\%[(^$*+?|]')) then
+      if ends and not template(text) and (matches(certain, text) or slashed[language] and text:find('[\\%[(^$*+?|]')) then
         found[#found + 1] = { s = at, e = e + #flags, answer = explain(text, { flags = flags, quick = quick }) }
         i = e + 1 + #flags
       end
@@ -198,7 +170,7 @@ end
 
 -- s/this/that/ in sed and perl
 local function in_sed(ctx, found)
-  local line, i = ctx.line, 1
+  local line, language, i = ctx.line, util.language(ctx), 1
   while true do
     local _, at, slash = line:find('%f[%w]s([/|#,@!:])', i)
     if not at then
@@ -209,7 +181,7 @@ local function in_sed(ctx, found)
     local last = e and closing(line, e, slash)
     if last and not template(line:sub(at + 1, e - 1)) then
       local text, becomes = line:sub(at + 1, e - 1), line:sub(e + 1, last - 1)
-      local modern = ctx.ft == 'perl' or line:find('perl') or line:find('sed%s+.-%-%a*[Er]') or not line:find('sed') and ctx.asked and not text:find('\\[(|{+?]')
+      local modern = language == 'perl' or line:find('perl') or line:find('sed%s+.-%-%a*[Er]') or not line:find('sed') and ctx.asked and not text:find('\\[(|{+?]')
       local sort = not modern and 'basic' or nil
       found[#found + 1] = {
         s = at - 1, e = last + #line:match('^[%dgiI]*', last + 1), said = true,
@@ -231,8 +203,9 @@ local find, words = util.all_at_once(function(ctx)
   if not line:find('[\\%[(^$*+?{|%%]') then
     return found
   end
-  local quick = ctx.ft == 'go' or ctx.ft == 'rust'
-  local sed = util.has(ctx, { 'sed ', 'perl' }) or ctx.ft == 'perl' or ctx.ft == 'sed'
+  local language = util.language(ctx)
+  local quick = language == 'go' or language == 'rust'
+  local sed = util.has(ctx, { 'sed ', 'perl' }) or language == 'perl' or language == 'sed'
   if ctx.asked then
     -- someone can ask about a whole command, or only the pattern
     if sed or line:find('^s([/|#,@!:]).+%1.*%1[%dgiI]*$') then
@@ -254,9 +227,9 @@ local find, words = util.all_at_once(function(ctx)
       answer = explain(line, { sort = 'lua' })
     end
     return answer and { { s = 1, e = #line, answer = answer } } or found
-  elseif ctx.ft == 'lua' or ctx.path:find('%.lua$') then
+  elseif language == 'lua' then
     in_lua(ctx, found)
-  elseif ctx.ft ~= 'vim' then
+  elseif language ~= 'vim' then
     if sed then
       in_sed(ctx, found)
     end

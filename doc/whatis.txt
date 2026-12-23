@@ -203,6 +203,9 @@ up on |K| and doesn't get a note.
     cron              what a schedule means and when it runs next, also for
                       OnCalendar in systemd timers
     date              dates and times, also from http headers and server logs
+    date format       what %Y-%m-%d, yyyy-MM-dd, YYYY-MM-DD and 2006-01-02 write,
+                      for strftime, java, swift, moment, .net, php, go and
+                      databases, and what's likely wrong in one
     duration          PT1H30M, 720h, 5 * 60 * 1000, ttl = 604800 and
                       setTimeout(poll, 300000)
     error code        numbers of errors from linux, windows, macs, databases,

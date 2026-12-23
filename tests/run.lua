@@ -38,7 +38,7 @@ local function says(line, text, want, opts)
     return check(line, found and { found.text, found.answer.title }, nil)
   end
   local got = found and found.answer.short
-  local label = want and want:match('^([%a ()0-9]+): ')
+  local label = want and want:match('^(.-): ')
   for _, row in ipairs(found and label and found.answer.rows or {}) do
     if row[1] == label then
       got = label .. ': ' .. row[2]
@@ -380,6 +380,66 @@ for _, line in ipairs({ 'SIGFOO', '&foo;', 'a && b;', '100Mb', '5m', 'é', '10 k
   says(line)
 end
 
+-- date formats
+says([[new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")]], 'yyyy-MM-dd HH:mm:ss', 'like 2026-12-22 18:00:00', { ft = 'java' })
+says([[f.dateFormat = "EEE, d MMM yyyy h:mm a"]], 'EEE, d MMM yyyy h:mm a', 'like Tue, 22 Dec 2026 6:00 PM', { ft = 'swift' })
+says([[ofPattern("yyyy-MM-dd'T'HH:mm'Z'")]], "yyyy-MM-dd'T'HH:mm'Z'", "'Z': only the letter Z, so the time has to be in utc", { ft = 'kotlin' })
+says([[moment(x).format('MMMM Do YYYY')]], 'MMMM Do YYYY', 'like December 22nd 2026', { ft = 'javascript' })
+says([[format(new Date(), 'yyyy-MM-dd')]], 'yyyy-MM-dd', 'like 2026-12-22', { ft = 'typescript' })
+says([[$"[{DateTime.Now:HH:mm:ss.fff}] {level}"]], 'HH:mm:ss.fff', 'like 18:00:00.123', { ft = 'cs' })
+says([[d.ToString("yyyy-MM-ddTHH:mm:ssK")]], 'yyyy-MM-ddTHH:mm:ssK', 'like 2026-12-22T18:00:00Z', { ft = 'cs' })
+says([[now.strftime("%Y-%m-%dT%H:%M:%SZ")]], '%Y-%m-%dT%H:%M:%SZ', 'like 2026-12-22T18:00:00Z', { ft = 'python' })
+says([[f"report-{now:%Y-%m-%d}.csv"]], '%Y-%m-%d', 'like 2026-12-22', { ft = 'python' })
+says([[os.date('!%H:%M')]], '!%H:%M', '!: in utc', { ft = 'lua' })
+says([[tar czf backup-$(date +%Y%m%d-%H%M%S).tar.gz .]], '%Y%m%d-%H%M%S', 'like 20261222-180000', { ft = 'sh' })
+says([[echo "$(date '+%F %T') done"]], '%F %T', '%F: the same as %Y-%m-%d', { ft = 'sh' })
+says([[git log --date=format:'%Y-%m-%d' --pretty=format:'%H %an %ad']], '%Y-%m-%d', 'like 2026-12-22', { ft = 'sh' })
+says([[Local::now().format("%H:%M:%S%.3f")]], '%H:%M:%S%.3f', 'like 18:00:00.123', { ft = 'rust' })
+says([[DATE_FORMAT(created, '%Y-%m-%d %H:%i')]], '%Y-%m-%d %H:%i', 'like 2026-12-22 18:00', { ft = 'sql' })
+says([[to_char(created_at, 'Mon DD, HH24:MI')]], 'Mon DD, HH24:MI', 'like Dec 22, 18:00', { ft = 'sql' })
+says([[$s = date('D, d M Y H:i', $t);]], 'D, d M Y H:i', 'like Tue, 22 Dec 2026 18:00', { ft = 'php' })
+says([[{{ x|date:"d/m/Y" }}]], 'd/m/Y', 'like 22/12/2026', { ft = 'htmldjango' })
+says([[{{ page.date | date: "%b %-d, %Y" }}]], '%b %-d, %Y', 'like Dec 22, 2026', { ft = 'html' })
+says([[t.Format("2006-01-02 15:04")]], '2006-01-02 15:04', 'like 2026-12-22 18:00', { ft = 'go' })
+says([[<pattern>%d{HH:mm:ss.SSS} [%thread] %msg%n</pattern>]], 'HH:mm:ss.SSS', 'like 18:00:00.123', { ft = 'xml' })
+says('dateTimePattern: dd/MMM/yyyy:HH:mm:ss Z', 'dd/MMM/yyyy:HH:mm:ss Z', 'like 22/Dec/2026:18:00:00 +0000', { ft = 'yaml' })
+says('YYYY-MM-DD', 'YYYY-MM-DD', 'like 2026-12-22', asked)
+says('%Y-%m-%d', '%Y-%m-%d', 'like 2026-12-22', asked)
+says('2006-01-02 15:04', '2006-01-02 15:04', 'like 2026-12-22 18:00', asked)
+for _, case in ipairs({
+  { [[print("%d %s: %5.2f" % (a, b, c))]], 'python' }, { [[String m = "the days and months, e.g. dd";]], 'java' },
+  { [[assertEquals("Sam", "MM", "mama", "dd-mama");]], 'java' }, { [[el.classList.add('dd-menu', 'mm-open')]], 'javascript' }, { [[y = 'm/s']], 'javascript' },
+  { [[x = `w-[200px]`, u = 'wss://' + host]], 'typescript' }, { [[$x->format('json')]], 'php' }, { [[n.ToString("d2") + n.ToString("X8")]], 'cs' },
+  { [[SimpleDateFormat("MMM d, $timePattern", locale)]], 'kotlin' }, { [[vim.o.statusline = '%f %m%r%h%w %y %H']], 'lua' }, { [[fmt.Printf("%T %d %s %x", a, b)]], 'go' },
+}) do
+  says(case[1], nil, nil, { ft = case[2] })
+end
+local dates = require('whatis.dates')
+local new_year = {
+  { 'YYYY-MM-dd', 'java', '2026-12-26', '2027-12-27', '2027-01-01' }, { 'yyyy-MM-dd', 'java', '2026-12-26', '2026-12-27', '2027-01-01' },
+  { 'GGGG-[W]WW-E', 'moment', '2026-W52-6', '2026-W52-7', '2026-W53-5' }, { '%G-W%V-%u', 'strftime', '2026-W52-6', '2026-W52-7', '2026-W53-5' },
+  { 'o-\\WW', 'php', '2026-W52', '2026-W52', '2026-W53' }, { '%y/%j %U %W', 'strftime', '26/360 51 51', '26/361 52 51', '27/001 00 00' },
+}
+for _, case in ipairs(new_year) do
+  for n, day in ipairs({ time.utc(2026, 12, 26), time.utc(2026, 12, 27), time.utc(2027, 1, 1) }) do
+    check(case[1] .. ' on day ' .. n, dates.write(case[1], case[2], day, true), case[2 + n])
+  end
+end
+local function mistake(family, text, want)
+  local got = dates.careful(text, family)
+  check(text .. ' (' .. family .. ')', got and got:match('^(.-)%.? ') .. ' > ' .. got:match('(%S+)$'), want)
+end
+for _, case in ipairs({
+  { 'java', 'YYYY-MM-dd', 'YYYY > yyyy' }, { 'java', 'yyyy-mm-dd', 'mm > MM' }, { 'java', 'yyyy-MM-dd HH:MM', 'MM > mm' }, { 'java', 'yyyy-MM-DD', 'DD > dd' },
+  { 'java', 'HH:mm:ss.sss', 'sss > SSS' }, { 'java', "YYYY-'W'ww" }, { 'java', 'yyyy-MM-dd HH:mm:ss.SSS' }, { 'java', 'hh:mm a' }, { 'java', 'yyyyMMddHHmmss' },
+  { 'moment', 'YYYY-MM-dd', 'dd > DD' }, { 'moment', 'HH:mm:ss.sss', 'sss > SSS' }, { 'moment', 'dd, MMM D' }, { 'dotnet', 'yyyy-mm-dd', 'mm > MM' },
+  { 'dotnet', 'HH:mm:ss.fff' }, { 'php', 'Y-m-d H:m:s', 'm > i' }, { 'php', 'Y-m-d\\TH:i:sP' }, { 'sql', 'YYYY-MM-DD HH24:MM', 'MM > MI' },
+  { 'strftime', '%Y-%M-%d', '%M > %m' }, { 'strftime', '%H:%m', '%m > %M' }, { 'strftime', '%G-%m-%d', '%G > %Y' }, { 'strftime', '%G-W%V' },
+  { 'go', '2006-01-02 15:04:05' }, { 'mysql', '%Y-%m-%d %H:%i:%s' },
+}) do
+  mistake(case[1], case[2], case[3])
+end
+
 -- regular expressions
 says([[re.match(r'^(\d{3})-(\d{4})$', s)]], [[^(\d{3})-(\d{4})$]], 'like 123-4567')
 says([[Pattern.compile("^\\w+@\\w+\\.com$")]], [[^\\w+@\\w+\\.com$]], 'like abc@def.com', { ft = 'java' })
@@ -406,7 +466,7 @@ says([[re.search(r"^(\w+)+$", s)]], [[^(\w+)+$]], 'careful: (\\w+)+ repeats some
 says([[regexp.MustCompile(`^(\w+)+$`)]], [[^(\w+)+$]], 'like abc', { ft = 'go' })
 for _, case in ipairs({
   { [["C:\dir\write\*.txt"]] }, { [[grep "^$name=" x]], 'sh' }, { [[x = a / b * (c + d) / 2]], 'javascript' }, { '// see /^a+b/ and so on', 'c' },
-  { [[date.strftime("%Y-%m-%d")]] }, { [[os.date('%Y-%m-%d')]], 'lua' }, { [[s:find('(x)', 1, true)]], 'lua' }, { [[ls src/**/*.(js|ts)]], 'sh' },
+  { [[s:find('(x)', 1, true)]], 'lua' }, { [[ls src/**/*.(js|ts)]], 'sh' },
   { [[echo "$(basename "$x")" | tr -d '[:space:]']], 'sh' }, { [[sort -k 2 (see man)]] }, { [[print("%d (%s)")]] },
 }) do
   says(case[1], nil, nil, { ft = case[2] })

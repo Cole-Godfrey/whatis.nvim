@@ -27,6 +27,28 @@ function M.patterns(...)
   end
 end
 
+-- one name for each language, because editors have their own
+local languages = {}
+for name, words in pairs({
+  javascript = 'js mjs cjs jsx javascriptreact ts mts cts tsx typescript typescriptreact vue svelte astro coffee', html = 'htm xhtml', csharp = 'cs razor cshtml vb fs fsharp',
+  java = 'kt kts kotlin scala sbt groovy gradle jenkinsfile clj clojure', swift = 'm mm objc objective-c objective-cpp', cpp = 'c h cc cxx hpp hh', python = 'py pyi',
+  ruby = 'rb erb eruby', perl = 'pl pm', rust = 'rs', shell = 'sh bash zsh fish shellscript', powershell = 'ps1 psm1', elixir = 'ex exs heex', markdown = 'md',
+  yaml = 'yml', properties = 'jproperties conf cfg ini dosini env',
+}) do
+  languages[name] = name
+  for word in words:gmatch('%S+') do
+    languages[word] = name
+  end
+end
+
+---@param ctx { ft?: string, path: string }
+---@return string
+function M.language(ctx)
+  local name = ctx.path:match('[^/\\]*$'):lower()
+  local ft, ext = ctx.ft or '', name:match('%.(%w+)$') or name
+  return languages[ft] or languages[ext] or ft ~= '' and ft or ext
+end
+
 -- whether the line has one of these words. a plain search is a lot faster than a pattern
 ---@param ctx whatis.Context
 ---@param words string[]
@@ -63,6 +85,33 @@ function M.all_at_once(search)
     end
   end
   return find, explain
+end
+
+-- each string in a line, and whether a backslash in it is only a backslash
+---@return { s: integer, e: integer, raw: boolean, filled: boolean }[]
+function M.strings(line)
+  local list, i = {}, 1
+  while true do
+    local s = line:find('["\'`]', i)
+    if not s then
+      return list
+    end
+    local quote, prefix = line:sub(s, s), line:sub(1, s - 1):match('%f[%w]%a+$') or line:sub(s - 1, s - 1)
+    local e = s + 1
+    if prefix:find('^%a') and not prefix:find('^[rRbBuUfFL]+$') or line:find('^"%$%(', s) then -- don't, and "$(date)"
+      i = s + 1
+    else
+      while e <= #line and line:sub(e, e) ~= quote do
+        e = e + (line:sub(e, e) == '\\' and 2 or 1)
+      end
+      if e <= #line then
+        list[#list + 1] = { s = s + 1, e = e - 1, raw = prefix:find('[rR@]') ~= nil or quote == '`', filled = prefix:find('[fF$]') ~= nil }
+        i = e + 1
+      else
+        i = s + 1
+      end
+    end
+  end
 end
 
 -- the same for values that only mean something next to the right words. each rule has the words one of which the
