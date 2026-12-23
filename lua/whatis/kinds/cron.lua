@@ -6,8 +6,8 @@ local floor = math.floor
 -- these run cron in utc. anything else most likely uses the clock of the machine
 local utc_paths = { '%.github/workflows/', 'vercel%.json$', 'wrangler%.toml$', 'wrangler%.jsonc?$' }
 
-local function next_runs(spec, ctx, aws)
-  local utc = aws or vim.iter(utc_paths):any(function(p)
+local function next_runs(spec, ctx, in_utc)
+  local utc = in_utc or vim.iter(utc_paths):any(function(p)
     return ctx.path:find(p) ~= nil
   end)
   local rows = {}
@@ -50,6 +50,37 @@ return {
         vim.list_extend(rows, next_runs(spec, ctx, aws ~= nil))
       end
       return { title = 'cron schedule', short = words, rows = rows }
+    end,
+  },
+  {
+    name = 'cron',
+    rank = 0,
+    find = function(_, init, ctx)
+      for _, setting in ipairs({ 'oncalendar["\']?%s*[:=]%s*["\']?()[%w*][%w*:., /_-]*()', 'on%-calendar[= ]["\']?()[%w*][%w*:., /_-]*()' }) do
+        local s, e = ctx.lower:match(setting, init)
+        if s then
+          return s, e - 1
+        end
+      end
+      -- 12:30 on its own is only a time
+      if ctx.asked and init == 1 and (ctx.line:find('%.%.') or ctx.line:find('%*%-%*') or ctx.line:find('^%a%a%a[%a,]* %d+:%d')) then
+        return 1, #ctx.line
+      end
+    end,
+    explain = function(text, ctx)
+      local spec, zone = cron.systemd(text)
+      local words = spec and cron.describe(spec)
+      if not spec or not words then
+        return
+      end
+      local rows = { { 'runs', words } }
+      local utc = zone and zone:lower() == 'utc'
+      if zone and not utc then
+        rows[2] = { 'clock', 'the one of ' .. zone }
+      else
+        vim.list_extend(rows, next_runs(spec, ctx, utc))
+      end
+      return { title = 'systemd timer', short = words, rows = rows }
     end,
   },
 }

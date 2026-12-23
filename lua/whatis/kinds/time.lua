@@ -160,7 +160,7 @@ local span_words = { 'duration', 'period', 'interval', 'retention', 'ttl', 'expi
 local duration = {
   name = 'duration',
   find = util.patterns('%f[%w]P[%d.,YMWDTHS]+%f[%W]', '%f[%w]%d+[hs]%f[%W]', '%f[%w]%d+ms%f[%W]'),
-  explain = function(text, ctx, s)
+  explain = function(text, ctx, s, e)
     if text:find('^P') then
       -- P2D is also a drawing mode in processing
       local short = text:find('^P%d+%u$') and not ctx.line:find('^["\']', s - 1)
@@ -169,7 +169,7 @@ local duration = {
     -- 720h, the way go and kubernetes write it
     local n, unit = text:match('^(%d+)(%a+)$')
     local seconds = tonumber(n) * ({ h = 3600, s = 1, ms = 0.001 })[unit]
-    if (unit == 'h' and seconds < 86400) or seconds < 60 or seconds >= 1e10 or (s > 1 and ctx.line:find('^[%[?;.%%]', s - 1)) then
+    if (unit == 'h' and seconds < 86400) or seconds < 60 or seconds >= 1e10 or (s > 1 and ctx.line:find('^[%[?;.%%/]', s - 1)) or ctx.line:find('^%-%a', e + 1) then
       return
     end
     local words = time.exact(seconds)
@@ -229,5 +229,146 @@ local unix = {
   end,
 }
 
+-- names of settings and functions, in lowercase
+local in_seconds = {
+  'secs?$', 'seconds?$', '[_-]s$', 'max%-age$', 's%-maxage$', '^stale%-', 'expires_?in$', '^ex$', 'cookie_?age$', '^revalidate$',
+  'retry%-after$', '%.expire$', 'setex$', 'time%.sleep$', 'asyncio%.sleep$',
+}
+local in_ms = {
+  'millis$', 'milliseconds?$', 'msecs?$', '[_-]ms$', '^px$', 'settimeout$', 'setinterval$', 'thread%.sleep$', '^updatetime$',
+  '^statement_timeout$', '^lock_timeout$', '^idle_in_transaction_session_timeout$',
+}
+local in_either = {
+  'time_?out', 'interval', 'delay', 'expir', 'ttl', 'max_?age', '%f[%a]age$', 'life_?time', 'retention', 'period', 'duration',
+  'cache', 'poll', 'sleep', 'wait', 'refresh', 'cooldown', 'grace', 'idle', 'keep_?alive', 'heartbeat', 'lease', 'elapsed', 'uptime',
+  'stale', 'gc_?time$',
+}
+-- one of these is in every line with such a name. looking for them first is a lot faster
+local hints = {
+  'sec', 'milli', 'ms', '_s', '-s', 'ex', 'px', 'age', 'revalidate', 'after', 'time', 'interval', 'delay', 'ttl', 'retention', 'period',
+  'duration', 'cache', 'poll', 'sleep', 'wait', 'refresh', 'cooldown', 'grace', 'idle', 'keep', 'heartbeat', 'lease', 'stale', '}',
+}
+local caching = { 'expir', 'ttl', 'max_?age', 'life_?time', 'retention', 'uptime' }
+local in_neither = {
+  'min', 'hour', 'day', 'week', 'month', 'size', 'count', 'limit', 'frames', 'price', 'release',
+}
+local other_units = { 'micro', 'nano', 'usec', '[_-]us$', '[_-]ns$', 'bit', 'byte', 'per_', 'sample', 'civil', 'stamp' }
+local usual = {
+  [86400] = true, [604800] = true, [1209600] = true, [2592000] = true, [31536000] = true, [31557600] = true,
+  [86400000] = true, [604800000] = true, [2592000000] = true, [31536000000] = true,
+}
+
+local function one_of(name, patterns)
+  for _, p in ipairs(patterns) do
+    if name:find(p) then
+      return true
+    end
+  end
+  return false
+end
+
+-- whether a setting is in seconds or milliseconds. without a hint in its name the rounder one wins,
+-- so 31536000 is 365 days and not 8 hours 45 minutes 36 seconds
+local function unit_of(n, name)
+  if one_of(name, other_units) or name == 'second' or (n >= 1e9 and n % 60000 ~= 0) then
+    return
+  elseif one_of(name, in_ms) then
+    return n >= 10000 and 'milliseconds' or nil
+  elseif one_of(name, in_seconds) then
+    return n < 3650 * 86400 and 'seconds' or nil
+  elseif not usual[n] and (not one_of(name, in_either) or one_of(name, in_neither)) then
+    return
+  end
+  local parts = function(s)
+    return select(2, time.exact(s):gsub('%d+', ''))
+  end
+  local long = one_of(name, caching)
+  local s = n % 60 == 0 and n < 3650 * 86400 and parts(n)
+  local ms = n % 1000 == 0 and n >= 10000 and parts(n / 1000)
+  if ms and (not s or ms < s or (ms == s and (n % (long and 3600 or 86400) ~= 0 or n > 400 * 86400))) then
+    return 'milliseconds'
+  elseif s and (long or n % 1800 == 0) then
+    return 'seconds'
+  end
+end
+
+-- 604800 in ttl = 604800, and 300000 in setTimeout(poll, 300000)
+-- what the number is called, from the text in front of it
+local function name_before(before, n, line, e)
+  local last = before:sub(-12):match('([^%s"\'])["\'%s]*$')
+  if not last then
+    return
+  elseif last:find('[:=<>|?!]') then
+    return before:match('([%a_][%w_-]*)["\'%]]*%s*[:=<>|?!]+%s*["\']?$')
+  elseif last:find('[%w_]') then
+    local word = before:match('([%w_-]+)%s+$') or ''
+    if word:find('sleep$') then
+      return 'sleep_s' -- in a shell
+    elseif word:find('_timeout$') and line:find('^;', e) then
+      return 'timeout_s' -- in nginx
+    end
+    return word:find('^[%a_]') and not word:lower():find('seconds?$') and word or nil
+  end
+  local lower = before:lower()
+  return lower:match('settimeout%(') or lower:match('setinterval%(') or before:match('([%w_.]+)%([^()]*$')
+    or before:find('^%s*}%s*,%s*$') and n % 60000 == 0 and 'setTimeout' or nil -- }, 300000)
+end
+
+---@return whatis.Answer?
+local function span(n, line, s, e)
+  if line:find('^%.%d', e) or line:find('^%s*[*/]%s*[%w(]', e) then
+    return -- only a part of something longer
+  end
+  local name = name_before(line:sub(math.max(s - 80, 1), s - 1), n, line, e)
+  if not name and not usual[n] then
+    return
+  end
+  name = (name or ''):gsub('%($', ''):gsub('(%l)Ms$', '%1_ms'):lower()
+  local unit = not is_id(line, s) and unit_of(n, name)
+  if unit then
+    local words = time.exact(unit == 'seconds' and n or n / 1000)
+    return { title = 'duration', short = words, rows = { { 'means', words }, { 'unit', unit } } }
+  end
+end
+
+local find_spans, explain_span = util.all_at_once(function(ctx)
+  local found = {}
+  local hinted = not ctx.asked and util.has(ctx, hints)
+  for s, text, e in ctx.line:gmatch('()%f[%w](%d[%d_]+)%f[%W]()') do
+    local n = not ctx.asked and tonumber((text:gsub('_', ''))) or 0
+    local answer = n >= 60 and n <= 1e12 and (hinted or usual[n]) and span(n, ctx.line, s, e)
+    if answer then
+      found[#found + 1] = { s = s, e = e - 1, answer = answer }
+    end
+  end
+  return found
+end)
+
+-- 5 * 60 * 1000
+local product = {
+  name = 'duration',
+  find = util.patterns('%f[%w.]%d[%d_]*%s?%*%s?[%d_%s*]*%d%f[^%w.]'),
+  explain = function(text, ctx, s, e)
+    if ctx.line:find('^[%w_)][ */]*%*%s?%d', s - 4) or ctx.line:find('^%s*[*/]', e + 1) then
+      return -- the 60 * 1000 in minutes * 60 * 1000
+    end
+    local n, sixty, ms = 1, 0, false
+    for factor in text:gmatch('[%d_]+') do
+      local number = tonumber((factor:gsub('_', ''))) or 0
+      n, ms = n * number, ms or number == 1000
+      sixty = sixty + (number == 60 and 1 or (number == 3600 or number == 86400) and 2 or 0)
+    end
+    local name = ctx.line:sub(math.max(s - 60, 1), s - 1):match('([%w_-]+)["\'%]]*%s*[:=(<>|?]+%s*$') or ''
+    if sixty == 0 or n < 60 or n >= 1e12 or text:find('%*%s*%*') then
+      return
+    elseif sixty == 1 and not ms and not (one_of(name:lower(), in_seconds) or one_of(name:lower(), in_either)) then
+      return -- 24 * 60 could be minutes, and 1920 * 60 something else
+    end
+    local words = time.exact(ms and n / 1000 or n)
+    local rows = { { 'means', words }, { ms and 'milliseconds' or 'seconds', util.commas(n) } }
+    return { title = 'duration', short = words, rows = rows }
+  end,
+}
+
 ---@type whatis.Kind[]
-return { date, duration, unix }
+return { date, duration, product, { name = 'duration', find = find_spans, explain = explain_span }, unix }

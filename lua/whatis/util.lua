@@ -39,14 +39,40 @@ function M.has(ctx, words)
   return false
 end
 
--- find and explain for values that only mean something next to the right words. each rule has the words one of which
--- the line needs, a pattern with () on both sides of the value, and what explains it. all in lowercase
+-- find and explain for a function that goes through a line once and returns everything in it
+---@param search fun(ctx: whatis.Context): whatis.Found[]
+function M.all_at_once(search)
+  local function find(_, init, ctx)
+    ctx.found = ctx.found or {}
+    ctx.found[search] = ctx.found[search] or search(ctx)
+    local first
+    for _, hit in ipairs(ctx.found[search]) do
+      if hit.s >= init and (not first or hit.s < first.s) then
+        first = hit
+      end
+    end
+    if first then
+      return first.s, first.e
+    end
+  end
+  local function explain(_, ctx, s)
+    for _, hit in ipairs(ctx.found[search]) do
+      if hit.s == s then
+        return hit.answer
+      end
+    end
+  end
+  return find, explain
+end
+
+-- the same for values that only mean something next to the right words. each rule has the words one of which the
+-- line needs, a pattern with () on both sides of the value, and what explains it. all in lowercase
 ---@param rules { [1]: string[], [2]: string, [3]: fun(text: string, ctx: whatis.Context): whatis.Answer? }[]
 function M.after(rules)
-  local function search(ctx)
+  return M.all_at_once(function(ctx)
     local found = {}
     for _, rule in ipairs(rules) do
-      local init = M.has(ctx, rule[1]) and 1
+      local init = M.has(ctx, rule[1]) and 1 or nil
       while init do
         local _, last, s, e = ctx.lower:find(rule[2], init)
         local answer = s and rule[3](ctx.line:sub(s, e - 1), ctx)
@@ -57,29 +83,11 @@ function M.after(rules)
       end
     end
     return found
-  end
-  local function find(_, init, ctx)
-    ctx.after = ctx.after or {}
-    ctx.after[rules] = ctx.after[rules] or search(ctx)
-    local first
-    for _, hit in ipairs(ctx.after[rules]) do
-      if hit.s >= init and (not first or hit.s < first.s) then
-        first = hit
-      end
-    end
-    if first then
-      return first.s, first.e
-    end
-  end
-  local function explain(_, ctx, s)
-    for _, hit in ipairs(ctx.after[rules]) do
-      if hit.s == s then
-        return hit.answer
-      end
-    end
-  end
-  return find, explain
+  end)
 end
+
+-- how escape gets written, as patterns. cat -v and zsh show it as ^[ and less as ESC
+M.escapes = { '\\033', '\\33', '\\027', '\\27', '\\x1[bB]', '\\e', '\\E', '\\u001[bB]', '\\u{1[bB]}', '\27', '%^%[', 'ESC' }
 
 -- a pattern for n hex digits
 function M.hex(n)

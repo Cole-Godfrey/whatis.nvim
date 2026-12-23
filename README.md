@@ -21,6 +21,7 @@ some of what it knows:
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
 | `e.keyCode === 13` | enter, and what new code writes instead |
+| `FROM node:18-alpine` | node 18, no fixes since 2025-04-30, and which version gets them for longest |
 | `minSdk = 24` | android 7.0 (nougat), from 2016 |
 | `owners = ["099720109477"]` | canonical, ubuntu's images on aws |
 | `arch=c000003e syscall=435` | clone3 on x86-64, starts a process or thread |
@@ -46,7 +47,14 @@ some of what it knows:
 | `\u200b` | zero width space |
 | `localhost:5432` | postgres |
 | `e3b0c44298fc1c14...` | sha-256 of nothing, so whatever got hashed was empty |
-| `ttl = 604800` | 7 days |
+| `setTimeout(poll, 300000)` | 5 minutes |
+| `client_max_body_size 10485760` | 10 MiB |
+| `defaultMode: 420` | the file mode 0644, written as a decimal number |
+| `runAsUser: 65532` | nonroot in distroless images |
+| `cpu: 250m` | a quarter of a processor core |
+| `OnCalendar=Mon..Fri 09:00` | at 09:00, monday to friday, and the next three runs |
+| `\033]0;title\007` | sets the title of the window |
+| `^[[1;5C` | the key ctrl + right |
 | `676.5203681218851` | from the lanczos approximation of the gamma function |
 | `43758.5453` | from the one-line random function that shaders copy from each other |
 
@@ -54,7 +62,7 @@ some of what it knows:
 
 it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, log levels, protocol numbers, ssh keys, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding, user agents and plain hex, binary and octal, and it can tell which service an api key belongs to. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
 
-it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph.
+it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph. until when a version gets fixes comes from [endoflife.date](https://endoflife.date).
 
 everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 
@@ -211,7 +219,7 @@ require('whatis').setup({
   -- what gets a note
   inline = {
     'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
-    'mode', 'oid', 'protocol', 'sid', 'system call', 'unix time', 'uuid', 'version',
+    'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'unix time', 'uuid', 'version',
   },
   kinds = {},
 })

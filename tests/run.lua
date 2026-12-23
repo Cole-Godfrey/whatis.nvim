@@ -68,7 +68,8 @@ says('x * -858993459', '-858993459', 'unsigned: 0xcccccccd')
 says('K[1] = 0x71374491', '0x71374491', "means: number 2 in sha-256's table, taken from the cube root of 3")
 says('0x428a2f98, 0x71374491', '0x428a2f98', "number 1 in sha-256's table, taken from the cube root of 2")
 says('0x428a2f98, 0x71374491', '0x71374491', nil)
-says('size = 5368709120', '5368709120', 'as bytes: 5 GiB')
+says('size = 5368709120', '5368709120', '5 GiB')
+says('if (c == 0xFEFF)', '0xFEFF', 'the byte order mark, unicode text can start with it')
 says('x & 0x33333333', '0x33333333', 'two bits on, two bits off, used to count the bits of a number')
 says('color = 0x33333333', '0x33333333', 'dark gray')
 
@@ -93,7 +94,7 @@ says('distance = duration * 0.034 / 2;', '0.034', 'how far sound gets in a micro
 says('dir * 0.7071', '0.7071', '1 / sqrt(2). in games it keeps diagonal moves from being faster')
 says('lbs = kg * 2.2', '2.2', 'a kilogram in pounds')
 for _, line in ipairs({
-  'cost: 12.92', 'price: 39.37', 'v = 0.034', 'took 1.852 ms', 'x = 14.7', 'python-version: 3.14', 'v1.4142.0', 'weight: 2.2 kg', 'eps = 0.000001', 'x = 1.0000001', 'min(x, 0.9999999)', '1.7976931348623157e+309', '0.0 .0 0.5f',
+  'cost: 12.92', 'price: 39.37', 'v = 0.034', 'took 1.852 ms', 'x = 14.7', 'v1.4142.0', 'weight: 2.2 kg', 'eps = 0.000001', 'x = 1.0000001', 'min(x, 0.9999999)', '1.7976931348623157e+309', '0.0 .0 0.5f',
   'x[::-1]', 'a[::2] + b[1::2]', 'np_floats[:, :, ::1] bx', 'has this form in 2D::', 'np.ones(1 * 4 * 8 * 9)', 'x = 2 * 3 * 4;',
   'chmod(1.0640)', 'return hi.x / 255.0;', 'status = 0.404', '20161209:0500,-0.86', '[node unique_id=1615142350]', '{"userId": 1615142350}',
   '123456789.123456789e+123456789', 'cdef Py_ssize_t [::1] histo', 'RandomState(3086985977)',
@@ -112,10 +113,12 @@ says('retention: P7D', 'P7D', '7 days')
 says('valid = 1767225600', '1767225600', '2026-01-01 00:00:00 UTC')
 
 -- numbers
-says('ttl = 86400', '86400', 'as seconds: 1 day')
-says('maxAge: 60 * 60 * 24 * 7', '60 * 60 * 24 * 7', '604,800')
-says('size = 10 << 20', '10 << 20', 'as bytes: 10 MiB')
-says('setTimeout(f, 90000)', '90000', 'as ms: 1 minute 30 seconds')
+says('n = 86399', '86399', 'hex: 0x1517f')
+says('x = 7 * 11 * 13', '7 * 11 * 13', '1,001')
+says('size = 10 << 20', '10 << 20', '10 MiB')
+says('limits: { fileSize: 5 * 1024 * 1024 }', '5 * 1024 * 1024', 'in bytes: 5,242,880')
+says('client_max_body_size 10485760;', '10485760', '10 MiB')
+says('resize(1024 * 768)', '1024 * 768', '786,432')
 says('0x4c4f4721', '0x4c4f4721', 'as text: "LOG!", or "!GOL" in the other byte order')
 says('0x3dcccccd', '0x3dcccccd', 'as a float: 0.1')
 says('0xbf800000', '0xbf800000', 'as a float: -1.0')
@@ -151,7 +154,7 @@ says('PT0.5S', 'PT0.5S', '0.5 seconds')
 says('P1Y2M', 'P1Y2M', '1 year 2 months')
 says('renewBefore: 2160h', '2160h', '90 days')
 says('0001-02-03 04:05:06', '0001-02-03 04:05:06', 'day: saturday')
-says('size = 1073741824', '1073741824', 'as bytes: 1 GiB')
+says('size = 1073741824', '1073741824', '1 GiB')
 for _, line in ipairs({ '2026-12-222', '2026-13-01', 'PDT', 'P2', 'PT', '12h', '%.200s', '1000000000', '1099511627776', 'x = -1633269601' }) do
   says(line)
 end
@@ -159,6 +162,27 @@ check('60 days', time.span(60 * 86400), '2 months')
 check('a year', time.span(365 * 86400), '1 year')
 check('years', time.span(1000 * 86400), '2.7 years')
 check('hours', time.span(3 * 3600 + 125), '3 hours 2 minutes')
+
+says('Cache-Control: public, max-age=31536000', '31536000', '365 days')
+says('"expires_in": 3599', '3599', '59 minutes 59 seconds')
+says('ttl = 300', '300', '5 minutes')
+says('sleep 300', '300', '5 minutes')
+says('proxy_read_timeout 300;', '300', '5 minutes')
+says('timeout: 3600', '3600', '1 hour')
+says('timeout: 300_000', '300_000', '5 minutes')
+says('timeout: 3600000', '3600000', 'unit: milliseconds')
+says("res.cookie('a', b, { maxAge: 900000 })", '900000', '15 minutes')
+says('maxAge: 2592000', '2592000', '30 days')
+says('const DAY = 86400000', '86400000', '1 day')
+says('setTimeout(() => poll(), 60000)', '60000', '1 minute')
+says('}, 300000)', '300000', '5 minutes')
+says('maxAge: 60 * 60 * 24 * 7', '60 * 60 * 24 * 7', 'seconds: 604,800')
+says('staleTime: 5 * 60 * 1000', '5 * 60 * 1000', '5 minutes')
+for _, line in ipairs({
+  'duration: 300', 'interval: 1000', 'page: 3600', 'year: 1800', 'cache_size = 3600', 'retention_in_days = 90', 'id = 86400', 'minutes * 60 * 1000',
+}) do
+  says(line)
+end
 
 -- cron
 local function runs(text, want, opts)
@@ -186,6 +210,27 @@ says('60 5 * * * cron')
 -- a 29 february that's a sunday, with 2100 in between
 local leap = cron.next(assert(cron.parse('0 0 29 2 */7')), time.days(2089, 1, 1), 0, 1)
 check('leap days', { time.date(leap[1].days) }, { 2128, 2, 29 })
+says("cron.schedule('*/5 * * * *', job)", '*/5 * * * *', 'every 5 minutes')
+says('{"cron": "0 0 * * 0"}', '0 0 * * 0', 'at 00:00 every sunday')
+for text, want in pairs({
+  ['Mon..Fri 09:00'] = 'at 09:00, monday to friday',
+  ['*-*-* 04:00:00'] = 'at 04:00 every day',
+  ['*-*-01 00:00:00'] = 'at 00:00 on the 1st of every month',
+  ['Mon *-*-1..7 04:00'] = 'at 04:00 every monday, but only on day 1 to 7 of the month',
+  ['*:0/15'] = 'every 15 minutes',
+  ['*:*:0/10'] = 'every 10 seconds',
+  ['Sat,Sun 20:00'] = 'at 20:00, saturday and sunday',
+  ['*-*-* 00/6:00:00'] = 'every 6 hours',
+  weekly = 'at 00:00 every monday',
+  quarterly = 'at 00:00 on the 1st, in january, april, july and october',
+}) do
+  says('OnCalendar=' .. text, text, want)
+end
+says('OnCalendar=*-*-* 03:30 Europe/Berlin', '*-*-* 03:30 Europe/Berlin', 'clock: the one of Europe/Berlin')
+says('OnCalendar=*-*-* 03:30 UTC', '*-*-* 03:30 UTC', 'next (utc): wed 2026-12-23 03:30, in 9 hours 30 minutes')
+says('systemd-run --on-calendar="Mon 09:00" x', 'Mon 09:00', 'at 09:00 every monday')
+says('Mon..Fri 09:00', 'Mon..Fri 09:00', 'at 09:00, monday to friday', asked)
+says('OnCalendar=nonsense', nil)
 
 -- ids
 says('017F22E2-79B0-7CC3-98C4-DC0C0C07398F', '017F22E2-79B0-7CC3-98C4-DC0C0C07398F', '2022-02-22 19:22:22 UTC')
@@ -232,6 +277,8 @@ says('HTTP 529', '529', 'overloaded, try again later')
 -- files
 says('open(path, O_CREAT, 0644)', '0644', 'rw-r--r--')
 says('chmod 4755 bin', '4755', 'setuid: runs as its owner')
+says('chmod 4755 bin', '4755', 'rwsr-xr-x')
+says('chmod 1666 x', '1666', 'rw-rw-rwT')
 says('chmod 750 bin', '750', 'others: nothing')
 says('drwxrwxrwt  9 root', 'drwxrwxrwt', '1777')
 says('umask 022', '022', 'files 644, folders 755')
@@ -255,6 +302,10 @@ says('00000000  cf fa ed fe 0c 00 00 01  00 00 00 00 02 00 00 00', 'cf fa ed fe 
 says('1f 8b 08', '1f 8b 08', 'a gzip file', asked)
 says('dead beef', nil)
 
+says('defaultMode: 420', '420', 'rw-r--r--')
+says('"mode": 493,', '493', 'same as: 0755, rwxr-xr-x')
+says('install -Dm755 whatis "$pkgdir/usr/bin/whatis"', '755', 'rwxr-xr-x')
+says('mode: 404', nil)
 -- text
 says('q=a%20b%26c', 'q=a%20b%26c', 'q=a b&c')
 says('password: cGFzc3dvcmQxMjM=', 'cGFzc3dvcmQxMjM=', 'password123')
@@ -267,6 +318,34 @@ says([[\e[4:3;58:2::255:0:0m]], [[\e[4:3;58:2::255:0:0m]], 'curly underline, und
 says([[\e[38:2::255:135:0m]], [[\e[38:2::255:135:0m]], 'text in #ff8700')
 says([[\e[m]], [[\e[m]], 'back to normal')
 says([[\x1b[2K]], [[\x1b[2K]], 'clear the line')
+says([[printf '\033]0;%s\007']], [[\033]0;%s\007]], 'set the title of the window')
+says([[\e]8;;https://example.com\e\\link\e]8;;\e\\]], [[\e]8;;https://example.com\e\\]], 'to: https://example.com')
+says([[\e]8;;https://example.com\e\\link\e]8;;\e\\]], [[\e]8;;\e\\]], 'a link ends here')
+says([[\x1b]52;c;aGVsbG8=\x07]], [[\x1b]52;c;aGVsbG8=\x07]], 'text: hello')
+says([[\e]11;?\a]], [[\e]11;?\a]], 'ask which color the background has')
+says([[\033[5 q]], [[\033[5 q]], 'make the cursor a blinking bar')
+says([[\e[>1u]], [[\e[>1u]], 'turn on more exact keys (kitty)')
+says([[\e(0qqq\e(B]], [[\e(0]], 'write letters as lines for boxes from here on')
+says([[\e[1;24r]], [[\e[1;24r]], 'only scroll rows 1 to 24')
+says([=[bindkey '^[[1;5C' forward-word]=], '^[[1;5C', 'ctrl + right arrow')
+says([=[bindkey "^[[3~" delete-char]=], '^[[3~', 'delete')
+says([["\e[A": history-search-backward]], [[\e[A]], 'up arrow')
+says([[\e[A]], [[\e[A]], 'move up 1')
+says([[if (key === '\u001b[Z') {]], [[\u001b[Z]], 'shift + tab')
+says([[C:\e7\x]])
+says('^[[31mERROR^[[0m', '^[[31m', 'red text')
+says('ESC[1;31mERROR ESC[0m', 'ESC[1;31m', 'bold, red text')
+says('^[]0;vim^G', '^[]0;vim^G', 'title: vim')
+says('^[[1;5C', '^[[1;5C', 'ctrl + right arrow', asked)
+says([[printf '\0337']], [[\0337]], 'remember where the cursor is and how text looks')
+says([[printf '\033]9;4;%d;%d\007']], [[\033]9;4;%d;%d\007]], 'show how far something is')
+for _, line in ipairs({
+  [["\357\273\277"]], [[b'\n\027com.google.iam']], [["d\\e\\"]], '^[A-Z]+$', '^[[A-Z]', '^[78]', '^[]0-9]', '^[OP]', 'syn match key /^[a-z]/',
+}) do
+  says(line)
+end
+says([[/\Q$x\E(0|1)/]])
+says("grep '^[[:space:]]' key")
 says([[\e[?25l]], [[\e[?25l]], 'hide the cursor')
 says([[\e[H]], [[\e[H]], 'go to the top left')
 says([[\e[10;20H]], [[\e[10;20H]], 'go to row 10, column 20')
@@ -334,6 +413,34 @@ for _, line in ipairs({ 'android-8.1', 'level = 24', 'darwin-arm64', 'glibc', 'x
   says(line)
 end
 
+-- versions that still get fixes, or not
+says('FROM node:18-alpine', '18', 'node 18, no fixes since 2025-04-30')
+says('FROM node:18-alpine', '18', 'fixes: ended on 2025-04-30, 20 months ago')
+says('FROM golang:1.21.3-bullseye', '1.21.3', 'go 1.21, no fixes since 2024-08-13')
+says('FROM golang:1.21.3-bullseye', 'bullseye', 'debian 11, no fixes since 2026-08-31')
+says('image: docker.io/library/redis:7', '7', 'is: redis 7.4, the newest 7')
+says('image: kindest/node:v1.27.3', 'v1.27.3', 'kubernetes 1.27, no fixes since 2024-07-16')
+says('node-version: [16, 18, 20]', '18', 'node 18, no fixes since 2025-04-30')
+says('python-version: ["3.8", "3.14"]', '3.14', 'is: python 3.14')
+says('runs-on: ubuntu-20.04', '20.04', 'or: until 2030-04-23 for those who pay or sign up')
+says('runs-on: windows-2019', '2019', 'fixes: until 2029-01-09, in 2 years')
+says('"node": ">=18"', '>=18', 'node 18, no fixes since 2025-04-30')
+says('"next": "13.4.1"', '13.4.1', 'next.js 13, no fixes since 2024-12-21')
+says('Django>=4.2,<5', '>=4.2', 'django 4.2, no fixes since 2026-04-07')
+says('go 1.21', '1.21', 'go 1.21, no fixes since 2024-08-13')
+says('ruby "2.7.4"', '2.7.4', 'ruby 2.7, no fixes since 2023-03-31')
+says('brew install python@3.9', '3.9', 'python 3.9, no fixes since 2025-10-31')
+says('18.12.1', '18.12.1', 'node 18, no fixes since 2025-04-30', { path = '/x/.nvmrc' })
+says('python 3.8.10', '3.8.10', 'python 3.8, no fixes since 2024-10-07', { path = '/x/.tool-versions' })
+says('<TargetFrameworks>net6.0;net8.0</TargetFrameworks>', '8.0', '.net 8, no fixes since 2026-11-10')
+says('File "/usr/lib/python3.8/abc.py"', '3.8', 'is: python 3.8')
+says('Server: nginx/1.18.0', '1.18.0', 'is: nginx 1.18')
+says('it needs python 3.8', 'python 3.8', 'released: 2019-10-14')
+says('deb http://deb.debian.org/debian bookworm main', 'bookworm', 'is: debian 12 (bookworm)')
+for _, line in ipairs({ 'image: node:latest', 'align-items:stretch', 'main.go:18:5: error', '"next": 12', '#!/usr/bin/env python3', 'subnet10.0', 'node: 3 of 5' }) do
+  says(line)
+end
+
 -- error codes
 says('ERROR:  23505: duplicate key value', '23505', "there's already a row with this value")
 says("if (err.code === '23505') {", '23505', 'name: unique_violation')
@@ -376,6 +483,17 @@ says('-34018', '-34018', 'an entitlement is missing, often because the app is si
 for _, line in ipairs({ '"zip_code": "23505"', 'P2002', 'version 5.7.1', 'EXAMPLE_ENOENT', 'STATE_ERRNO = 5', 'x = -3', 'port 1006', 'err_code = -3', 'the Xid (2): x' }) do
   says(line)
 end
+says('if (e.code === 1006) connect()', '1006', 'the connection broke without a goodbye, often a proxy with a timeout or a server that crashed')
+says('ws.close(1000)', '1000', 'closed normally')
+says('if (e.getSQLState().equals("23505")) {', '23505', "there's already a row with this value")
+says('catch (SqlException ex) when (ex.Number == 2627)', '2627', "there's already a row with this value")
+says('if mysqlErr.Number == 1062 {', '1062', "there's already a row with this value")
+says('if ($e->errorInfo[1] == 1062) {', '1062', "there's already a row with this value")
+says('if err.raw_os_error() == Some(98) {', '98', 'another program uses the port already')
+says('if (err as NSError).code == -1009 {', '-1009', 'no internet')
+says('return HRESULT_FROM_WIN32(5);', '5', 'no permission, or another program uses the file')
+says('if proc.returncode == -9:', '9', 'name: sigkill')
+says('if (issue.number == 1205)', nil)
 
 -- linter codes
 says('# shellcheck disable=SC2086', 'SC2086', 'more: https://www.shellcheck.net/wiki/SC2086')
@@ -428,6 +546,15 @@ says('{"level":30,"time":1531171074631,"msg":"hello"}', '30', 'info')
 says('logger.setLevel(10)', '10', 'debug')
 says('journalctl -p 3 -xb', '3', 'error, and what is worse')
 says('ip_protocol = "-1"', '-1', 'all of them (aws)')
+says('runAsUser: 65532', '65532', 'nonroot in distroless images')
+says('USER 1000:1000', '1000', 'usually: the first person on most linux systems, and node in its docker image')
+says('chown -R 33:33 /var/www', '33', 'www-data on debian and ubuntu')
+says('if [ "$(id -u)" -ne 0 ]; then', '0', 'root, who may do everything')
+says('auid=4294967295 uid=0', '4294967295', 'nobody signed in, like for services (it means -1)')
+says('user 33 logged in', nil)
+says('https://a.org/?uid=33', nil)
+says('cpu: 250m', '250m', 'is: a quarter of a processor core')
+says('cpu: 1500m', '1500m', 'as a limit: 150 ms of work in every 100 ms, on several cores')
 says('SRC=1.2.3.4 DST=5.6.7.8 LEN=60 PROTO=47', '47', 'gre, a tunnel')
 says('ethertype 0x88cc', '0x88cc', 'lldp, devices telling who they are')
 says('Cipher Suite: 0x1301', '0x1301', 'TLS_AES_128_GCM_SHA256')
@@ -540,10 +667,10 @@ local function popup()
   end
 end
 
-vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'ttl = 86400, h = 0x5f3759df', 'P1D and P2D', 'nothing here' })
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'num = 12345, h = 0x5f3759df', 'P1D and P2D', 'nothing here' })
 vim.api.nvim_win_set_cursor(0, { 1, 8 })
 vim.cmd.Whatis()
-check('the value under the cursor', popup(), { 'number', 'hex         0x15180', 'binary      0001 0101 0001 1000 0000', 'as seconds  1 day' })
+check('the value under the cursor', popup(), { 'number', 'hex       0x3039', 'binary    0011 0000 0011 1001', 'as bytes  12.06 KiB' })
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
 vim.cmd.Whatis()
 check('or else the surest one after it', popup()[1], 'well-known number, 0x5f3759df')
@@ -563,7 +690,7 @@ whatis.hover()
 check('hover explains what it is sure of', popup()[1], 'well-known number')
 vim.api.nvim_win_set_cursor(0, { 1, 8 })
 whatis.hover()
-check('and leaves plain numbers to K', { popup(), vim.g.keyword }, { [2] = '86400' })
+check('and leaves plain numbers to K', { popup(), vim.g.keyword }, { [2] = '12345' })
 
 whatis.setup({
   kinds = {
@@ -577,7 +704,7 @@ whatis.setup({
   },
 })
 check('your own kinds', whatis.explain('ABC-12')[1].rows, { { 'means', 'https://example.com/ABC-12' } })
-check('kinds turned off', whatis.explain('86400'), {})
+check('kinds turned off', whatis.explain('12345'), {})
 whatis.setup({ kinds = {} })
 
 check('at a position', { whatis.at(0, 0, 20) }, { 'well-known number\n  means    the fast inverse square root from quake iii\n  decimal  1,597,463,007', 17, 27 })
@@ -587,7 +714,7 @@ check('and in long lines', { select(2, whatis.at(0, 0, 10005)) }, { 10000, 10010
 
 if vim.lsp.enable then
   vim.lsp.enable('whatis')
-  vim.api.nvim_buf_set_lines(0, 0, 1, false, { '😀 ttl = 86400, h = 0x5f3759df' })
+  vim.api.nvim_buf_set_lines(0, 0, 1, false, { '😀 num = 12345, h = 0x5f3759df' })
   vim.bo.filetype = 'c'
   vim.wait(2000, function()
     local client = vim.lsp.get_clients({ bufnr = 0 })[1]
@@ -632,7 +759,8 @@ for text, want in pairs({
   deadbeef = 'well-known number',
   ['de ad be ef'] = 'well-known number',
   ['be 12:30'] = 'number',
-  ['ttl = 604800'] = 'number',
+  ['ttl = 604800'] = 'duration',
+  ['n = 12345'] = 'number',
   ['retry at 0x5f3759df or 12'] = 'well-known number',
   SIGUSR1 = 'signal',
 }) do
@@ -720,10 +848,10 @@ local function row(n)
     return table.concat(out)
   ]], { n }))
 end
-vim.rpcrequest(child, 'nvim_buf_set_lines', 0, 0, -1, false, { 'h ^= 0x5f3759df', 'wait 3600', '0 9 * * 1 # cron' })
+vim.rpcrequest(child, 'nvim_buf_set_lines', 0, 0, -1, false, { 'h ^= 0x5f3759df', 'wait 12345', '0 9 * * 1 # cron' })
 vim.rpcrequest(child, 'nvim_command', 'Whatis inline')
 check('inline notes', row(1), 'h ^= 0x5f3759df  the fast inverse square root from quake iii')
-check('not for plain numbers', row(2), 'wait 3600')
+check('not for plain numbers', row(2), 'wait 12345')
 check('and for cron', row(3), '0 9 * * 1 # cron  at 09:00 every monday')
 vim.rpcrequest(child, 'nvim_command', 'Whatis inline')
 check('and they turn off again', row(1), 'h ^= 0x5f3759df')

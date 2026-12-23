@@ -28,6 +28,16 @@ local function to_letters(digits)
   end))
 end
 
+-- ls puts setuid, setgid and sticky where the x is
+local function with_special(letters, special)
+  for at, sign in pairs({ [3] = has(special, 4) and 's', [6] = has(special, 2) and 's', [9] = has(special, 1) and 't' }) do
+    if sign then
+      letters = letters:sub(1, at - 1) .. (letters:sub(at, at) == '-' and sign:upper() or sign) .. letters:sub(at + 1)
+    end
+  end
+  return letters
+end
+
 local function to_digits(letters)
   return (letters:gsub('(.)(.)(.)', function(r, w, x)
     return tostring((r == 'r' and 4 or 0) + (w == 'w' and 2 or 0) + (x:find('[xst]') and 1 or 0))
@@ -86,16 +96,28 @@ local sure = {
   '%f[%w-]' .. rwx .. '%f[^%w-]',
 }
 local unsure = {
-  '%f[%w][0-7][0-7][0-7]%f[%W]',
+  '%f[%w]%d%d%d%f[%W]',
   '%f[%w][0-7][0-7][0-7][0-7]%f[%W]',
   '%f[%w]%d%d%d%d%d%d?%f[%W]',
 }
 local find_sure = util.patterns(unpack(sure))
 local find_any = util.patterns(unpack(vim.list_extend(vim.deepcopy(sure), unsure)))
 local words = {
-  'chmod', 'umask', 'modes?%f[%A]', 'perms?%f[%A]', 'permission',
+  'chmod', 'umask', 'modes?%f[%A]', 'perms?%f[%A]', 'permission', 'install %-', 'mkdir %-',
   '^index %x+%.%.', '^%d%d%d%d%d%d [%l ]*%x+', -- git diff, git ls-tree and git ls-files
 }
+
+-- json and kubernetes write 0644 as 420
+local decimal = {
+  ['384'] = '0600', ['416'] = '0640', ['420'] = '0644', ['432'] = '0660', ['436'] = '0664', ['438'] = '0666',
+  ['448'] = '0700', ['488'] = '0750', ['493'] = '0755', ['504'] = '0770', ['509'] = '0775', ['511'] = '0777',
+}
+local function from_decimal(text, before)
+  if before:find('defaultmode["\']?%s*[:=]%s*$') then
+    return text:find('^[1-5]%d%d$') and tonumber(text) < 512 and ('%04o'):format(tonumber(text)) or nil
+  end
+  return before:find('mode["\']?%s*[:=]%s*$') and decimal[text] or nil
+end
 
 ---@class whatis.Mode
 ---@field letters string
@@ -138,26 +160,35 @@ end
 local mode = {
   name = 'mode',
   find = function(line, init, ctx)
-    return (util.mentions(ctx, words) and find_any or find_sure)(line, init)
+    if not util.mentions(ctx, words) then
+      return find_sure(line, init)
+    end
+    local s, e = find_any(line, init)
+    local _, _, from, to = line:find('%-%a*m()[0-7][0-7][0-7][0-7]?()%f[%W]', init) -- install -Dm755
+    if from and (not s or from < s) then
+      return from, to - 1
+    end
+    return s, e
   end,
   explain = function(text, ctx, s)
     if git[text] then
       return { title = 'git file mode', short = git[text], rows = { { 'means', git[text] } }, rank = ctx.asked and 3 or 1 }
     end
-    local before = ctx.lower:sub(math.max(s - 12, 1), s - 1)
+    local before = ctx.lower:sub(math.max(s - 16, 1), s - 1)
+    local octal_mode = from_decimal(text, before)
     local mask = text:match('^0?o?0?([0-7][0-7][0-7])$')
     if mask and (before:find('umask%W*$') or (ctx.asked and mask:find('^0'))) then
       return umask(mask)
     elseif before:find('[+-]$') or before:find('%d:$') then
       return -- the +0200 of a time zone, or a time like 20261222:0640
     end
-    local m = read(text, ctx)
+    local m = read(octal_mode or text, ctx)
     if not m then
       return
     end
     local octal = m.special .. to_digits(m.letters)
-    local other = text:find('%a') and not text:find('^0o') and octal or m.letters
-    local rows = { { 'same as', other } }
+    local other = text:find('%a') and not text:find('^0o') and octal or with_special(m.letters, m.special)
+    local rows = { { 'same as', octal_mode and octal_mode .. ', ' .. other or other } }
     if m.type then
       table.insert(rows, 1, { 'type', m.type })
     end

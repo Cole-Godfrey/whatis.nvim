@@ -157,6 +157,7 @@ local function tls(text)
 end
 
 local gap = '["\'%s:=(]+'
+local is = '%s*[!=]==?%s*'
 local state = '()%w%w%w%w%w()'
 local sql_code = '%f[%a][%a_.]*code["\']?%s*[:=!]+%s*["\']' .. state .. '["\']'
 
@@ -166,6 +167,9 @@ local find, explain = util.after({
   { { 'code' }, sql_code, sqlstate },
   { { 'case' }, '^%s*case%s+["\']' .. state .. '["\']', sqlstate },
   { { 'postgres' }, '%): ' .. state .. ':', sql },
+  { { 'getsqlstate' }, 'getsqlstate%(%)[^"\']*["\']' .. state .. '["\']', sql },
+  { { 'getsqlstate' }, '["\']' .. state .. '["\']%.equals', sql },
+  { { 'getcode()' }, 'getcode%(%)' .. is .. '["\']?()[02-9]%w%d%d[%dp]()%f[^%w.]', sql },
   { { 'error' }, 'error %d+ %(' .. state .. '%)', sql },
   { { 'sqlstate[' }, 'sqlstate%[%w+%]:? ?[^:%d]*:? ?%[?()%d%d%d%d()%f[^%w]', mysql },
   { { 'error' }, 'error ()%d%d%d%d() %(%w%w%w%w%w%)', mysql },
@@ -173,9 +177,15 @@ local find, explain = util.after({
   { { 'errno' }, '%f[%w_]errno["\']?' .. gap .. '()%d%d%d%d()%f[^%w]', maybe_mysql },
   { { 'error' }, 'error: %(()%d%d%d%d(), ["\']', maybe_mysql },
   { { 'mysql', 'mariadb' }, '%f[%[]%[()1%d%d%d()%] ', mysql },
+  { { 'mysql' }, 'mysql.-' .. is .. '()%d%d%d%d()%f[^%w.]', mysql },
+  { { 'errorinfo[1]' }, 'errorinfo%[1%]' .. is .. '()%d%d%d%d()%f[^%w.]', mysql },
+  { { 'args[0]' }, 'args%[0%]' .. is .. '()[12]%d%d%d()%f[^%w.]', maybe_mysql },
+  { { 'geterrorcode()' }, 'geterrorcode%(%)' .. is .. '()[12]%d%d%d()%f[^%w.]', maybe_mysql },
   { { 'os error' }, 'os error ()%d+()%f[^%w]', os_error },
   { { 'os { code' }, 'os { code: ()%d+(), kind', os_error },
-  { { 'winerror' }, 'winerror ()%d+()%f[^%w]', windows },
+  { { 'raw_os_error' }, 'raw_os_error%(%)?[^%d%a]*s?o?m?e?%(?()%d+()%f[^%w]', os_error },
+  { { 'winerror' }, 'winerror' .. gap .. '()%d+()%f[^%w]', windows },
+  { { 'hresult_from_win32' }, 'hresult_from_win32%(()%d+()%)', windows },
   { { 'win32exception' }, 'win32exception %(()%d+()%)', windows },
   { { 'win32' }, 'win32 error[%a%s]*' .. gap .. '()%d+()%f[^%w]', windows },
   { { 'system error' }, 'system error ()%d+()%f[^%w]', windows },
@@ -191,10 +201,15 @@ local find, explain = util.after({
   { { 'msg ' }, 'msg ()%d+(), level', code('sql server error', 'sql_server') },
   { { 'severity' }, 'error: ()%d+(), severity', code('sql server error', 'sql_server') },
   { { '18456' }, '18456, severity: %d+, state: ()%d+()', code('state of a failed login', 'login') },
+  { { 'ex.number', 'err.number', 'error.number', 'exception.number' }, '%.number' .. is .. '()%d+()%f[^%w.]', code('sql server error', 'sql_server') },
+  { { 'e.number' }, '%f[%w]e%.number' .. is .. '()%d+()%f[^%w.]', code('sql server error', 'sql_server') },
   { { 'number' }, 'error number:()%d+(),', code('sql server error', 'sql_server') },
   { { 'number' }, 'number: ()%d+(), state: ', code('sql server error', 'sql_server') },
   { { 'ora-' }, '%f[%w]()ora%-%d%d%d%d%d()%f[^%w]', ora },
   { { 'websocket', 'closeevent', 'close code', 'onclose', 'ws.close', 'close frame' }, '%f[%w]()10[01]%d()%f[^%w.]', websocket },
+  { { '.code' }, '%f[%w]ev?e?n?t?%.code' .. is .. '()10[01]%d()%f[^%w.]', code('websocket close code', 'websocket') },
+  { { 'close' }, '%f[%w_]code' .. is .. '()10[01]%d()%f[^%w.]', code('websocket close code', 'websocket') },
+  { { '.close(' }, '%.close%(()10[01]%d()%f[^%w.]', code('websocket close code', 'websocket') },
   { { 'grpc-status' }, 'grpc%-status["\']?' .. gap .. '()%d+()', code('grpc status', 'grpc', true) },
   { { 'rpc error' }, 'code = ()%a+() desc', grpc_name },
   { { 'grpc', 'statuscode.', 'codes.' }, 'c?[os][dt]?[ea]?[t]?[u]?s?c?o?d?e?s?%.()[%a_]+()%f[^%w_]', grpc_name },
@@ -208,6 +223,7 @@ local find, explain = util.after({
   { { 'alert' }, 'ssl alert number ()%d+()', tls },
   { { 'tls' }, 'tls[^%w]+alert' .. gap .. '()%d+()', tls },
   { { 'nsurlerror' }, 'code=()%-%d+()', code('network error on macs and iphones', 'nsurl') },
+  { { '.code' }, '%.code' .. is .. '()%-[123]%d%d%d()%f[^%w.]', code('network error on macs and iphones', 'nsurl') },
   { { 'nsurlerror' }, 'error ()%-%d+()', code('network error on macs and iphones', 'nsurl') },
   { { 'osstatus', 'execution error', 'applescript', 'osascript', 'keychain', 'errsec', 'launchservices', 'codesign' }, '()%-%d+()%f[^%w.]', code('macos error', 'macos') },
   { { 'net_error', 'net::', 'errorcode' }, '()%-%d%d?%d?()%f[^%w.]', code('chrome network error', 'chrome', true) },

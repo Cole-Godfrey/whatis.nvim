@@ -321,6 +321,15 @@ local time_words = {
 local ms_words = { 'settimeout', 'setinterval', 'milli', '_ms%f[%W]', '%f[%w]ms%f[%W]', 'debounce', 'throttle' }
 local size_words = { 'size', 'byte', 'limit', 'mem', 'buffer', 'length', 'capacity', 'quota', 'heap', 'storage' }
 
+-- 60 * 60 * 24 and 1 << 20
+local function calculate(text)
+  local value = 1
+  for op, n in ('*' .. text:gsub('[_%s]', ''):gsub('<<', '<')):gmatch('([*<])(%d+)') do
+    value = op == '*' and value * tonumber(n) or value * 2 ^ tonumber(n)
+  end
+  return value
+end
+
 local number = {
   name = 'number',
   rank = 3,
@@ -343,9 +352,7 @@ local number = {
   explain = function(text, ctx)
     local rows, base, digits, value = {}, 10, '', 1
     if text:find('[*<]') then
-      for op, n in ('*' .. text:gsub('[_%s]', ''):gsub('<<', '<')):gmatch('([*<])(%d+)') do
-        value = op == '*' and value * tonumber(n) or value * 2 ^ tonumber(n)
-      end
+      value = calculate(text)
       digits = ('%.0f'):format(value)
       rows[1] = { 'equals', util.commas(digits) }
     else
@@ -402,6 +409,28 @@ local number = {
   end,
 }
 
+-- 10 * 1024 * 1024, 10 << 20, and 10485760 next to a word like size
+local size_in_bytes = {
+  name = 'size',
+  find = number.find,
+  explain = function(text, ctx, s, e)
+    local value
+    if text:find('%*') then
+      local whole = not ctx.line:find('^%s*[*/]', e + 1) and not ctx.line:find('^[%w_)][ */]*%*%s?%d', s - 4)
+      local fits = text:find('1024%s*%*%s*1024') or text:find('%*%s*1024$') -- but not 1024 * 768
+      value = whole and fits and calculate(text)
+    elseif text:find('<<') then
+      value = (text:find('<<%s*[234]0$') and not text:find('^1%D') or util.mentions(ctx, size_words)) and calculate(text)
+    elseif text:find('^%d[%d_]+$') and util.mentions(ctx, size_words) then
+      value = tonumber((text:gsub('_', '')))
+      value = value >= 2 ^ 20 and value % 2 ^ 20 == 0 and value
+    end
+    if value and value >= 1024 and value < 2 ^ 53 and not ctx.asked then
+      return { title = 'size', short = bytes(value), rows = { { 'is', bytes(value) }, { 'in bytes', util.commas(value) } } }
+    end
+  end,
+}
+
 local size = {
   name = 'size',
   rank = 2,
@@ -426,4 +455,12 @@ local size = {
 }
 
 ---@type whatis.Kind[]
-return { known('constant', require('whatis.constants'), require('whatis.tables')), known('limit', require('whatis.limits')), hash, exit, size, number }
+return {
+  known('constant', require('whatis.constants'), require('whatis.tables')),
+  known('limit', require('whatis.limits')),
+  hash,
+  exit,
+  size_in_bytes,
+  size,
+  number,
+}

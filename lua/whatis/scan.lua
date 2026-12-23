@@ -7,7 +7,7 @@
 ---@field utc? boolean show short times in utc
 ---@field asked? boolean someone typed or selected exactly this text
 ---@field said? table<string[], boolean> which words the line has, filled in by util.mentions
----@field after? table<table, { s: integer, e: integer, answer: whatis.Answer }[]> what util.after found in the line
+---@field found? table<function, whatis.Found[]> what util.all_at_once found in the line
 
 ---@class whatis.Answer
 ---@field title string
@@ -15,6 +15,11 @@
 ---@field short? string what the inline notes show
 ---@field rank? integer replaces the rank of the kind
 ---@field text? string which part of a longer text it's about
+
+---@class whatis.Found
+---@field s integer
+---@field e integer
+---@field answer whatis.Answer
 
 ---@class whatis.Kind
 ---@field name string

@@ -1,6 +1,26 @@
 -- numbers and names that only mean something in one place, like key codes and system calls
 local M = {}
 
+-- who a user id usually belongs to. the ones of images are from their dockerfiles
+M.users = {
+  [0] = 'root, who may do everything',
+  [33] = 'www-data on debian and ubuntu',
+  [70] = 'postgres in its alpine image',
+  [82] = 'www-data on alpine',
+  [101] = 'nginx in its docker image',
+  [472] = 'grafana in its docker image',
+  [501] = 'the first person on a mac',
+  [999] = 'postgres, mysql, mongodb, redis or valkey in their docker images',
+  [1000] = 'the first person on most linux systems, and node in its docker image',
+  [1001] = 'the second person on most linux systems, and what bitnami images use',
+  [5050] = 'pgadmin in its docker image',
+  [10001] = 'loki and microsoft sql server in their docker images',
+  [11211] = 'memcached in its docker image',
+  [65532] = 'nonroot in distroless images',
+  [65534] = 'nobody, for things that should own no files',
+  [4294967295] = 'nobody signed in, like for services (it means -1)',
+}
+
 -- keyCode in browsers, and the virtual keys of windows
 M.keys = {
   [8] = 'backspace', [9] = 'tab', [12] = 'clear', [13] = 'enter', [16] = 'shift', [17] = 'ctrl', [18] = 'alt',

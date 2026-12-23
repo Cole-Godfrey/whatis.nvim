@@ -315,14 +315,27 @@ local function after_host(line, s, e)
   return line:find('^:%d%d%d', e + 1) ~= nil
 end
 
+-- right before the number, port=5432 or ssh -p 2222 leaves no doubt
+local surely_port = {
+  '%f[%a]port["\']?%]?%s*[:=|]+%s*["\']?$', 'expose%s+$', 'listen%s+$', 'listen%($', 'ssh%s.*%-p%s*$', '%f[%w]nc%s.*%s$',
+  'telnet%s.*%s$', '%f[%a]port%s+$',
+}
+
 local port = {
   name = 'port',
   rank = 2,
   find = util.patterns('%f[%w]%d+%f[%W]'),
   explain = function(text, ctx, s, e)
     local words = not text:find('^0') and ports[tonumber(text)]
-    if words and (after_host(ctx.line, s, e) or ctx.line:find('Ports?%f[%A]') or util.mentions(ctx, port_words)) then
-      return { title = 'port', short = words, rows = { { 'usually', words } } }
+    if not words then
+      return
+    end
+    local before = ctx.lower:sub(math.max(s - 40, 1), s - 1)
+    local sure = vim.iter(surely_port):any(function(p)
+      return before:find(p) ~= nil
+    end)
+    if sure or after_host(ctx.line, s, e) or ctx.line:find('Ports?%f[%A]') or util.mentions(ctx, port_words) then
+      return { title = 'port', short = words, rows = { { 'usually', words } }, rank = sure and not ctx.asked and 1 or 2 }
     end
   end,
 }
@@ -486,18 +499,26 @@ local statuses = {
   [599] = 'connecting took too long, said by some proxies',
 }
 local http_words = {
-  'http', 'status', 'response', 'request', '%f[%w]code',
+  'http', 'status', 'response', 'request', '%f[%w]code', 'abort%(', 'writeheader', 'c%.json%(', '%f[%w]statu?s?s?%f[%W]',
   '%f[%w]get%f[%W]', '%f[%w]post%f[%W]', '%f[%w]put%f[%W]', '%f[%w]delete%f[%W]',
+}
+-- the same for res.status === 404 and sendStatus(404)
+local surely_status = {
+  'status_?c?o?d?e?["\']?%s*[:=!]+%s*$', 'status_?c?o?d?e?%(%s*$', 'http%s$', 'http/[%d.]+"?%s$', 'writeheader%($', '%f[%w]abort%($', 'c%.json%($',
 }
 
 local status = {
   name = 'http status',
   rank = 2,
   find = util.patterns('%f[%w][1-5]%d%d%f[%W]'),
-  explain = function(text, ctx)
+  explain = function(text, ctx, s)
     local words = statuses[tonumber(text)]
     if words and util.mentions(ctx, http_words) then
-      return { title = 'http status', short = words, rows = { { 'means', words } } }
+      local before = ctx.lower:sub(math.max(s - 24, 1), s - 1)
+      local sure = not ctx.asked and vim.iter(surely_status):any(function(p)
+        return before:find(p) ~= nil
+      end)
+      return { title = 'http status', short = words, rows = { { 'means', words } }, rank = sure and 1 or 2 }
     end
   end,
 }

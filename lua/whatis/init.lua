@@ -21,7 +21,7 @@ local config = {
   utc = false,
   inline = {
     'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
-    'mode', 'oid', 'protocol', 'sid', 'system call', 'unix time', 'uuid', 'version',
+    'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'unix time', 'uuid', 'version',
   },
   kinds = {},
 }

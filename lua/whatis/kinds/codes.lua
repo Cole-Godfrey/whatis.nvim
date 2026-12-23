@@ -201,8 +201,52 @@ local function cipher(text)
   return name and { title = 'tls cipher', short = name, rows = { { 'name', name } } }
 end
 
+local function user(text)
+  local found = answer('user id', list('users')[tonumber(text)], nil, 'usually')
+  if found and #text == 10 then
+    found.rank = 0 -- more helpful here than what this number is everywhere else
+  end
+  return found
+end
+
+local shares = { [100] = 'a tenth', [200] = 'a fifth', [250] = 'a quarter', [500] = 'half', [750] = 'three quarters' }
+
+-- cpu: 250m
+local function cpu(text)
+  local n = tonumber(text:match('^%d+'))
+  local words = shares[n] and shares[n] .. ' of a processor core'
+    or ('%s processor core%s'):format(('%.3f'):format(n / 1000):gsub('%.?0+$', ''), n == 1000 and '' or 's')
+  return {
+    title = 'cpu',
+    rows = {
+      { 'is', words },
+      { 'as a limit', ('%d ms of work in every 100 ms%s'):format(n / 10, n > 1000 and ', on several cores' or '') },
+    },
+  }
+end
+
 ---@type whatis.Kind[]
 return {
+  kind('user id', {
+    { { 'runas' }, '%f[%w]runas%l+["\']?%s*[:=]%s*()%d+()%f[%W]', user },
+    { { 'fsgroup' }, '%f[%w]fsgroup["\']?%s*[:=]%s*()%d+()%f[%W]', user },
+    { { 'user ' }, '^%s*user%s+["\']?()%d+()[:%d"\']*%s*$', user }, -- in a dockerfile
+    { { 'user:' }, '^%s*user:%s*["\']?()%d+()[:"\']', user }, -- in a compose file
+    { { 'chown' }, '%f[%w]chown%s[%-%l ]*()%d+():%d', user },
+    { { 'chown' }, '%f[%w]chown=()%d+()%f[%W]', user },
+    { { '--user' }, '%-%-user[= ]()%d+():%d', user },
+    { { ' -u ' }, '%s%-u%s()%d+():%d', user },
+    { { 'uid=' }, '^[aepl]?uid=()%d+()%f[%W]', user },
+    { { 'uid=' }, '[^%w?&_][aepl]?uid=()%d+()%f[%W]', user },
+    { { 'uid()' }, 'uid%(%)%s*[!=]==?%s*()%d+()%f[^%w.]', user },
+    { { 'uid' }, '%f[%w]e?uid}?["\']?%s*[!=-][eqn=]+%s*["\']?()%d+()%f[^%w.]', user },
+    { { 'id -u' }, 'id %-u%)["\']?%s*[!=-][eqn=]*%s*["\']?()%d+()%f[%W]', user },
+    { { 'useradd', 'adduser' }, '%suid?[= ]()%d+()%f[%W]', user },
+    { { 'useradd', 'adduser' }, '%s%-u%s*()%d+()%f[%W]', user },
+  }),
+  kind('cpu', {
+    { { 'cpu' }, 'cpus?["\']?%s*[:=]%s*["\']?()%d+m()%f[%W]', cpu },
+  }),
   kind('key code', {
     { { 'keycode' }, '%f[%w]keycode%s*[!=]==?%s*()%w+()%f[^%w.]', key },
     { { 'keycode:' }, '%f[%w]keycode:%s*()%d+()%f[^%w.]', key },
@@ -233,6 +277,8 @@ return {
     { { 'signal ', 'signal=', 'signal:' }, '%f[%w_]signal[ :=] ?()%d%d?()%f[^%w.]', signal },
     { { 'kill' }, '%f[%a]p?killa?l?l?%s+%-()%d%d?()%f[^%w.]', signal },
     { { 'sig=' }, '%f[%w]sig=()%d%d?()%f[%W]', signal },
+    { { 'returncode' }, 'returncode%s*[!=]=%s*%-()%d%d?()%f[^%w.]', signal },
+    { { 'wtermsig(' }, 'wtermsig%([^)]*%)%s*[!=]=%s*()%d%d?()%f[^%w.]', signal },
     { { 'sig', 'shdpnd' }, '%f[%w]s[ih][gd][qpbics][ngl][dktgn]:%s*()%x+()%f[%W]', signals },
   }),
   kind('log level', {

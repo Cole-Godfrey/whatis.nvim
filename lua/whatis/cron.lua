@@ -84,6 +84,59 @@ local function field(text, lo, hi, names)
   }
 end
 
+local names_in_systemd = {
+  minutely = '*-*-* *:*', hourly = '*-*-* *:00', daily = '*-*-*', weekly = 'mon', monthly = '*-*-01', quarterly = '*-01,04,07,10-01',
+  semiannually = '*-01,07-01', ['semi-annually'] = '*-01,07-01', yearly = '*-01-01', annually = '*-01-01',
+}
+
+-- the times systemd's timers use, like mon..fri 09:00 or *-*-01 04:00:00
+---@return table? spec the same as for cron
+---@return string? zone
+function M.systemd(text)
+  text = names_in_systemd[vim.trim(text):lower()] or text
+  local days, date, clock, zone
+  for original in text:gmatch('%S+') do
+    local word = original:lower()
+    if not days and not date and not clock and word:find('^%a[%a.,]+$') and day_names[word:sub(1, 3)] then
+      days = word:gsub('%a+', function(name)
+        return day_names[name:sub(1, 3)] and name:sub(1, 3) or '!'
+      end):gsub(',$', '')
+    elseif not date and not clock and word:find('^[%d*./,]+%-[%d*./,%-]+$') then
+      date = word
+    elseif not clock and word:find(':') then
+      clock = word
+    elseif not zone and (days or date or clock) and (word == 'utc' or word:find('^%a+/[%a_/]+$')) then
+      zone = original
+    else
+      return
+    end
+  end
+  if not (days or date or clock) then
+    return
+  end
+  -- 0/15 is the same as */15 when it starts at the first value
+  local function part(value, lo, hi)
+    value = value:gsub('%.%.', '-'):gsub('%f[%d]0+(%d)', '%1')
+    return field(value:match('^' .. lo .. '(/%d+)$') and '*' .. value:match('/.*') or value, lo, hi)
+  end
+  local year, month, day = (date or '*-*'):match('^([^-]+)%-([^-]+)%-([^-]+)$')
+  if not year then
+    year, month, day = '*', (date or '*-*'):match('^([^-]+)%-([^-]+)$')
+  end
+  local hour, minute, second = (clock or '0:0'):match('^([^:]+):([^:]+):?([^:]*)$')
+  if year ~= '*' or not month or not hour then
+    return
+  end
+  local spec = {
+    second = part(second == '' and '0' or second, 0, 59), minute = part(minute, 0, 59), hour = part(hour, 0, 23),
+    dom = part(day, 1, 31), month = part(month, 1, 12), dow = field((days or '*'):gsub('%.%.', '-'), 0, 7, day_names),
+  }
+  if spec.second and spec.minute and spec.hour and spec.dom and spec.month and spec.dow then
+    spec.dom.star = true -- with a date and a weekday, both have to fit
+    return spec, zone
+  end
+end
+
 ---@param text string five fields, six with seconds first, or a name like @daily
 ---@param aws? boolean minute hour day month weekday year, with sunday as 1
 function M.parse(text, aws)
@@ -391,8 +444,8 @@ function M.find(line, init, hint)
     run = {}
   end
   for at, raw in line:gmatch('()(%S+)') do
-    local opening = raw:match('^["\'`(%[]*')
-    local word = raw:sub(#opening + 1):gsub('["\'`)%],;]+$', '')
+    local opening = raw:match('^(.*["\'`(%[])[%w*?]') or '' -- also in job('*/5 * * * *')
+    local word = raw:sub(#opening + 1):gsub('["\'`)%]},;]+$', '')
     if opening ~= '' then
       close()
     end

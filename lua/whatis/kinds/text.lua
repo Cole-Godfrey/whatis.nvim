@@ -233,15 +233,16 @@ local switches = {
   ['2026'] = 'waiting with drawing until an update is done',
 }
 
-local starts = { '\\033', '\\33', '\\027', '\\27', '\\x1[bB]', '\\e', '\\E', '\\u001[bB]', '\\u{1[bB]}', '\27' }
-
 local terminal = {
   name = 'terminal code',
   rank = 0,
   find = util.patterns(unpack(vim.tbl_map(function(start)
     return start .. '%[%??[%d;:]*%a'
-  end, starts))),
-  explain = function(text)
+  end, util.escapes))),
+  explain = function(text, ctx, _, e)
+    if ctx.line:find('^%-', e + 1) then
+      return -- ^[[A-Z] in a regular expression
+    end
     local private, args, final = text:match('%[(%??)([%d;:]*)(%a)$')
     local words, look
     if private == '?' then

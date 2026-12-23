@@ -138,8 +138,8 @@ you only need `setup` to change something. these are the defaults: >lua
       inline = {
         'aws id', 'capabilities', 'constant', 'cron', 'duration',
         'error code', 'exit code', 'ip', 'key code', 'linter code', 'mode',
-        'oid', 'protocol', 'sid', 'system call', 'unix time', 'uuid',
-        'version',
+        'oid', 'protocol', 'sid', 'size', 'support', 'system call',
+        'unix time', 'uuid', 'version',
       },
 
       -- false turns something off, a table adds your own
@@ -153,8 +153,8 @@ don't end up on your screen by accident.
 what it knows                                                   *whatis-kinds*
 
 these are the names to use in `inline` and `kinds`. the ones marked with a *
-are guesses that depend on the words around them, so they never show up on |K|
-and never get a note.
+are often guesses that depend on the words around them. a guess doesn't show
+up on |K| and doesn't get a note.
 
     android resource  0x7f0b0045, when the line says it's one
     api key           which service a key or token belongs to. it isn't checked
@@ -166,9 +166,12 @@ and never get a note.
     color             #1e1e2e, rgb(), hsl(), oklch() and oklab()
     constant          numbers with a meaning, see lua/whatis/constants.lua,
                       lua/whatis/decimals.lua and lua/whatis/tables.lua
-    cron              what a schedule means and when it runs next
+    cpu               250m in kubernetes
+    cron              what a schedule means and when it runs next, also for
+                      OnCalendar in systemd timers
     date              dates and times, also from http headers and server logs
-    duration          PT1H30M and 720h
+    duration          PT1H30M, 720h, 5 * 60 * 1000, ttl = 604800 and
+                      setTimeout(poll, 300000)
     error code        numbers of errors from linux, windows, macs, databases,
                       websockets, grpc, tls, curl, systemd, mail servers and
                       nvidia, when the line says what they are
@@ -198,15 +201,20 @@ and never get a note.
     python package    where a wheel (.whl) works
     sid               users and groups in windows, like S-1-5-32-544
     signal            SIGTERM, kill -9 and signal 11
-    size *            128Mi and 10GB in bytes
+    size *            128Mi and 10GB in bytes, and what 10 * 1024 * 1024 and
+                      client_max_body_size 10485760 are
     snowflake         when a discord or x (twitter) id was made
     ssh key           what sort a public key is
+    support           whether a version still gets fixes, like node:18,
+                      python 3.9, ubuntu-20.04 and debian bookworm
     system call       syscall=59 in the audit log and from seccomp
-    terminal code     \033[1;31m, \e[2K and others that start with an escape
+    terminal code     \033[1;31m, \e[2K, \033]0;title\007, keys like ^[[1;5C and
+                      others that start with an escape
     ulid              when it was made
     unix time         from seconds to nanoseconds
     url encoded       %20 and the like
     user agent        which browser and system it is
+    user id           65532 after runAsUser, USER, chown and uid=
     uuid              its version, and when it was made if it says so. it knows
                       the ones that always mean the same, like roles in azure,
                       types of partitions and bluetooth services
