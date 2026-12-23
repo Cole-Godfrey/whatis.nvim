@@ -48,9 +48,14 @@ it's sure. |vim.lsp.config()| can limit it to some files: >lua
 
     vim.lsp.config('whatis', { filetypes = { 'c', 'yaml', 'crontab' } })
 <
+noice.nvim, which comes with lazyvim, would only show the answer that comes
+last. so if you have it, its hover gets replaced with one that waits for all
+servers and shows everything they say.
+
 in files without another language server, |K| then doesn't open man pages
 anymore. to keep that, to have it on neovim 0.10, or to see one answer at a
-time, map |K| to |whatis.hover()| instead: >lua
+time, map |K| to |whatis.hover()| instead. that's also better with lspsaga,
+which complains about every server without an answer: >lua
 
     vim.keymap.set('n', 'K', function()
       require('whatis').hover()

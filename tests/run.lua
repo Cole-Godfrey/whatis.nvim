@@ -743,6 +743,47 @@ if vim.lsp.enable then
   })
   check('which stays quiet about plain numbers', hover(12), nil)
 
+  -- a stand-in for noice.nvim, which gets loaded after the server and has its own hover
+  local dir, docs, shown = vim.fn.tempname(), nil, nil
+  vim.fn.mkdir(dir .. '/lua/noice/lsp', 'p')
+  vim.fn.writefile({ 'return { hover = function() error("each server on its own") end }' }, dir .. '/lua/noice/lsp.lua')
+  vim.fn.writefile({ 'return {}' }, dir .. '/lua/noice/lsp/hover.lua')
+  vim.opt.rtp:append(dir)
+  local core = vim.lsp.buf.hover
+  vim.lsp.buf.hover = require('noice.lsp').hover
+  require('noice.lsp.hover').on_hover = function(_, result)
+    shown = result or 'nothing'
+  end
+  local other = vim.lsp.start({ name = 'other', cmd = function()
+    return {
+      request = function(method, _, callback)
+        callback(nil, method == 'initialize' and { capabilities = { hoverProvider = true } } or docs, 1)
+        return true, 1
+      end,
+      notify = function() return true end,
+      is_closing = function() return false end,
+      terminate = function() end,
+    }
+  end })
+  local function noice(col, reply)
+    docs, shown = reply, nil
+    vim.api.nvim_win_set_cursor(0, { 1, col })
+    vim.lsp.buf.hover()
+    vim.wait(2000, function()
+      return shown ~= nil
+    end)
+    return shown
+  end
+  check('noice.nvim gets all answers in one', noice(24, { contents = 'docs' }), { contents = { found.contents, '---', 'docs' } })
+  check('without the empty ones', noice(24, { contents = { kind = 'markdown', value = '' } }), { contents = { found.contents } })
+  check('and a plain one if there is only one', noice(12, { contents = 'docs' }), { contents = { 'docs' } })
+  check('and none if nobody knows anything', noice(12), 'nothing')
+  local client = assert(vim.lsp.get_client_by_id(other))
+  check('no request is left open', vim.tbl_count(vim.lsp.get_clients({ name = 'whatis' })[1].requests), 0)
+  client:stop(true)
+  vim.lsp.buf.hover = core
+  vim.opt.rtp:remove(dir)
+
   vim.cmd.edit('wrong.c')
   vim.bo.filetype = 'c'
   local function warnings()
