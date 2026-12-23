@@ -184,7 +184,7 @@ local function show(list)
   vim.bo[buf].formatlistpat = [[^\s*\(\S\+ \)*\s\+]]
   vim.wo[win].breakindent = true
   vim.wo[win].breakindentopt = 'list:-1'
-  vim.api.nvim_win_set_height(win, vim.api.nvim_win_text_height(win, {}).all)
+  vim.api.nvim_win_set_config(win, { height = vim.api.nvim_win_text_height(win, {}).all })
   vim.api.nvim_buf_clear_namespace(buf, marks, 0, -1)
   for _, c in ipairs(colors) do
     vim.api.nvim_buf_set_extmark(buf, marks, c.row, c.from, { end_col = c.to, hl_group = c.group })
