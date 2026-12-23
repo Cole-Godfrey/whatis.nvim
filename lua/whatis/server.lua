@@ -2,6 +2,9 @@
 local from_buf = vim.uri and vim.uri.from_buf or vim.uri_from_bufnr
 local to_buf = vim.uri and vim.uri.to_buf or vim.uri_to_bufnr
 
+-- columns are counted in utf-16 because most servers do, and neovim warns when they don't agree
+local encoding = 'utf-16'
+
 -- a language server that only knows hover and runs inside neovim, so K shows what a value
 -- means next to what the other servers say
 ---@param dispatchers vim.lsp.rpc.Dispatchers
@@ -10,7 +13,7 @@ return function(dispatchers)
   local closed, id = false, 0
   local handlers = {
     initialize = function()
-      return { capabilities = { hoverProvider = true, positionEncoding = 'utf-8' }, serverInfo = { name = 'whatis' } }
+      return { capabilities = { hoverProvider = true, positionEncoding = encoding }, serverInfo = { name = 'whatis' } }
     end,
     ['textDocument/hover'] = function(params)
       local uri, row = params.textDocument.uri, params.position.line
@@ -18,10 +21,14 @@ return function(dispatchers)
       if from_buf(buf) ~= uri then -- buffers without a name can't be found by their uri
         buf = to_buf(uri)
       end
-      local text, from, to = require('whatis').at(buf, row, params.position.character)
+      local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ''
+      local text, from, to = require('whatis').at(buf, row, vim.str_byteindex(line, encoding, params.position.character, false))
       return text and {
         contents = { kind = 'plaintext', value = text },
-        range = { start = { line = row, character = from }, ['end'] = { line = row, character = to } },
+        range = {
+          start = { line = row, character = vim.str_utfindex(line, encoding, from, false) },
+          ['end'] = { line = row, character = vim.str_utfindex(line, encoding, to, false) },
+        },
       }
     end,
   }

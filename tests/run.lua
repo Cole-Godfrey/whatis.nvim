@@ -373,7 +373,7 @@ check('and in long lines', { select(2, whatis.at(0, 0, 10005)) }, { 10000, 10010
 
 if vim.lsp.enable then
   vim.lsp.enable('whatis')
-  vim.api.nvim_buf_set_lines(0, 0, 1, false, { 'ü ttl = 86400, h = 0x5f3759df' })
+  vim.api.nvim_buf_set_lines(0, 0, 1, false, { '😀 ttl = 86400, h = 0x5f3759df' })
   vim.bo.filetype = 'c'
   vim.wait(2000, function()
     local client = vim.lsp.get_clients({ bufnr = 0 })[1]
@@ -388,7 +388,7 @@ if vim.lsp.enable then
   local found = hover(22) or {}
   check('as a language server', { vim.tbl_get(found, 'contents', 'value'), found.range }, {
     'well-known number\n  means    the fast inverse square root from quake iii\n  decimal  1,597,463,007',
-    { start = { line = 0, character = 20 }, ['end'] = { line = 0, character = 30 } },
+    { start = { line = 0, character = 20 }, ['end'] = { line = 0, character = 30 } }, -- the emoji counts as 2
   })
   check('which stays quiet about plain numbers', hover(12), nil)
 end
