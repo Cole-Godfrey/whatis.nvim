@@ -1,0 +1,168 @@
+*whatis.txt*    put your cursor on a magic number and see what it means
+
+                                                                      *whatis*
+whatis.nvim explains values that mean something but don't look like it, such
+as 0x5f3759df, a cron schedule, a unix time, a file mode or an ip range. it
+needs neovim 0.10 or newer. nothing leaves your machine.
+
+    commands ............................................... |whatis-commands|
+    keys ................................................... |whatis-keys|
+    settings ............................................... |whatis-setup|
+    what it knows .......................................... |whatis-kinds|
+    your own values ........................................ |whatis-custom|
+    functions .............................................. |whatis-functions|
+    colors ................................................. |whatis-colors|
+
+==============================================================================
+commands                                       *whatis-commands* *:Whatis*
+
+:Whatis                 explain the value under the cursor. if there is none,
+                        explain the next one on the line.
+
+:{range}Whatis          explain what is selected.
+
+:Whatis {text}          explain {text}.
+
+:Whatis inline          write a short note at the end of every line in this
+                        buffer that has something to explain. run it again to
+                        turn that off.
+
+==============================================================================
+keys                                             *whatis-keys* *<Plug>(whatis)*
+
+no keys are mapped for you. <Plug>(whatis) does the same as |:Whatis| and also
+works on a selection: >lua
+
+    vim.keymap.set({ 'n', 'x' }, '<leader>k', '<Plug>(whatis)')
+<
+to use |K| instead, map it to |whatis.hover()|: >lua
+
+    vim.keymap.set('n', 'K', function()
+      require('whatis').hover()
+    end)
+<
+to always have the notes on for some files: >lua
+
+    vim.api.nvim_create_autocmd('FileType', {
+      pattern = { 'yaml', 'crontab' },
+      callback = function(args)
+        require('whatis').inline(true, args.buf)
+      end,
+    })
+<
+==============================================================================
+settings                                       *whatis-setup* *whatis.setup()*
+
+you only need `setup` to change something. these are the defaults: >lua
+
+    require('whatis').setup({
+      -- border of the popup, like in nvim_open_win().
+      -- without one it follows 'winborder'
+      border = nil,
+
+      -- show the times in notes in utc instead of your time zone
+      utc = false,
+
+      -- what gets a note with :Whatis inline
+      inline = { 'constant', 'cron', 'duration', 'ip', 'mode', 'unix time' },
+
+      -- false turns something off, a table adds your own
+      kinds = {},
+    })
+<
+base64 and tokens can hold secrets. they aren't in `inline`, so that those
+don't end up on your screen by accident.
+
+==============================================================================
+what it knows                                                   *whatis-kinds*
+
+these are the names to use in `inline` and `kinds`. the ones marked with a *
+are guesses that depend on the words around them, so |whatis.hover()| skips
+them and they never get a note.
+
+    base64            text in base64, or the type of a file in it
+    character         \u200b, U+202E, &#8203; and invisible characters
+    constant          numbers with a meaning, see lua/whatis/constants.lua
+    cron              what a schedule means and when it runs next
+    date              dates and times, also from http headers and server logs
+    duration          PT1H30M and 720h
+    error *           system errors like ECONNREFUSED
+    exit code *       137 and other codes with a meaning
+    hash *            which hash it could be. hashes of nothing are certain
+    http status *     404
+    ip                addresses and ranges, ipv4 and ipv6
+    jwt               what's in a json web token. the signature isn't checked
+    limit             the largest and smallest numbers of common types
+    mode              0644, drwxr-xr-x and the modes in git diffs
+    number *          other bases, and how much it is in bytes or seconds
+    objectid          when a mongodb id was made
+    port *            what usually listens on it
+    snowflake         when a discord or x (twitter) id was made
+    terminal code     \033[1;31m, \e[2K and others that start with an escape
+    ulid              when it was made
+    unix time         from seconds to nanoseconds
+    url encoded       %20 and the like
+    uuid              its version, and when it was made if it says so
+    version range     ^1.2.3, ~1.2 and ~> 1.2
+
+cron schedules are read in your time zone, except in github workflows, aws
+cron(...) expressions, vercel.json and wrangler files, which run in utc.
+
+==============================================================================
+your own values                                                *whatis-custom*
+
+add an entry with a lua pattern, or a list of them, and a function that gets
+the text it found. return a string, or nil to stay quiet: >lua
+
+    require('whatis').setup({
+      kinds = {
+        ticket = {
+          pattern = 'ABC%-%d+',
+          explain = function(text)
+            return 'https://tickets.example.com/' .. text
+          end,
+        },
+      },
+    })
+<
+for more than one row, return a table. `short` is what the notes show, if you
+add the name to `inline`: >lua
+
+    explain = function(text, ctx)
+      return {
+        title = 'ticket',
+        rows = { { 'link', '...' }, { 'team', '...' } },
+        short = '...',
+      }
+    end
+<
+`ctx.line`, `ctx.path` and `ctx.ft` tell you the whole line, the file and its
+filetype.
+
+==============================================================================
+functions                                                   *whatis-functions*
+
+whatis.peek({opts})                                            *whatis.peek()*
+    show what the value under the cursor or the selection is, or with
+    `{ text = '...' }` that text.
+
+whatis.hover()                                                *whatis.hover()*
+    for |K|. explains the value under the cursor if it's sure what that is.
+    otherwise it shows the lsp hover, or does what |K| does without a mapping.
+
+whatis.inline({on}, {buf})                                   *whatis.inline()*
+    turn the notes on with true or off with false. without {on} it switches.
+    {buf} is the current buffer by default.
+
+whatis.explain({text})                                      *whatis.explain()*
+    returns a list of everything {text} could be, each with a `title` and
+    `rows` of a label and a value. it doesn't show anything.
+
+==============================================================================
+colors                                                         *whatis-colors*
+
+    WhatisTitle       the first line of an answer, links to Title
+    WhatisLabel       the label in front of a value, links to Comment
+    WhatisInline      the notes, links to Comment
+
+ vim:tw=78:ts=8:ft=help:norl:

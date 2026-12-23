@@ -259,10 +259,8 @@ local number = {
     end
   end,
   explain = function(text, ctx)
-    local rows, base, digits = {}, 10, nil
-    local value ---@type number?
+    local rows, base, digits, value = {}, 10, '', 1
     if text:find('[*<]') then
-      value = 1
       for op, n in ('*' .. text:gsub('[_%s]', ''):gsub('<<', '<')):gmatch('([*<])(%d+)') do
         value = op == '*' and value * tonumber(n) or value * 2 ^ tonumber(n)
       end
@@ -270,10 +268,11 @@ local number = {
       rows[1] = { 'equals', util.commas(digits) }
     else
       base, digits = parse(text)
+      local decimal = util.to_decimal(digits, base)
       if base ~= 10 then
-        rows[1] = { 'decimal', util.commas(util.to_decimal(digits, base)) }
+        rows[1] = { 'decimal', util.commas(decimal) }
       end
-      value = tonumber(util.to_decimal(digits, base))
+      value = tonumber(decimal) or 0
     end
     if base == 16 then
       local letters = as_text(digits)

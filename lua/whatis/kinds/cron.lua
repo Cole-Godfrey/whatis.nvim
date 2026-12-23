@@ -37,7 +37,7 @@ return {
       local aws = text:match('^cron%((.*)%)$')
       local spec = cron.parse(aws or text, aws ~= nil)
       local words = spec and cron.describe(spec)
-      if not words then
+      if not spec or not words then
         return
       end
       local rows = { { 'runs', words } }

@@ -238,7 +238,7 @@ local terminal = {
 local hidden = {}
 for n in pairs(characters) do
   if n > 0x7F then
-    hidden[#hidden + 1] = vim.fn.nr2char(n, 1)
+    hidden[#hidden + 1] = vim.fn.nr2char(n, true)
   end
 end
 
@@ -254,7 +254,7 @@ local function code(text)
     return 0x10000 + (tonumber(high, 16) - 0xD800) * 1024 + tonumber(low, 16) - 0xDC00
   end
   local decimal = text:match('^&#(%d+);$')
-  return tonumber(decimal) or tonumber(text:match('^[\\&U].-(%x+)[};]?$') or '', 16) or vim.fn.char2nr(text, 1)
+  return tonumber(decimal) or tonumber(text:match('^[\\&U].-(%x+)[};]?$') or '', 16) or vim.fn.char2nr(text, true)
 end
 
 local character = {
@@ -281,7 +281,7 @@ local character = {
     if n > 0x10FFFF or (n >= 0xD800 and n < 0xE000) then
       return
     end
-    local char = n > 0 and vim.fn.nr2char(n, 1) or ''
+    local char = n > 0 and vim.fn.nr2char(n, true) or ''
     local rows = { { 'code', ('U+%04X, %d'):format(n, n) } }
     if characters[n] then
       table.insert(rows, 1, { 'name', characters[n] })

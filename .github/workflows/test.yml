@@ -1,0 +1,19 @@
+name: test
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nvim: [v0.10.4, stable, nightly]
+    steps:
+      - uses: actions/checkout@v7
+      - name: get nvim
+        run: curl -sL https://github.com/neovim/neovim/releases/download/${{ matrix.nvim }}/nvim-linux-x86_64.tar.gz | tar xz -C /tmp
+      - name: test
+        run: |
+          /tmp/nvim-linux-x86_64/bin/nvim -l tests/run.lua
+          TZ=America/New_York /tmp/nvim-linux-x86_64/bin/nvim -l tests/run.lua

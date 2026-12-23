@@ -141,7 +141,7 @@ local function at_cursor(sure)
 end
 
 local function highlights()
-  for group, link in pairs({ WhatisTitle = 'Title', WhatisLabel = 'Comment', WhatisInline = 'LspInlayHint' }) do
+  for group, link in pairs({ WhatisTitle = 'Title', WhatisLabel = 'Comment', WhatisInline = 'Comment' }) do
     vim.api.nvim_set_hl(0, group, { link = link, default = true })
   end
 end
@@ -179,7 +179,12 @@ local function show(list)
       end
     end
   end
-  local buf = vim.lsp.util.open_floating_preview(lines, '', { border = config.border, focus_id = 'whatis', max_width = 100 })
+  local buf, win = vim.lsp.util.open_floating_preview(lines, '', { border = config.border, focus_id = 'whatis', max_width = 100 })
+  -- long values wrap under the value, not under the label
+  vim.bo[buf].formatlistpat = [[^\s*\(\S\+ \)*\s\+]]
+  vim.wo[win].breakindent = true
+  vim.wo[win].breakindentopt = 'list:-1'
+  vim.api.nvim_win_set_height(win, vim.api.nvim_win_text_height(win, {}).all)
   vim.api.nvim_buf_clear_namespace(buf, marks, 0, -1)
   for _, c in ipairs(colors) do
     vim.api.nvim_buf_set_extmark(buf, marks, c.row, c.from, { end_col = c.to, hl_group = c.group })
@@ -241,7 +246,8 @@ local function draw(buf, row)
   end, hits)
   if #notes > 0 then
     vim.api.nvim_buf_set_extmark(buf, inline_marks, row, 0, {
-      virt_text = { { table.concat(notes, ' · '), 'WhatisInline' } },
+      virt_text = { { ' ' .. table.concat(notes, ' · '), 'WhatisInline' } },
+      hl_mode = 'combine',
       ephemeral = true,
     })
   end

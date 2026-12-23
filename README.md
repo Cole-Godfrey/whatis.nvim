@@ -1,0 +1,99 @@
+# whatis.nvim
+
+put your cursor on a magic number and see what it means.
+
+![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
+
+some of what it knows:
+
+| value | what it says |
+| --- | --- |
+| `0x5f3759df` | the fast inverse square root from quake iii |
+| `*/15 9-17 * * 1-5` | every 15 minutes from 09:00 to 17:45, monday to friday, and the next three runs |
+| `1767225600` | thu 2026-01-01 00:00:00 UTC, the same in your time zone, and how long ago that is |
+| `0640` | rw-r-----, and who can do what |
+| `10.0.3.7/22` | 10.0.0.0 to 10.0.3.255, 1,024 addresses, private |
+| `"^0.2.3"` | 0.2.3 and up, below 0.3.0 |
+| `017f22e2-79b0-7cc3-98c4-dc0c0c07398f` | a version 7 uuid, made on 2022-02-22 at 19:22:22 UTC |
+| `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
+| `cGFzc3dvcmQxMjM=` | password123 |
+| `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
+| `\u200b` | zero width space |
+| `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
+| `localhost:5432` | postgres |
+| `e3b0c44298fc1c14...` | sha-256 of nothing, so whatever got hashed was empty |
+| `0x58465342` | "XFSB" |
+| `ttl = 604800` | 7 days |
+
+it also reads dates, iso durations, ulids, mongodb and discord ids, http statuses, hashes, unicode escapes, url encoding and plain hex, binary and octal.
+
+everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
+
+## install
+
+it needs neovim 0.10 or newer and no other plugins. with [lazy.nvim](https://github.com/folke/lazy.nvim):
+
+```lua
+{ 'Cole-Godfrey/whatis.nvim' }
+```
+
+or with the plugin manager that comes with neovim 0.12:
+
+```lua
+vim.pack.add({ 'https://github.com/Cole-Godfrey/whatis.nvim' })
+```
+
+## use
+
+- `:Whatis` explains the value under the cursor, or the next one on the line.
+- `:Whatis 0x5f3759df` explains whatever you type after it.
+- `:Whatis inline` writes a short note at the end of every line that has something to explain. run it again to turn that off.
+
+it doesn't map any keys. you can give it one of its own, which also works on a selection:
+
+```lua
+vim.keymap.set({ 'n', 'x' }, '<leader>k', '<Plug>(whatis)')
+```
+
+or put it on `K`. it then only answers when it's sure, and everything else still gets you the lsp hover, or what `K` normally does:
+
+```lua
+vim.keymap.set('n', 'K', function()
+  require('whatis').hover()
+end)
+```
+
+## settings
+
+you only need `setup` if you want to change something. these are the defaults:
+
+```lua
+require('whatis').setup({
+  border = nil, -- of the popup. without one it follows 'winborder'
+  utc = false, -- show the times in notes in utc instead of your time zone
+  inline = { 'constant', 'cron', 'duration', 'ip', 'mode', 'unix time' }, -- what gets a note
+  kinds = {},
+})
+```
+
+with `kinds` you can turn something off or teach it your own values:
+
+```lua
+require('whatis').setup({
+  kinds = {
+    base64 = false,
+    ticket = {
+      pattern = 'ABC%-%d+', -- a lua pattern
+      explain = function(text)
+        return 'https://tickets.example.com/' .. text
+      end,
+    },
+  },
+})
+```
+
+`:h whatis` has the names of everything it knows and the rest of the api.
+
+## missing a number?
+
+the well-known numbers are one plain list in [constants.lua](lua/whatis/constants.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.
