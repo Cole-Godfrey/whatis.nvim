@@ -178,6 +178,18 @@ local exits = {
 }
 
 local exit_words = { 'exit', 'status', 'return', '%f[%w]code', 'errorlevel', '%$%?' }
+local between = { ed = true, s = true, with = true, code = true, status = true, error = true, value = true }
+
+-- "exited with code 137" says what it is, the other words only make it likely
+local function says_exit(text, ctx)
+  local words = ctx.lower:match('.*exit(.-)%f[%w]' .. text)
+  for word in (words or ''):gmatch('%w+') do
+    if not between[word] then
+      return false
+    end
+  end
+  return words ~= nil
+end
 
 local exit = {
   name = 'exit code',
@@ -188,7 +200,7 @@ local exit = {
     local signal = signals[n - 128]
     local words = exits[n] or (signal and ('stopped by signal %d: %s'):format(n - 128, signal))
     if words and util.mentions(ctx, exit_words) then
-      return { title = 'exit code', short = words, rows = { { 'means', words } } }
+      return { title = 'exit code', short = words, rows = { { 'means', words } }, rank = says_exit(text, ctx) and 1 or 2 }
     end
   end,
 }

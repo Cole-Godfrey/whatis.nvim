@@ -119,7 +119,7 @@ you only need `setup` if you want to change something. these are the defaults:
 require('whatis').setup({
   border = nil, -- of the popup. without one it follows 'winborder'
   utc = false, -- show the times in notes in utc instead of your time zone
-  inline = { 'constant', 'cron', 'duration', 'ip', 'mode', 'unix time' }, -- what gets a note
+  inline = { 'constant', 'cron', 'duration', 'exit code', 'ip', 'mode', 'unix time' }, -- what gets a note
   kinds = {},
 })
 ```

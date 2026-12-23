@@ -107,7 +107,7 @@ you only need `setup` to change something. these are the defaults: >lua
       utc = false,
 
       -- what gets a note with :Whatis inline
-      inline = { 'constant', 'cron', 'duration', 'ip', 'mode', 'unix time' },
+      inline = { 'constant', 'cron', 'duration', 'exit code', 'ip', 'mode', 'unix time' },
 
       -- false turns something off, a table adds your own
       kinds = {},
@@ -207,8 +207,10 @@ whatis.inline({on}, {buf})                                   *whatis.inline()*
 
 whatis.explain({text}, {col})                               *whatis.explain()*
     returns a list of everything {text} could be, each with a `title` and
-    `rows` of a label and a value. it doesn't show anything. with {col} it's
-    only about the value at that column of {text}. columns start at 0.
+    `rows` of a label and a value. it doesn't show anything. if {text} is a
+    longer piece of text, you get everything in it, and `text` says which part
+    an answer is about. with {col} it's only about the value at that column of
+    {text}. columns start at 0.
 
 ==============================================================================
 colors                                                         *whatis-colors*

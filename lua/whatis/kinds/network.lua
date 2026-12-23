@@ -43,6 +43,11 @@ local function from_ip(text)
   return n
 end
 
+-- a note that says "public" behind every line of a log doesn't help anyone
+local function worth_a_note(what)
+  return what ~= 'public' and what ~= 'private' and what or nil
+end
+
 local function purpose(n, prefix)
   if prefix == 0 then
     return 'every ipv4 address there is'
@@ -87,7 +92,7 @@ local ipv4 = {
           }
         end
       end
-      return { title = 'ip address', short = what, rows = { { 'kind', what } } }
+      return { title = 'ip address', short = worth_a_note(what), rows = { { 'kind', what } } }
     end
     local size = 2 ^ (32 - prefix)
     local first = n - n % size
@@ -241,7 +246,7 @@ local ipv6 = {
       rows[2] = { 'ipv4', to_ip(n) .. ', ' .. purpose(n) }
     end
     if not prefix or prefix == 128 then
-      return { title = 'ip address', short = what, rows = rows }
+      return { title = 'ip address', short = worth_a_note(what), rows = rows }
     end
     local first = edge(g, prefix)
     local range = to_ipv6(first) .. ' to ' .. to_ipv6(edge(g, prefix, true))

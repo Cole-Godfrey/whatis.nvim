@@ -401,6 +401,23 @@ check('explain at a column', titles('h = 0x5f3759df, t = 1767225600', 4), { 'wel
 check('and at its end', titles('h = 0x5f3759df, t = 1767225600', 29), { 'unix time in seconds' })
 check('and next to it', titles('h = 0x5f3759df, t = 1767225600', 3), {})
 
+for line, note in pairs({
+  ['worker exited with exit code 137'] = 'stopped by signal 9: sigkill, often because memory ran out',
+  ['Exited (137) 5 minutes ago'] = 'stopped by signal 9: sigkill, often because memory ran out',
+  ['process.exit(127)'] = 'command not found',
+  ['{"exitCode":143}'] = 'stopped by signal 15: sigterm, it was asked to stop',
+  ['exit status of job 137'] = 'nothing',
+  ['if (code == 137) {'] = 'nothing',
+  ['10.0.3.7 connected to 93.184.215.14'] = 'nothing',
+  ['nameserver 8.8.8.8'] = "public, google's dns",
+}) do
+  check('note for ' .. line, whatis.notes(line) or 'nothing', note)
+end
+
+local several = whatis.explain('fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) + 0x5f3759df')
+check('several values, from left to right', vim.tbl_map(function(a) return a.text end, several), { '12.9898, 78.233, 43758.5453', '0x5f3759df' })
+check('and which is which', whatis.render(several)[4], 'well-known number  0x5f3759df')
+
 -- the command for terminals
 local function wat(args, stdin)
   local out = vim.system(vim.list_extend({ vim.v.progpath, '-l', 'bin/wat' }, args), { stdin = stdin }):wait()

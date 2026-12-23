@@ -19,7 +19,7 @@ local inline_marks = vim.api.nvim_create_namespace('whatis.inline')
 ---@type whatis.Config
 local config = {
   utc = false,
-  inline = { 'constant', 'cron', 'duration', 'ip', 'mode', 'unix time' },
+  inline = { 'constant', 'cron', 'duration', 'exit code', 'ip', 'mode', 'unix time' },
   kinds = {},
 }
 
@@ -125,9 +125,24 @@ function M.explain(text, col)
     return answers(whole)
   end
   ctx.asked = nil
-  return answers(vim.tbl_filter(function(hit)
-    return hit.rank < 3
-  end, scan(kinds(), ctx)))
+
+  -- a longer text can have several values in it. the ones that mean the same share one answer
+  local list, known = {}, {}
+  for _, hit in ipairs(scan(kinds(), ctx)) do
+    if hit.rank < 3 then
+      local key = hit.answer.title
+      for _, row in ipairs(hit.answer.rows) do
+        key = key .. '\n' .. row[1] .. '\n' .. row[2]
+      end
+      if known[key] then
+        known[key].text = known[key].text .. ', ' .. hit.text
+      else
+        known[key] = vim.tbl_extend('force', hit.answer, { text = hit.text })
+        list[#list + 1] = known[key]
+      end
+    end
+  end
+  return list
 end
 
 local function certain(hits)
@@ -177,8 +192,10 @@ function M.render(list)
     if i > 1 then
       lines[#lines + 1] = ''
     end
-    lines[#lines + 1] = answer.title
+    local about = #list > 1 and answer.text and '  ' .. util.clip(answer.text:gsub('%s+', ' '), 60) or ''
+    lines[#lines + 1] = answer.title .. about
     color(0, #answer.title, 'WhatisTitle')
+    color(#answer.title, #lines[#lines], 'WhatisLabel')
     local width = 0
     for _, row in ipairs(answer.rows) do
       width = math.max(width, vim.api.nvim_strwidth(row[1]))
