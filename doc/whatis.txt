@@ -79,8 +79,8 @@ runs `nvim`, but without your config, so it always has the default settings.
 in tmux                                                          *whatis-tmux*
 
 hold alt and click on a value in any pane, and a popup says what it means. any
-key or click closes it. this needs tmux 3.2, `set -g mouse on` and one line in
-your tmux.conf, with the path to where the plugin is: >
+key or click closes it. this needs `nvim` in your $PATH, tmux 3.2, a line with
+`set -g mouse on` in your tmux.conf, and one with the path of the plugin: >
 
     run-shell ~/.local/share/nvim/lazy/whatis.nvim/whatis.tmux
 <

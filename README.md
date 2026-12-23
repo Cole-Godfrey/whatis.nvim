@@ -1,6 +1,6 @@
 # whatis.nvim
 
-put your cursor on a magic number and see what it means.
+put your cursor on a magic number and see what it means. works in neovim, [in tmux](#in-tmux) and [in a terminal](#in-a-terminal).
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -92,7 +92,7 @@ hold alt and click on a value in any pane, and a popup says what it means. that 
 
 ![clicking on a cron schedule, a token and an exit code in a log, with a popup next to each one](.github/tmux.gif)
 
-it needs tmux 3.2 and `set -g mouse on`. add this line to your `tmux.conf`, again with the path for lazy.nvim:
+it needs `nvim`, tmux 3.2 and `set -g mouse on`. add this line to your `tmux.conf`, again with the path for lazy.nvim:
 
 ```tmux
 run-shell ~/.local/share/nvim/lazy/whatis.nvim/whatis.tmux
