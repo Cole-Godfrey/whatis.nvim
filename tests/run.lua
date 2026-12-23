@@ -352,7 +352,7 @@ for _, line in ipairs({
   says(line)
 end
 says([[/\Q$x\E(0|1)/]])
-says("grep '^[[:space:]]' key")
+says("bindkey '^[[:space:]]' key")
 says([[\e[?25l]], [[\e[?25l]], 'hide the cursor')
 says([[\e[H]], [[\e[H]], 'go to the top left')
 says([[\e[10;20H]], [[\e[10;20H]], 'go to row 10, column 20')
@@ -379,6 +379,72 @@ says('é', 'é', 'code: U+00E9, 233', asked)
 for _, line in ipairs({ 'SIGFOO', '&foo;', 'a && b;', '100Mb', '5m', 'é', '10 k', '2pi', '2 pi / 3' }) do
   says(line)
 end
+
+-- regular expressions
+says([[re.match(r'^(\d{3})-(\d{4})$', s)]], [[^(\d{3})-(\d{4})$]], 'like 123-4567')
+says([[Pattern.compile("^\\w+@\\w+\\.com$")]], [[^\\w+@\\w+\\.com$]], 'like abc@def.com', { ft = 'java' })
+says([[if (/^#[0-9a-f]{6}$/i.test(color)) {]], '/^#[0-9a-f]{6}$/i', 'like #3f9a1c', { ft = 'javascript' })
+says([[if (/^#[0-9a-f]{6}$/i.test(color)) {]], '/^#[0-9a-f]{6}$/i', 'i: upper and lower case are the same', { ft = 'javascript' })
+says([[line =~ /^v(\d+)/]], [[/^v(\d+)/]], 'like v123', { ft = 'ruby' })
+says([[preg_match('/^\d+$/m', $s)]], [[^\d+$]], 'like 123', { ft = 'php' })
+says([=[if [[ $v =~ ^[0-9]+\.[0-9]+$ ]]; then]=], [[^[0-9]+\.[0-9]+$]], 'like 123.456', { ft = 'sh' })
+says([[location ~* \.(gif|jpe?g|png)$ {]], [[\.(gif|jpe?g|png)$]], 'like .gif')
+says([[grep -E '(foo|bar)+' x]], '(foo|bar)+', 'like foo', { ft = 'sh' })
+says([[grep 'a+\|b' x]], [[a+\|b]], 'like a+', { ft = 'sh' })
+says([[sed 's/^v//' x]], 's/^v//', 'becomes: nothing, so it gets removed', { ft = 'sh' })
+says([[sed -E 's/([a-z]+)[0-9]/\1/g' x]], [[s/([a-z]+)[0-9]/\1/g]], 'like abc1', { ft = 'sh' })
+says([[auto r = R"(\d+-\d+)";]], [[\d+-\d+]], 'like 123-456', { ft = 'cpp' })
+says([[name:match('^%s*(%w+)')]], '^%s*(%w+)', 'like abc', { ft = 'lua' })
+says([[^(?:\+1)?\d{3}$]], [[^(?:\+1)?\d{3}$]], 'like +1123', asked)
+says([[^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)\.?\b){4}$]], [[^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)\.?\b){4}$]], 'like 251.252.253.254', asked)
+says("sed 's/[^,]*,//'", 's/[^,]*,//', 'like abc,', asked)
+says('s/a+/b/g', 's/a+/b/g', 'becomes: b', asked)
+says([["id":"(\d+)","name"]], [["id":"(\d+)","name"]], 'like "id":"123","name"', asked)
+says('"pattern": "^[A-z]+$"', '^[A-z]+$', 'careful: A-z also has [ \\ ] ^ _ and `, A-Za-z only has letters')
+says([[re.search("^www.example.com$", s)]], '^www.example.com$', 'careful: the . before com fits any character, \\. is only a dot')
+says([[re.search(r"^(\w+)+$", s)]], [[^(\w+)+$]], 'careful: (\\w+)+ repeats something that repeats. a long text that almost fits can take forever')
+says([[regexp.MustCompile(`^(\w+)+$`)]], [[^(\w+)+$]], 'like abc', { ft = 'go' })
+for _, case in ipairs({
+  { [["C:\dir\write\*.txt"]] }, { [[grep "^$name=" x]], 'sh' }, { [[x = a / b * (c + d) / 2]], 'javascript' }, { '// see /^a+b/ and so on', 'c' },
+  { [[date.strftime("%Y-%m-%d")]] }, { [[os.date('%Y-%m-%d')]], 'lua' }, { [[s:find('(x)', 1, true)]], 'lua' }, { [[ls src/**/*.(js|ts)]], 'sh' },
+  { [[echo "$(basename "$x")" | tr -d '[:space:]']], 'sh' }, { [[sort -k 2 (see man)]] }, { [[print("%d (%s)")]] },
+}) do
+  says(case[1], nil, nil, { ft = case[2] })
+end
+local regex = require('whatis.regex')
+local function reads(text, want, sort)
+  local tree = regex.read(text, sort)
+  check(text, tree and vim.tbl_map(function(r) return r[1] .. ': ' .. r[2] end, regex.rows(tree)), want)
+end
+reads([[^(?<name>[\w.-]+)@(\w+\.)+com$]], {
+  '^: the start', '(?<name>[\\w.-]+): 1 or more of: letters, digits, - . _ (group "name")', '@: "@"',
+  '(\\w+\\.)+: 1 or more times: 1 or more letters, digits or "_", then "." (group 2)', 'com: "com"', '$: the end',
+})
+reads([[\.(gif|jpe?g|png)$]], { '\\.: "."', '(gif|jpe?g|png): "gif", "jpg", "jpeg" or "png" (group 1)', '$: the end' })
+reads([=[[^"\\]*?\s]=], { [=[[^"\\]*?: 0 or more characters except: " \, as few as possible]=], '\\s: a whitespace character' })
+reads([[(?=.*\d)(?!.*pass).{8,}]], {
+  '(?=.*\\d): only if there is a digit further on', '(?!.*pass): only if there isn\'t "pass" further on', '.{8,}: 8 or more characters',
+})
+reads([[(["']).*?\1]], { [[(["']): '"' or "'" (group 1)]], '.*?: anything, as little as possible', '\\1: the same as group 1' })
+reads('%f[%w]%d+%b()', { '%f[%w]: where letters or digits start', '%d+: 1 or more digits', '%b(): from "(" to the ")" that closes it' }, 'lua')
+reads([[\(a\|b\)\{2\}c+]], { '\\(a\\|b\\)\\{2\\}: 2 times: "a" or "b" (group 1)', 'c+: "c+"' }, 'basic')
+for _, text in ipairs({ '(', ')', 'a**', '[a', '*.js', '(?', '[z-a]', 'a{3,1}', '\\' }) do
+  reads(text, nil)
+end
+-- every example has to fit, and the same pattern has to read the same each time
+for text, want in pairs({
+  [ [[\d{4}-\d{2}]] ] = '1234-56', [ [[^(?=.*[A-Z])(?=.*\d).{8,}$]] ] = 'Abcdef1!', [ [[(a|b)\1]] ] = 'aa', [ [[\p{Lu}\w+]] ] = 'Abcd',
+  [ [=[[^\w\s]+]=] ] = '!', [ [[x{3}|y]] ] = 'xxx', [ [[(?<!a)b]] ] = 'b', [ [=[[\u4e00-\u9fa5]]=] ] = '中', [ [=[[^\x00-\x7f]]=] ] = 'é',
+}) do
+  check('example for ' .. text, regex.example(regex.read(text)), want)
+end
+local same = {}
+for _ = 1, 300 do
+  for _, text in ipairs({ [[\d]], [[\s+]], [[\w]], '[a-z]', '[^/]+' }) do
+    same[regex.words(regex.read(text))] = true
+  end
+end
+check('classes', #vim.tbl_keys(same), 5)
 
 -- versions
 says('minSdk = 24', '24', 'android 7.0')

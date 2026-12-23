@@ -232,6 +232,8 @@ up on |K| and doesn't get a note.
     protocol          numbers for ip protocols, ethernet types, tls versions
                       and tls ciphers, when the line says what they are
     python package    where a wheel (.whl) works
+    regex             what each piece of a regular expression or lua pattern
+                      matches, and a text that fits
     sid               users and groups in windows, like S-1-5-32-544
     signal            SIGTERM, kill -9 and signal 11
     size *            128Mi and 10GB in bytes, and what 10 * 1024 * 1024 and

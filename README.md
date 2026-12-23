@@ -12,6 +12,7 @@ some of what it knows:
 | `*/15 9-17 * * 1-5` | every 15 minutes from 09:00 to 17:45, monday to friday, and the next three runs |
 | `1767225600` | thu 2026-01-01 00:00:00 UTC, the same in your time zone, and how long ago that is |
 | `0640` | rw-r-----, and who can do what |
+| `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
 | `10.0.3.7/22` | 10.0.0.0 to 10.0.3.255, 1,024 addresses, private |
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
 | `cGFzc3dvcmQxMjM=` | password123 |
