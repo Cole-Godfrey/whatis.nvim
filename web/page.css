@@ -135,6 +135,18 @@ summary { margin: 48px 0 8px; font-size: 18px; font-weight: 600; cursor: pointer
 .list .plain td:first-child { font: inherit; }
 .long { white-space: normal; overflow-wrap: anywhere; }
 
+/* the days of a month */
+.calendar { display: block; width: 100%; max-width: 510px; margin-top: 18px; font-size: 15px; }
+.calendar text { fill: var(--muted); text-anchor: middle; }
+.calendar rect, .month path { fill: var(--border); }
+.calendar .on rect, .month .on, .key .on { fill: var(--muted); }
+.calendar .meant rect, .month .meant, .key .meant { fill: var(--hue); }
+.calendar .on text, .calendar .meant text { fill: var(--ground); }
+.month { display: block; width: 100%; max-width: 358px; margin-top: 8px; }
+.key { color: var(--muted); font-size: 14px; }
+.key svg { width: 10px; height: 10px; margin-right: 4px; }
+.key svg + svg, .key svg:nth-of-type(2) { margin-left: 14px; }
+
 @media (max-width: 860px) {
   body { padding: 0 16px; }
   main { display: block; padding: 24px 0 40px; }
