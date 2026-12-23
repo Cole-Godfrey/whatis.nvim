@@ -1,6 +1,6 @@
 # whatis.nvim
 
-put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
+put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments).
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 

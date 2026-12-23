@@ -5,6 +5,7 @@ const form = document.querySelector('form')
 const field = form.querySelector('input')
 const state = document.querySelector('#state')
 const found = document.querySelector('#found')
+const after = document.querySelector('#after')
 const dates = 'dates' in form.dataset
 const most = 5000
 
@@ -74,6 +75,7 @@ const check = async (repo) => {
   const looked = done < all.length ? `the first ${count(done, 'file')} of ${all.length.toLocaleString('en')} have` : `${count(done, 'file')} ${done === 1 ? 'has' : 'have'}`
   state.textContent = `${looked} ${count(right + wrong, dates ? 'date format' : 'comment')}${dates ? '' : ' that can be compared'}. `
     + (wrong ? `${wrong === right + wrong && wrong === 1 ? 'it' : wrong.toLocaleString('en')} ${dates ? (wrong === 1 ? 'is wrong' : 'are wrong') : wrong === 1 ? "doesn't fit" : "don't fit"}:` : right ? (right === 1 ? "it's right." : "they're all right.") : '')
+  after.hidden = false
 }
 
 const start = () => {
