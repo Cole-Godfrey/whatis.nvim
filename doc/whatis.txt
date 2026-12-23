@@ -30,36 +30,27 @@ commands                                       *whatis-commands* *:Whatis*
 ==============================================================================
 keys                                             *whatis-keys* *<Plug>(whatis)*
 
-no keys are mapped for you. <Plug>(whatis) does the same as |:Whatis| and also
-works on a selection: >lua
+with neovim 0.11 or newer, this shows it on |K|: >lua
 
-    vim.keymap.set({ 'n', 'x' }, '<leader>k', '<Plug>(whatis)')
+    vim.lsp.enable('whatis')
 <
-to use |K| instead, map it to |whatis.hover()|: >lua
+it starts a small language server that runs inside neovim, so |K| shows what a
+value means next to what your other language servers say. it stays quiet unless
+it's sure. |vim.lsp.config()| can limit it to some files: >lua
+
+    vim.lsp.config('whatis', { filetypes = { 'c', 'yaml', 'crontab' } })
+<
+in files without another language server, |K| then doesn't open man pages
+anymore. to keep that, to have it on neovim 0.10, or to see one answer at a
+time, map |K| to |whatis.hover()| instead: >lua
 
     vim.keymap.set('n', 'K', function()
       require('whatis').hover()
     end)
 <
-lazyvim maps |K| again whenever a language server starts. there it has to go in
-your plugin specs instead: >lua
+<Plug>(whatis) does the same as |:Whatis| and also works on a selection: >lua
 
-    {
-      'neovim/nvim-lspconfig',
-      opts = {
-        servers = {
-          ['*'] = {
-            keys = {
-              {
-                'K',
-                function() require('whatis').hover() end,
-                desc = 'explain or hover',
-              },
-            },
-          },
-        },
-      },
-    }
+    vim.keymap.set({ 'n', 'x' }, '<leader>k', '<Plug>(whatis)')
 <
 to always have the notes on for some files: >lua
 
@@ -97,8 +88,8 @@ don't end up on your screen by accident.
 what it knows                                                   *whatis-kinds*
 
 these are the names to use in `inline` and `kinds`. the ones marked with a *
-are guesses that depend on the words around them, so |whatis.hover()| skips
-them and they never get a note.
+are guesses that depend on the words around them, so they never show up on |K|
+and never get a note.
 
     base64            text in base64, or the type of a file in it
     character         \u200b, U+202E, &nbsp; and invisible characters
@@ -173,6 +164,10 @@ whatis.peek({opts})                                            *whatis.peek()*
 whatis.hover()                                                *whatis.hover()*
     for |K|. explains the value under the cursor if it's sure what that is.
     otherwise it shows the lsp hover, or does what |K| does without a mapping.
+
+whatis.at({buf}, {row}, {col})                                   *whatis.at()*
+    returns the text for the value at a position, and the columns where it
+    starts and ends, or nil if it isn't sure. they all start at 0.
 
 whatis.inline({on}, {buf})                                   *whatis.inline()*
     turn the notes on with true or off with false. without {on} it switches.

@@ -38,50 +38,40 @@ everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 it needs neovim 0.10 or newer and no other plugins. with [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
-{ 'Cole-Godfrey/whatis.nvim' }
+{
+  'Cole-Godfrey/whatis.nvim',
+  config = function()
+    vim.lsp.enable('whatis') -- puts it on K, needs neovim 0.11
+  end,
+}
 ```
 
 or with the plugin manager that comes with neovim 0.12:
 
 ```lua
 vim.pack.add({ 'https://github.com/Cole-Godfrey/whatis.nvim' })
+vim.lsp.enable('whatis')
 ```
 
 ## use
 
-- `:Whatis` explains the value under the cursor, or the next one on the line.
+- `K` shows what a value means next to what your language servers say, but only when it's sure. that's what `vim.lsp.enable('whatis')` is for. it starts a small language server that runs inside neovim.
+- `:Whatis` explains the value under the cursor, even if it has to guess, or else the next one on the line.
 - `:Whatis 0x5f3759df` explains whatever you type after it.
 - `:Whatis inline` writes a short note at the end of every line that has something to explain. run it again to turn that off.
 
-it doesn't map any keys. you can give it one of its own, which also works on a selection:
+you can also give it a key of its own, which works on a selection too:
 
 ```lua
 vim.keymap.set({ 'n', 'x' }, '<leader>k', '<Plug>(whatis)')
 ```
 
-or put it on `K`. it then only answers when it's sure, and everything else still gets you the lsp hover, or what `K` normally does:
+on neovim 0.10, or if you'd rather see one answer at a time, map `K` yourself instead. when it has nothing to say you get the lsp hover, or what `K` normally does:
 
 ```lua
 vim.keymap.set('n', 'K', function()
   require('whatis').hover()
 end)
-```
-
-lazyvim maps `K` again whenever a language server starts, so there it has to go in your plugin specs instead:
-
-```lua
-{
-  'neovim/nvim-lspconfig',
-  opts = {
-    servers = {
-      ['*'] = {
-        keys = {
-          { 'K', function() require('whatis').hover() end, desc = 'explain or hover' },
-        },
-      },
-    },
-  },
-}
 ```
 
 ## settings

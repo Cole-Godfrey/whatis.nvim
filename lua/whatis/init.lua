@@ -75,7 +75,7 @@ local function context(buf, line)
   }
 end
 
--- the most certain answer first, then the one about the least text
+-- the most certain answer first, then the one about the least text. sorts the hits too
 ---@param hits whatis.Hit[]
 ---@return whatis.Answer[]
 local function answers(hits)
@@ -110,23 +110,38 @@ function M.explain(text)
   end, scan(kinds(), ctx)))
 end
 
+-- every value in a line, and the ones at a column that starts at 1
+---@return whatis.Hit[] here
+---@return whatis.Hit[] hits
+---@return integer skipped how much of the line got left out in front
+local function look(buf, line, col)
+  local skipped = 0
+  if #line > 8000 then -- minified files
+    skipped = math.max(col - 4001, 0)
+    line, col = line:sub(skipped + 1, col + 4000), col - skipped
+  end
+  local hits = scan(kinds(), context(buf, line))
+  return vim.tbl_filter(function(hit)
+    return hit.s <= col and hit.e >= col
+  end, hits), hits, skipped
+end
+
+local function certain(hits)
+  return vim.tbl_filter(function(hit)
+    return hit.rank < 2
+  end, hits)
+end
+
 -- what's under the cursor, or else the next value on the line
 ---@param sure? boolean only values that are certain, and only under the cursor
 ---@return whatis.Answer[]
 local function at_cursor(sure)
   local col = vim.api.nvim_win_get_cursor(0)[2] + 1
-  local line = vim.api.nvim_get_current_line()
-  if #line > 8000 then -- minified files
-    local from = math.max(col - 4000, 1)
-    line, col = line:sub(from, col + 4000), col - from + 1
-  end
-  local hits = scan(kinds(), context(0, line))
-  local here = vim.tbl_filter(function(hit)
-    return hit.s <= col and hit.e >= col and (hit.rank < 2 or not sure)
-  end, hits)
+  local here, hits, skipped = look(0, vim.api.nvim_get_current_line(), col)
   if #here > 0 or sure then
-    return answers(here)
+    return answers(sure and certain(here) or here)
   end
+  col = col - skipped
   local best
   for _, hit in ipairs(hits) do
     if hit.s > col and (not best or hit.rank < best.rank or (hit.rank == best.rank and hit.s < best.s)) then
@@ -147,8 +162,9 @@ local function highlights()
 end
 
 ---@param list whatis.Answer[]
-local function show(list)
-  highlights()
+---@return string[] lines
+---@return { row: integer, from: integer, to: integer, group: string }[] colors
+local function render(list)
   local lines, colors = {}, {}
   local function color(from, to, group)
     colors[#colors + 1] = { row = #lines - 1, from = from, to = to, group = group }
@@ -179,6 +195,13 @@ local function show(list)
       end
     end
   end
+  return lines, colors
+end
+
+---@param list whatis.Answer[]
+local function show(list)
+  highlights()
+  local lines, colors = render(list)
   local buf, win = vim.lsp.util.open_floating_preview(lines, '', { border = config.border, focus_id = 'whatis', max_width = 100 })
   -- long values wrap under the value, not under the label
   vim.bo[buf].formatlistpat = [[^\s*\(\S\+ \)*\s\+]]
@@ -227,6 +250,23 @@ function M.hover()
     if not ok then
       vim.notify(tostring(err):gsub('^.-(E%d+:)', '%1'), vim.log.levels.ERROR)
     end
+  end
+end
+
+-- the text for a value that's certain, and where it starts and ends. rows and columns start at 0
+---@param buf integer
+---@param row integer
+---@param col integer
+---@return string? text
+---@return integer? from
+---@return integer? to
+function M.at(buf, row, col)
+  local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ''
+  local here, _, skipped = look(buf, line, col + 1)
+  here = certain(here)
+  local list = answers(here)
+  if #list > 0 then
+    return table.concat((render(list)), '\n'), here[1].s + skipped - 1, here[1].e + skipped
   end
 end
 

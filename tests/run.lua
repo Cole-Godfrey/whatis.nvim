@@ -366,6 +366,33 @@ check('your own kinds', whatis.explain('ABC-12')[1].rows, { { 'means', 'https://
 check('kinds turned off', whatis.explain('86400'), {})
 whatis.setup({ kinds = {} })
 
+check('at a position', { whatis.at(0, 0, 20) }, { 'well-known number\n  means    the fast inverse square root from quake iii\n  decimal  1,597,463,007', 17, 27 })
+check('only if it is sure', { whatis.at(0, 0, 8) }, {})
+vim.api.nvim_buf_set_lines(0, 0, 1, false, { ('x '):rep(5000) .. '0x5f3759df' })
+check('and in long lines', { select(2, whatis.at(0, 0, 10005)) }, { 10000, 10010 })
+
+if vim.lsp.enable then
+  vim.lsp.enable('whatis')
+  vim.api.nvim_buf_set_lines(0, 0, 1, false, { 'ü ttl = 86400, h = 0x5f3759df' })
+  vim.bo.filetype = 'c'
+  vim.wait(2000, function()
+    local client = vim.lsp.get_clients({ bufnr = 0 })[1]
+    return client ~= nil and client.initialized == true
+  end)
+  local function hover(character)
+    local doc = { uri = (vim.uri and vim.uri.from_buf or vim.uri_from_bufnr)(0) }
+    local replies = vim.lsp.buf_request_sync(0, 'textDocument/hover', { textDocument = doc, position = { line = 0, character = character } }, 2000)
+    local _, reply = next(replies or {})
+    return reply and reply.result
+  end
+  local found = hover(22) or {}
+  check('as a language server', { vim.tbl_get(found, 'contents', 'value'), found.range }, {
+    'well-known number\n  means    the fast inverse square root from quake iii\n  decimal  1,597,463,007',
+    { start = { line = 0, character = 20 }, ['end'] = { line = 0, character = 30 } },
+  })
+  check('which stays quiet about plain numbers', hover(12), nil)
+end
+
 -- notes only exist on a real screen, so this needs a second nvim with one
 local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })
 vim.rpcrequest(child, 'nvim_ui_attach', 80, 24, { rgb = true })
