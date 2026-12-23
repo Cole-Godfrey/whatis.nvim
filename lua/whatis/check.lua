@@ -165,7 +165,7 @@ local before = set([[
   wait cache cached ttl expires expire after lasts runs run i e
 ]])
 local behind = set([[
-  in ago from timeout ttl cache max maximum limit expiry expiration expires each per window interval delay buffer or
+  ago from timeout ttl cache max maximum limit expiry expiration expires each per window interval delay buffer or
   cooldown lifetime when if for so to as since because while and
 ]])
 -- with one of these the number counts something else, or the comment is about more than this value
@@ -226,11 +226,13 @@ local function read_comment(line, at)
     amounts[2] = #amounts > 2 and first or nil
   end
   local e = last.e
-  local word = text:match('^%s*(%a+)', e + 1)
-  if word and not behind[word:lower()] or text:find('^%s*[/x*×@%%=+]', e + 1) or text:find('^%s*[-–→.]+%s*[>%d.]', e + 1) then
+  local rest = text:sub(e + 1):lower():gsub('in the past', 'ago')
+  local word, unit = rest:match('^%s*(%a+)%s*(%a*)') -- 5 minutes in ms, but not 5 minutes in the app
+  if word and not behind[word] and not (word == 'in' and (times[unit] or sizes[unit] or unit == 'total'))
+    or rest:find('^%s*[/x*×±@%%=+]') or rest:find('^%s*[-–→.]+%s*[>%d.]') then
     return
   end
-  for w in text:sub(e + 1):lower():gsub('in the past', 'ago'):gmatch('%a+') do
+  for w in rest:gmatch('%a+') do
     if other_words[w] and w ~= 'per' then
       return
     end
@@ -270,7 +272,8 @@ local function named_unit(name, call)
   if unit and not call then
     return times[unit], false
   elseif not call then
-    return times[#last > 2 and last:find('^%u+$') and last:lower() or ''], false
+    -- NANOSEC is how many of them are in a second
+    return times[#last > 2 and last:find('^%u+$') and not last:find('[OI]SEC$') and last:lower() or ''], false
   end
   unit = lower:match('timeunit%.(%a+)%.to%a+$') or lower:match('from_(%a+)$') or lower:match('%f[%w]from(%a+)$') or lower:match('%f[%w]of(%a+)$')
     or last:find('%l') and lower:match('%f[%w](%a%a%a%a%a+s)$')
@@ -393,6 +396,8 @@ local function reader(next_reader, find_operator)
       if operator == '+' or operator == '-' then
         vim.list_extend(terms, #value.terms > 1 and vim.list_slice(value.terms, 2) or value.terms)
         vim.list_extend(terms, other.terms)
+      elseif operator == '/' then
+        terms[2] = value.n -- 1000 / 4 // 1 second, in steps of 4 ms
       end
       local factors = operator == '*' and vim.tbl_extend('force', value.factors, other.factors) or operator == '<<' and { [2 ^ other.n] = true }
         or operator == '**' and { [n] = true } or value.factors
@@ -486,6 +491,9 @@ local function read_code(code, units)
           value.bound = front:find('[<>]=?%s*$') ~= nil
           found[#found + 1] = value
         end
+        if code:sub(e - 1, e - 1) == ')' then
+          name, argument = nil, false -- ms(5000), 64
+        end
         at = e
       else
         local word, after = code:match('^([%a_][%w_]*)()', at)
@@ -504,6 +512,9 @@ local function read_code(code, units)
         at = after or code:match('^%.?%d[%w_.]*()', at) or at + 1
       end
     else
+      if char == ')' then
+        name, argument = nil, false
+      end
       at = at + 1
     end
   end
@@ -518,13 +529,19 @@ local lengths = { [times.month] = { 28 / 30.44, 31 / 30.44 }, [times.year] = { 3
 -- whether a value is the amount in the comment. 99999 seconds can be called 27 hours, but 90 minutes aren't an hour
 local function same(value, amount, is_rough)
   local units = { amount.unit }
-  if amount.size then
-    units = { 1024 ^ amount.unit, not amount.binary and 1000 ^ amount.unit or nil }
+  if amount.size and amount.binary then
+    units = { 1024 ^ amount.unit }
+  elseif amount.size then
+    units = { 1024 ^ amount.unit, 1000 ^ amount.unit }
+    if amount.unit > 1 then -- 64 * 1024 * 1000 is what some call 64 MB
+      vim.list_extend(units, { 1024 * 1000 ^ (amount.unit - 1), 1024 ^ (amount.unit - 1) * 1000 })
+    end
   end
   for _, unit in ipairs(units) do
     local ratio, n = value / unit, amount.n
     local length = not amount.size and lengths[unit] or { 1, 1 }
-    if ratio >= n * length[1] * 0.98 and ratio <= n * length[2] * 1.02 then
+    local off = is_rough and 0.1 or 0.02
+    if ratio >= n * length[1] * (1 - off) and ratio <= n * length[2] * (1 + off) then
       return true
     end
     local uneven = math.abs(ratio * 4 - math.floor(ratio * 4 + 0.5)) > 1e-6
@@ -536,8 +553,8 @@ local function same(value, amount, is_rough)
 end
 
 local time_scales = { 1, 1e-3, 60, 3600, 86400, 1e-6, 1e-9, 1e-7, 604800, times.month, times.year }
--- a plain number can also count halves, tenths, hundredths, frames or the steps that bluetooth uses
-local steps = { 0.5, 0.1, 0.01, 1 / 60, 1.25e-3, 0.625e-3 }
+-- a plain number can also count parts of a second, frames or the steps that bluetooth uses
+local steps = { 0.5, 0.2, 0.1, 0.01, 1 / 60, 1.25e-3, 0.625e-3 }
 local size_scales = { 1, 1024, 1000, 1024 ^ 2, 1000 ^ 2, 1024 ^ 3, 1000 ^ 3, 1024 ^ 4, 1000 ^ 4, 1 / 8, 512, 4096, 2, 4, 8, 16 }
 
 local time_words = set([[
@@ -578,11 +595,16 @@ local in_names = set([[
   months years kb kib mb mib gb gib
 ]])
 
+local functions = { usleep = 1e-6, udelay = 1e-6, msleep = 1e-3, mdelay = 1e-3 }
+
 ---@param value whatis.Value
 ---@param size boolean
 ---@return number? scale what the number has to be multiplied with
 local function unit_in_name(value, size)
   local name = value.name or ''
+  if functions[name] and not size then
+    return functions[name]
+  end
   local last, words = nil, 0
   for word in words_in(name) do
     if word == 'to' then
@@ -649,6 +671,19 @@ local function is_related(n, value, amount)
   return not value.simple or value.n == amount.n or far < 50 or far > 980 and far < 1020
 end
 
+local waits = set('sleep usleep msleep mdelay udelay delay')
+
+-- the comment can be about all the times that a loop waits, unless the loop never ends
+---@param before string the code before the value
+---@param above? string the line above
+local function is_in_loop(before, code, above)
+  local function is_loop(text)
+    local word, after = text:match('^%s*(%a+)[%s(]*()')
+    return word == 'for' and text:sub(after, after) ~= ';' or word == 'while' and not text:lower():find('^%f[%w][1t][rue]*%f[%W]', after)
+  end
+  return is_loop(before) or has(code.words, waits) and above and is_loop(above)
+end
+
 -- the comments in a test can count up, like wait(5) // 5 s and then wait(10) // 15 s
 ---@param front string the code before the value
 ---@param n number the value in seconds
@@ -713,15 +748,21 @@ function M.line(line, list, earlier)
     if amount.unit < 1e-3 then
       return
     end
+    local off = said.rough and 0.1 or 0.02
     for _, step in ipairs(value.n < 20000 and steps or {}) do
-      if same(value.n * step, amount, said.rough) and not (step == 0.5 and code.words.sleep) then
+      local ratio = value.n * step / (amount.n * amount.unit)
+      if ratio > 1 - off and ratio < 1 + off and (step < 0.2 or value.n < 100 and not code.words.sleep) then
         return
       end
     end
   end
   local n = scale and value.n * scale or said.size and value.n or guess_seconds(value, amount)
+  if not said.size and value.simple and amount.n % 1 > 0 and math.abs(n / amount.unit - amount.n) < 1 then
+    return -- usleep(4) // 3.3 us
+  end
   if not is_related(n, value, amount) or said.most and n < amount.n * (said.size and 1024 ^ amount.unit or amount.unit)
-    or not said.size and earlier and is_total(line:sub(1, value.s - 1), n, n / value.n, amount, earlier) then
+    or not said.size and n < amount.n * amount.unit and (is_in_loop(line:sub(1, value.s - 1), code, earlier and earlier(1))
+      or earlier and is_total(line:sub(1, value.s - 1), n, n / value.n, amount, earlier)) then
     return
   end
   return {
@@ -738,6 +779,15 @@ local often = {
 }
 local names = { hourly = 60, daily = 1440, nightly = 1440, weekly = 10080, monthly = 40320 }
 local before_names = set('run runs running executes triggered triggers scheduled to once is')
+-- with one of these the comment says more than how often something runs
+local unclear = set('twice not but never more less resets restarts')
+-- the only words that can come before a clock, or else it's the one of something else
+local before_clocks = set([[
+  run runs running execute executes trigger triggers triggered schedule scheduled start starts this workflow job action at on every each once twice a
+  the and of utc day days daily night nightly week weekly weekday weekdays month monthly hourly around about approx approximately
+  mon tue wed thu fri sat sun monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays
+  sundays am pm st nd rd th
+]])
 -- hours that these are away from utc, in winter and summer. est often means both
 local zones = {
   utc = { 0 }, gmt = { 0 }, z = { 0 }, est = { -5, -4 }, edt = { -5, -4 }, et = { -5, -4 }, pst = { -8, -7 }, pdt = { -8, -7 }, pt = { -8, -7 },
@@ -763,8 +813,10 @@ end
 ---@return integer? e
 ---@return number? gap in minutes
 local function read_often(lower)
-  if lower:find('%f[%a]twice') or lower:find('%f[%a]not%f[%A]') or lower:find('more than') or lower:find('less than') then
-    return
+  for word in lower:gmatch('%a+') do
+    if unclear[word] then
+      return
+    end
   end
   local best, last, gap = #lower + 1, nil, nil
   for word, minutes_between in pairs(names) do
@@ -790,6 +842,16 @@ local function read_often(lower)
   end
 end
 
+-- 1-23/5 is every 5 hours, even if the night is shorter
+local function is_even(list, step)
+  for i = 2, #list do
+    if list[i] - list[i - 1] ~= step then
+      return false
+    end
+  end
+  return #list > 2
+end
+
 ---@return boolean? wrong nothing if it can't be compared
 local function is_wrong_gap(spec, gap, lower)
   local minute, hour = #spec.minute.list, #spec.hour.list
@@ -803,7 +865,7 @@ local function is_wrong_gap(spec, gap, lower)
       return nil
     end
     return shortest_gap(spec) < 60 or not (spec.dom.any and spec.dow.any and spec.month.any) -- it can still be twice a day
-  elseif gap >= 60 and spec.hour.step == gap / 60 then
+  elseif gap >= 60 and (spec.hour.step == gap / 60 or is_even(spec.hour.list, gap / 60)) then
     return minute > 1
   elseif gap < 60 and spec.minute.step == gap then
     return false
@@ -845,6 +907,9 @@ local function compare_schedule(spec, text, zone)
     elseif shifts and lower:find('^%s*[+-]%s*%d', last) then
       right_time = true -- 04:00 utc + 12 min
     end
+  end
+  for word in lower:sub(1, first and first[1] - 1 or 0):gmatch('%a+') do
+    first = (before_clocks[word] or zones[word]) and first or nil
   end
   if first then
     found(not right_time, first[1], first[2])

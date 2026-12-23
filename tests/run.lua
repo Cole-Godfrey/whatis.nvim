@@ -839,6 +839,8 @@ for _, case in ipairs({
   { 'a.yml', '  memory: 512Mi # 1GB', '512Mi is 512 MB, the comment says 1GB' },
   { 'a.c', 'sleep(600); // 5 minutes', '600 is 10 minutes, the comment says 5 minutes' },
   { 'a.rb', 'let(:start) { 1800.hours.ago } # 1600 hours in the past', '1800.hours is 75 days, the comment says 1600 hours' },
+  { 'a.c', 'usleep(300 * 1000); // 50ms', '300 * 1000 is 300 ms, the comment says 50ms' },
+  { 'a.js', 'animation.duration = 3000 // 1 sec', '3000 is 3 seconds, the comment says 1 sec' },
   -- these are right
   { 'a.js', 'maxAge: 60 * 60 * 24 * 7 // a week' },
   { 'a.js', 'setTimeout(poll, 5 * 60 * 1000) // ~5 minutes' },
@@ -853,6 +855,9 @@ for _, case in ipairs({
   { 'a.py', 'timeout = 99999  # about 27 hours' },
   { 'a.py', 'expires = 15552000  # 6 months' },
   { 'a.go', 'store(t, 2, now-60) // a minute ago' },
+  { 'a.dart', 'size: 190 * 1024 * 1024, // ~182 MB' },
+  { 'a.lua', 'test(64*1024*1000) -- 64MB' },
+  { 'a.c', 'const uint16_t delay_10ms = 3600 / 10; // 3.6 seconds' },
   -- and these can't be compared
   { 'a.js', 'const frames = 60 // 1 second', 'nothing' },
   { 'a.js', 'const pages = 12 // 5 minutes', 'nothing' },
@@ -876,6 +881,14 @@ for _, case in ipairs({
   { 'a.c', 'params.timeout = 400; // 4s', 'nothing' },
   { 'a.js', 'const WAIT_TIMEOUT = 300 /* ~5s max */', 'nothing' },
   { 'a.kt', 'interval = 40 // 50 ms', 'nothing' },
+  { 'a.c', 'uint64_t often = 10ULL * NANOSEC; /* every 10 seconds */', 'nothing' },
+  { 'a.c', 'usleep(4); // 3.3 us', 'nothing' },
+  { 'a.c', 'usleep(100000); /* 2 s */', 'nothing', above = 'for (int i = 0; i < 20; i++) {' },
+  { 'a.c', 'usleep(100000); /* 2 s */', '100000 is 100 ms, the comment says 2 s', above = 'while (1) {' },
+  { 'a.swift', 'usleep(250_000) // Wait 100ms', '250_000 is 250 ms, the comment says 100ms', above = 'while attempts < 20 {' },
+  { 'a.py', 'timer.setInterval(30)  # 11 s in the app', 'nothing' },
+  { 'a.go', '{27 * time.Second, 33 * time.Second}, // 30s ±10%', 'nothing' },
+  { 'a.rs', 'send(ms(32_000), 64, true); // 3_000 ms delay', 'nothing' },
   -- schedules
   { 'a.yml', "- cron: '0 */12 * * *' # Run every 4 hours", '0 */12 * * * is every 12 hours, the comment says every 4 hours' },
   { 'a.yml', "- cron: '30 6 * * *'", '30 6 * * * is at 06:30 every day, the comment says every weekday', above = '  # every weekday at 6:30' },
@@ -896,6 +909,9 @@ for _, case in ipairs({
   { '.github/workflows/a.yml', "- cron: '0 0 * * *'", above = '# Twice a day at 00:00 and 12:00 UTC' },
   { 'a.ts', "next('0 9 * * *', 'America/Los_Angeles')", above = '// 9:00 PST (17:00 UTC) on Saturday' },
   { 'a.ts', [['*/7 * * * *', // starts over every hour, so not "every 7 minutes"]], 'nothing' },
+  { 'a.yml', "- cron: '40 1-23/5 * * *' # every 5 hours from 1 to 23, at minute 40" },
+  { 'a.yml', "- cron: '30 3 */4 * *'", 'nothing', above = '# shortly before it gets turned off at 04:00 UTC' },
+  { 'a.rb', "cron '0 */12 * * ? *' # every 12 hours" }, -- the way aws writes them
 }) do
   check('comment: ' .. (case.above or '') .. case[2], compare(case[1], case[2], case.above, case.below), case[3] or 'right')
 end

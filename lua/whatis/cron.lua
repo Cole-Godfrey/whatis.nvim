@@ -145,7 +145,7 @@ function M.parse(text, aws)
   end
   local f = vim.split(vim.trim(macros[text:lower()] or text), '%s+')
   local spec = {}
-  if aws then
+  if aws or #f == 6 and (f[3] == '?' or f[5] == '?') then -- quartz can't have a ? there
     if #f ~= 6 or f[6] ~= '*' or f[5]:find('/') then
       return
     end
