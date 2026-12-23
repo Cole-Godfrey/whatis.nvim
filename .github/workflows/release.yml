@@ -1,8 +1,9 @@
 name: release
 
+# fills a release that's still a draft and then publishes it, so nobody finds one without its files
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
 
 permissions:
   contents: write
@@ -35,7 +36,7 @@ jobs:
         run: |
           cp cli/target/release/wat ${{ matrix.name }}
           ./${{ matrix.name }} 0x5f3759df
-          gh release upload ${{ github.event.release.tag_name }} ${{ matrix.name }}
+          gh release upload ${{ github.ref_name }} ${{ matrix.name }}
 
   vscode:
     runs-on: ubuntu-latest
@@ -52,4 +53,13 @@ jobs:
       - name: upload
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload ${{ github.event.release.tag_name }} vscode/whatis.vsix
+        run: gh release upload ${{ github.ref_name }} vscode/whatis.vsix
+
+  publish:
+    needs: [wat, vscode]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit ${{ github.ref_name }} --draft=false --latest
