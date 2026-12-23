@@ -97,14 +97,15 @@ end
 -- whether the line says what the value is. asking about a value directly counts too
 ---@param ctx whatis.Context
 ---@param words string[] patterns, always the same table so the answer can be remembered
-function M.mentions(ctx, words)
+---@param exact? boolean looks at the line without turning it into lowercase
+function M.mentions(ctx, words, exact)
   if ctx.asked then
     return true
   end
   ctx.said = ctx.said or {}
   if ctx.said[words] == nil then
     ctx.said[words] = vim.iter(words):any(function(word)
-      return ctx.lower:find(word) ~= nil
+      return ctx[exact and 'line' or 'lower']:find(word) ~= nil
     end)
   end
   return ctx.said[words]

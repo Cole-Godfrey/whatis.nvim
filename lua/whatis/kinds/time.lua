@@ -196,15 +196,12 @@ local unix = {
     return s, fraction and e + #fraction or e
   end,
   explain = function(text, ctx, s)
-    if s > 1 and ctx.line:find('^%-', s - 1) and (s == 2 or ctx.line:find('^[^%w_)%]]', s - 2)) then
-      return -- negative
-    elseif is_id(ctx.line, s) then
-      return
-    end
     local int, frac = text:match('^(%d+)%.?(%d*)$')
     local unit = units[#int]
-    if not unit or (frac ~= '' and #int ~= 10) then
+    if not unit or (frac ~= '' and #int ~= 10) or is_id(ctx.line, s) then
       return
+    elseif s > 1 and ctx.line:find('^%-', s - 1) and (s == 2 or ctx.line:find('^[^%w_)%]]', s - 2)) then
+      return -- negative
     end
     local t = tonumber(int:sub(1, 10))
     if t < 1e9 or t >= 4102444800 then -- 2001 to 2100
@@ -347,7 +344,11 @@ end)
 -- 5 * 60 * 1000
 local product = {
   name = 'duration',
-  find = util.patterns('%f[%w.]%d[%d_]*%s?%*%s?[%d_%s*]*%d%f[^%w.]'),
+  find = function(line, init)
+    if line:find('*', init, true) then
+      return line:find('%f[%w.]%d[%d_]*%s?%*%s?[%d_%s*]*%d%f[^%w.]', init)
+    end
+  end,
   explain = function(text, ctx, s, e)
     if ctx.line:find('^[%w_)][ */]*%*%s?%d', s - 4) or ctx.line:find('^%s*[*/]', e + 1) then
       return -- the 60 * 1000 in minutes * 60 * 1000

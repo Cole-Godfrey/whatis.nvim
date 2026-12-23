@@ -14,16 +14,10 @@ end
 
 -- finds escape, however it's written, with one of these patterns behind it
 local function after_escape(...)
-  local patterns = { ... }
+  local patterns, find_start = { ... }, util.patterns(unpack(starts))
   return function(line, init)
-    while line:find('[\\\27^E]', init) do
-      local s, e
-      for _, start in ipairs(starts) do
-        local from, to = line:find(start, init)
-        if from and (not s or from < s) then
-          s, e = from, to
-        end
-      end
+    while true do
+      local s, e = find_start(line, init)
       if not s then
         return
       end

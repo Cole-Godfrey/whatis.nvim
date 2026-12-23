@@ -246,7 +246,15 @@ local sorts = {
 local ssh = {
   name = 'ssh key',
   rank = 0,
-  find = util.patterns('%f[%w][%w-]+[%w@.-]* AAAA[%w+/]+=?=?'),
+  find = function(line, init)
+    local at = line:find(' AAAA', init, true)
+    for sort in pairs(at and sorts or {}) do
+      local s, e = line:find(sort .. ' AAAA', init, true)
+      if s then
+        return s, select(2, line:find('^[%w+/]+=?=?', e + 1)) or e
+      end
+    end
+  end,
   explain = function(text)
     local sort, code = text:match('^(%S+) (%S+)$')
     local bytes = sorts[sort] and util.from_base64(code)

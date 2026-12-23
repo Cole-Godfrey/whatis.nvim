@@ -189,7 +189,7 @@ local find_color = util.patterns(
   '#' .. n(3) .. '%f[^%w_-]', '#' .. n(4) .. '%f[^%w_-]', '#' .. n(6) .. '%f[^%w_-]', '#' .. n(8) .. '%f[^%w_-]',
   '%f[%w]0x' .. n(6) .. '%f[^%w_]', '%f[%w]0x' .. n(8) .. '%f[^%w_]',
   '%f[%w]rgba?%b()', '%f[%w]hsla?%b()', '%f[%w]oklch%b()', '%f[%w]oklab%b()',
-  '%f[%w.]%d+%.?%d* %d+%.?%d*%% %d+%.?%d*%%' -- shadcn keeps hsl colors in css without the hsl()
+  '%f[%w.]%d%d?%d?%.?%d* %d%d?%d?%.?%d*%% %d%d?%d?%.?%d*%%' -- shadcn keeps hsl colors in css without the hsl()
 )
 
 -- #123456 can also be an issue, #facade a heading and #bad the length of a lua table

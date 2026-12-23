@@ -45,8 +45,8 @@ local function find_literal(line, init, zeros)
       if line:find('^[eE][+-]%d', init - 1) then -- the 23 in 6.02e+23
         init = line:match('^%d+()', init + 1)
       end
-    elseif (line:byte(s - 1) == 46 and line:byte(s - 2) ~= 46) or not parse(text) then -- .5, but not 0..5
-      init = e + 1
+    elseif (line:byte(s - 1) == 46 and line:byte(s - 2) ~= 46) or #text > 160 or not parse(text) then
+      init = e + 1 -- .5, but not 0..5
     else
       return s, e
     end
@@ -234,6 +234,9 @@ local between = { ed = true, s = true, with = true, code = true, status = true, 
 
 -- "exited with code 137" says what it is, the other words only make it likely
 local function says_exit(text, ctx)
+  if not ctx.lower:find('exit', 1, true) then
+    return false
+  end
   local words = ctx.lower:match('.*exit(.-)%f[%w]' .. text)
   for word in (words or ''):gmatch('%w+') do
     if not between[word] then
@@ -434,7 +437,7 @@ local size_in_bytes = {
 local size = {
   name = 'size',
   rank = 2,
-  find = util.patterns('%f[%w.]%d+%.?%d* ?[kKmMgGtTpP]i?[bB]?%f[%W]'),
+  find = util.patterns('%f[%w.]%d+ ?[kKmMgGtTpP]i?[bB]?%f[%W]', '%f[%w.]%d+%.%d* ?[kKmMgGtTpP]i?[bB]?%f[%W]'),
   explain = function(text)
     local n, unit = text:match('^([%d.]+) ?(%a+)$')
     local power = ('kmgtp'):find(unit:sub(1, 1):lower(), 1, true)

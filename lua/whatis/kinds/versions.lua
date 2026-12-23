@@ -270,7 +270,11 @@ local pythons = { cp = '', pp = 'pypy ' }
 -- numpy-2.1.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
 local wheel = {
   name = 'python package',
-  find = util.patterns('%f[%w][%w_.]+%-[%w_.!+]+%-[%w_.-]+%-[%w_.]+%-[%w_.]+%.whl%f[%W]'),
+  find = function(line, init)
+    if line:find('.whl', init, true) then
+      return line:find('%f[%w][%w_.]+%-[%w_.!+]+%-[%w_.-]+%-[%w_.]+%-[%w_.]+%.whl%f[%W]', init)
+    end
+  end,
   explain = function(text)
     local python, abi, tags = text:match('%-([%w.]+)%-([%w_.]+)%-([%w_.]+)%.whl$')
     if not python then

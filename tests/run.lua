@@ -646,7 +646,10 @@ says('5432', '5432', 'postgres', asked)
 says('0022', '0022', 'files 644, folders 755', asked)
 
 -- everything needs a title and rows, and long lines have to stay fast
-for _, line in ipairs({ ('1767225600 0x5f3759df '):rep(360), ('%20'):rep(2666), ('a/'):rep(4000), ('a:'):rep(4000), ('* '):rep(4000) }) do
+for _, line in ipairs({
+  ('1767225600 0x5f3759df '):rep(360), ('%20'):rep(2666), ('a/'):rep(4000), ('a:'):rep(4000), ('* '):rep(4000), ('node18-'):rep(1140),
+  ('2551'):rep(2000), ('0xhttp'):rep(1333), ('\\e[0m '):rep(1333), ('1_'):rep(4000), ('0version'):rep(1000),
+}) do
   local start = vim.uv.hrtime()
   hits(line)
   local ms = (vim.uv.hrtime() - start) / 1e6

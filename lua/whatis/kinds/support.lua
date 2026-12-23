@@ -147,10 +147,10 @@ local number = '()[~^>=<v]*%s*%d[%d.]*()'
 -- what the line needs, a pattern for the name and the version, and what makes a product of the name
 ---@type { [1]: string[], [2]: string, [3]: table<string, string>|(fun(name: string, version: string): string|false?), quiet?: boolean, exact?: boolean }[]
 local rules = {
-  { { ':' }, '([%w/._-]+):()v?%d[%d.]*()', image }, -- FROM node:18-alpine
-  { { '@' }, '([%w/._-]+)@()v?%d[%d.]*()', image }, -- brew install python@3.9
-  { { 'version' }, '([%w_-]+version)["\']?%s*[:=]%s*["\'%[]*' .. number, setting }, -- node-version: [18, 20]
-  { { 'requires' }, '([%w_-]*requires[%w_-]*)%s*=%s*["\']' .. number, setting }, -- requires-python = ">=3.9"
+  { { ':' }, '%f[%w/._-]([%w/._-]+):()v?%d[%d.]*()', image }, -- FROM node:18-alpine
+  { { '@' }, '%f[%w/._-]([%w/._-]+)@()v?%d[%d.]*()', image }, -- brew install python@3.9
+  { { 'version' }, '%f[%w_-]([%w_-]+version)["\']?%s*[:=]%s*["\'%[]*' .. number, setting }, -- node-version: [18, 20]
+  { { 'requires' }, '%f[%w_-]([%w_-]*requires[%w_-]*)%s*=%s*["\']' .. number, setting }, -- requires-python = ">=3.9"
   { { '"', "'" }, '["\']([%w@/._-]+)["\']%s*[:,]%s*["\']' .. number, package }, -- "node": ">=18"
   { { '=' }, '^%s*([%w_-]+)()[~>=]=%s*%d[%d.]*()', package }, -- Django>=4.2
   { { 'ruby' }, '^%s*(ruby)%s+["\']' .. number, names },
@@ -223,9 +223,9 @@ local in_text = {
 
 -- debian and ubuntu often only say the name, like bookworm
 local function named(text, ctx, s)
-  local before = ctx.lower:sub(1, s - 1)
-  local tag = before:match('([%w/._-]+):[%w._-]*$')
-  local sure = tag and image(tag) or before:find('^%s*deb[%s-]') or before:find('codename=') or before:find('suites:')
+  local before = ctx.lower:sub(math.max(s - 60, 1), s - 1)
+  local tag = before:match('%f[%w/._-]([%w/._-]+):[%w._-]*$')
+  local sure = tag and image(tag) or ctx.lower:find('^%s*deb[%s-]') or before:find('codename=') or before:find('suites:')
   if not sure and not util.has(ctx, { 'debian', 'ubuntu' }) and not ctx.asked then
     return
   elseif not lists then

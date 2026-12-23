@@ -264,7 +264,7 @@ local ipv6 = {
       end
       local text = line:sub(s, e):gsub('%.+$', ''):gsub('([^:]):$', '%1')
       e = s + #text - 1
-      if not line:find('^[%w_]', e + 1) and likely(text, line, s, e, ctx) and from_ipv6(text) then
+      if text:find(':[%x.]*:') and not line:find('^[%w_]', e + 1) and likely(text, line, s, e, ctx) and from_ipv6(text) then
         local prefix = line:match('^/%d%d?%d?%f[%W]', e + 1)
         return s, e + (prefix and #prefix or 0)
       end
@@ -308,7 +308,7 @@ local code_files = { 'py', 'js', 'ts', 'jsx', 'tsx', 'c', 'h', 'cc', 'cpp', 'go'
 
 -- localhost:5432 and 5432:5432, but not 22:15:30 or main.py:80
 local function after_host(line, s, e)
-  local host = line:sub(math.max(s - 60, 1), s - 1):match('([%w._-]*%]?):$')
+  local host = line:find('^:', math.max(s - 1, 1)) and line:sub(math.max(s - 60, 1), s - 1):match('([%w._-]*%]?):$')
   if host and host ~= '' and not host:find('^%d%d?$') then
     return not vim.list_contains(code_files, host:match('%.(%a+)$'))
   end
@@ -321,6 +321,9 @@ local surely_port = {
   'telnet%s.*%s$', '%f[%a]port%s+$',
 }
 
+local names_with_port = { 'Ports?%f[%A]' }
+local programs = { '%f[%w]ssh%s', '%f[%w]nc%s', 'telnet%s' }
+
 local port = {
   name = 'port',
   rank = 2,
@@ -330,11 +333,12 @@ local port = {
     if not words then
       return
     end
-    local before = ctx.lower:sub(math.max(s - 40, 1), s - 1)
-    local sure = vim.iter(surely_port):any(function(p)
+    local said = util.mentions(ctx, port_words) or util.mentions(ctx, names_with_port, true)
+    local before = (said or util.mentions(ctx, programs)) and ctx.lower:sub(math.max(s - 40, 1), s - 1)
+    local sure = before and vim.iter(surely_port):any(function(p)
       return before:find(p) ~= nil
     end)
-    if sure or after_host(ctx.line, s, e) or ctx.line:find('Ports?%f[%A]') or util.mentions(ctx, port_words) then
+    if sure or said or after_host(ctx.line, s, e) then
       return { title = 'port', short = words, rows = { { 'usually', words } }, rank = sure and not ctx.asked and 1 or 2 }
     end
   end,
