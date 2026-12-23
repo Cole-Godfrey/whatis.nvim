@@ -59,7 +59,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
-      - uses: Cole-Godfrey/whatis.nvim@v0.8.0
+      - uses: ./
         with:
           paths: lua cli
       - run: echo 'const a = 3 * 60000 // 1 minute' > wrong.ts

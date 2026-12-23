@@ -152,11 +152,18 @@ src/session.ts:14:32: 60 * 60 * 24 * 7 is 7 days, the comment says 1 day
 src/upload.go:28:38: 128 << 20 is 128 MB, the comment says 64MB
 ```
 
-it goes through every file that git knows, or the files and folders you name, and returns 1 when it finds something, so it can run in ci. if it complains about something that's fine, write `wat-ignore` into that comment. in neovim, `:Whatis check` puts the same into the quickfix list, and `vim.lsp.enable('whatis')` shows it as a warning while you write.
+it goes through every file that git knows, or the files and folders you name. if it complains about something that's fine, write `wat-ignore` into that comment. in neovim, `:Whatis check` puts the same into the quickfix list, and `vim.lsp.enable('whatis')` shows it as a warning while you write.
 
 ![a typescript file in neovim with a yellow warning behind four lines, like "60 * 60 * 24 * 7 is 7 days, the comment says 1 day"](.github/check.png)
 
 in 7,941 projects on github, [1 in 160 comments like these was wrong](https://cole-godfrey.github.io/whatis.nvim/comments.html). on that page you can also check a repository without installing anything.
+
+in a github workflow, these steps fail when there's a wrong one, and show it next to its line:
+
+```yaml
+- uses: actions/checkout@v7
+- uses: Cole-Godfrey/whatis.nvim@v0.8.0
+```
 
 ## in kitty
 
