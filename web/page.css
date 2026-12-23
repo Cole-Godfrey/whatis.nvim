@@ -115,10 +115,16 @@ footer a { white-space: nowrap; }
 .list > p { max-width: 62ch; margin-top: 12px; }
 code { font: .9em var(--mono); white-space: nowrap; }
 .list input { max-width: 62ch; }
+form div { display: flex; gap: 8px; max-width: 62ch; }
+form input { flex: 1; min-width: 0; }
+form button { border: 0; cursor: pointer; font-family: inherit; }
+form p { margin-top: 10px; color: var(--muted); }
 [hidden] { display: none; }
 .list nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 20px; font-size: 14px; }
 .list h2 { margin: 48px 0 8px; font-size: 18px; font-weight: 600; }
 .list table { width: 100%; border-collapse: collapse; }
+.list form + table { margin-top: 14px; }
+summary { margin: 48px 0 8px; font-size: 18px; font-weight: 600; cursor: pointer; }
 .list td { padding: 9px 0; border-top: 1px solid var(--border); vertical-align: top; }
 .list small { color: var(--muted); }
 .list tr:has(:target) { background: var(--wash); }

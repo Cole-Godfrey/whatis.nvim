@@ -154,7 +154,9 @@ src/upload.go:28:38: 128 << 20 is 128 MB, the comment says 64MB
 
 it goes through every file that git knows, or the files and folders you name, and returns 1 when it finds something, so it can run in ci. in neovim, `:Whatis check` puts the same into the quickfix list, and `vim.lsp.enable('whatis')` shows it as a warning while you write.
 
-in 1,320 projects on github, [1 in 100 comments like these was wrong](https://cole-godfrey.github.io/whatis.nvim/comments.html).
+![a typescript file in neovim with a yellow warning behind four lines, like "60 * 60 * 24 * 7 is 7 days, the comment says 1 day"](.github/check.png)
+
+in 6,448 projects on github, [1 in 160 comments like these was wrong](https://cole-godfrey.github.io/whatis.nvim/comments.html). on that page you can also check a repository without installing anything.
 
 ## in kitty
 

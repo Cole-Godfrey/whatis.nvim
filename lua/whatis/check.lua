@@ -141,9 +141,11 @@ local function read_amount(text, at)
     n, gap = word and counts[word:lower()], ' '
     if n == 0.5 and unit:find('^an?$') then
       unit, e = text:match('^%s+(%a+)()', e)
+    elseif n == 0.5 and unit:lower() == 'day' then
+      return -- that's also a kind of leave
     end
   end
-  if not n or not unit or text:find('^[%w/^*_(]', e) then
+  if not n or not unit or text:find('^[%w/^*_(]', e) or text:find('^%-%a', e) then -- 4 KiB-aligned
     return
   end
   local lower = unit:lower()
@@ -174,7 +176,7 @@ local other_words = set([[
   step offset offsets ofs index idx id version port slot slots epoch epochs budget buckets intervals factor ratio percent multiplier level
   priority score rows items chunks width height px pos log lg exp shift order pow power ceil ceiling floor round random rand fps beats cycles
   repeat advance advances passes travel elapsed since num per digits places precision cpu total greater less than past enough least
-  minimum
+  minimum windows addr address ptr uintptr intptr reinterpret
 ]])
 
 ---@class whatis.Said
@@ -228,7 +230,7 @@ local function read_comment(line, at)
   local e = last.e
   local rest = text:sub(e + 1):lower():gsub('in the past', 'ago')
   local word, unit = rest:match('^%s*(%a+)%s*(%a*)') -- 5 minutes in ms, but not 5 minutes in the app
-  if word and not behind[word] and not (word == 'in' and (times[unit] or sizes[unit] or unit == 'total'))
+  if word and not behind[word] and not (word == 'in' and (times[unit] or sizes[unit] or unit == 'total')) or word == 'to' and unit == 'the'
     or rest:find('^%s*[/x*×±@%%=+]') or rest:find('^%s*[-–→.]+%s*[>%d.]') then
     return
   end
@@ -256,6 +258,7 @@ end
 ---@field terms number[] what a sum is made of, and the sum
 ---@field factors table<number, boolean>
 ---@field simple boolean only one number
+---@field divided? boolean
 ---@field hex? boolean
 ---@field name? string what stands in front of it
 ---@field argument? boolean the name is the one of an argument, like in timedelta(days=1)
@@ -318,7 +321,9 @@ local function read_atom(code, at)
     end
     after = code:match('^%.[%a_]+%(%)()', after) or after
     value.n, value.seconds, value.simple, value.s, value.e = value.n * unit, true, false, at, after - 1
-    value.terms = { value.n }
+    for i, term in ipairs(value.terms) do
+      value.terms[i] = term * unit
+    end
     return value, after
   end
 
@@ -402,7 +407,7 @@ local function reader(next_reader, find_operator)
       local factors = operator == '*' and vim.tbl_extend('force', value.factors, other.factors) or operator == '<<' and { [2 ^ other.n] = true }
         or operator == '**' and { [n] = true } or value.factors
       value = {
-        n = n, s = value.s, e = other.e, terms = terms, factors = factors, simple = false,
+        n = n, s = value.s, e = other.e, terms = terms, factors = factors, simple = false, divided = operator == '/' or value.divided,
         seconds = value.seconds or other.seconds, bytes = value.bytes or other.bytes,
       }
       if operator == '/' and (other.seconds or other.bytes) then
@@ -553,8 +558,11 @@ local function same(value, amount, is_rough)
 end
 
 local time_scales = { 1, 1e-3, 60, 3600, 86400, 1e-6, 1e-9, 1e-7, 604800, times.month, times.year }
--- a plain number can also count parts of a second, frames or the steps that bluetooth uses
-local steps = { 0.5, 0.2, 0.1, 0.01, 1 / 60, 1.25e-3, 0.625e-3 }
+-- a plain number can also count parts of a second, frames, minecraft's ticks, the steps of bluetooth or samples of a sound
+local steps = {
+  0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 1 / 60, 1 / 30, 1 / 25, 1 / 24, 1.25e-3, 0.625e-3,
+  1 / 8000, 1 / 16000, 1 / 22050, 1 / 24000, 1 / 44100, 1 / 48000,
+}
 local size_scales = { 1, 1024, 1000, 1024 ^ 2, 1000 ^ 2, 1024 ^ 3, 1000 ^ 3, 1024 ^ 4, 1000 ^ 4, 1 / 8, 512, 4096, 2, 4, 8, 16 }
 
 local time_words = set([[
@@ -634,7 +642,9 @@ local function is_certain(value, said, code, list)
     return false
   elseif not said.size then
     if value.simple then
-      return has(code.words, time_words) and is_round(value.n) or bare and value.n % 60 == 0
+      return has(code.words, time_words) and is_round(value.n) and not said.most or bare and value.n % 60 == 0
+    elseif value.divided or value.n == 60 * said.amounts[1].n and said.amounts[1].unit == 1 then
+      return false -- 5 * 60 // 5 seconds, in frames
     end
     return f[60] or f[1000] or f[3600] or f[60000] or f[86400] or f[3600000]
   elseif said.amounts[1].unit == 0 then
@@ -749,7 +759,7 @@ function M.line(line, list, earlier)
       return
     end
     local off = said.rough and 0.1 or 0.02
-    for _, step in ipairs(value.n < 20000 and steps or {}) do
+    for _, step in ipairs(steps) do
       local ratio = value.n * step / (amount.n * amount.unit)
       if ratio > 1 - off and ratio < 1 + off and (step < 0.2 or value.n < 100 and not code.words.sleep) then
         return
@@ -1038,7 +1048,8 @@ end
 -- other people's code
 local skipped = set('node_modules vendor third_party thirdparty 3rdparty')
 
-local function is_skipped(path)
+---@param path string
+function M.is_skipped(path)
   for part in path:gmatch('[^/\\]+') do
     if skipped[part:lower()] then
       return true
@@ -1055,13 +1066,13 @@ local function files_in(folder)
   local paths = {} ---@type string[]
   local ok, git = pcall(vim.system, { 'git', '-C', folder, 'ls-files', '-z', '--cached', '--others', '--exclude-standard' })
   for path in (ok and git:wait().stdout or ''):gmatch('%Z+') do
-    paths[#paths + 1] = not is_skipped(path) and front .. path or nil
+    paths[#paths + 1] = not M.is_skipped(path) and front .. path or nil
   end
   -- without git, or outside of a repository
   local function walk(inside)
     local path = front .. inside
     for name, kind in vim.fs.dir(path == '' and '.' or path) do
-      if (name == '.github' or not name:find('^%.')) and not is_skipped(name) then
+      if (name == '.github' or not name:find('^%.')) and not M.is_skipped(name) then
         if kind == 'directory' then
           walk(inside .. name .. '/')
         elseif kind == 'file' then

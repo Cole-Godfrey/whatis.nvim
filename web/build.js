@@ -19,8 +19,8 @@ code += await read('ask.lua')
 await writeFile('site/whatis.txt', code)
 
 await build({
-  entryPoints: ['page.js'],
-  outfile: 'site/page.js',
+  entryPoints: ['page.js', 'check.js'],
+  outdir: 'site',
   bundle: true,
   minify: true,
   format: 'esm',
