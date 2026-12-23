@@ -118,7 +118,8 @@ footer a { white-space: nowrap; }
 .list table { width: 100%; border-collapse: collapse; }
 .list td { padding: 9px 0; border-top: 1px solid var(--border); vertical-align: top; }
 .list small { color: var(--muted); }
-.list tr:target { background: var(--wash); }
+.list tr:has(:target) { background: var(--wash); }
+.list :target { scroll-margin-top: 24px; }
 .list td:first-child { width: 50%; padding-right: 48px; font: 14px/24px var(--mono); overflow-wrap: anywhere; }
 
 @media (max-width: 860px) {

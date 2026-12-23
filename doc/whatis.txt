@@ -132,8 +132,8 @@ and never get a note.
     base64            text in base64, or the type of a file in it
     character         \u200b, U+202E, &nbsp; and invisible characters
     color             #1e1e2e, rgb(), hsl(), oklch() and oklab()
-    constant          numbers with a meaning, see lua/whatis/constants.lua and
-                      lua/whatis/decimals.lua
+    constant          numbers with a meaning, see lua/whatis/constants.lua,
+                      lua/whatis/decimals.lua and lua/whatis/tables.lua
     cron              what a schedule means and when it runs next
     date              dates and times, also from http headers and server logs
     duration          PT1H30M and 720h

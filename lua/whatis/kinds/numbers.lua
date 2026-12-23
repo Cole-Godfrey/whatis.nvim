@@ -53,34 +53,78 @@ local function find_literal(line, init, zeros)
   end
 end
 
--- the same bits as a signed number, without the minus
-local function negative(digits)
+-- the hex digits of a negative number, stored in 32 or 64 bits
+local function from_negative(hex)
+  local size = #hex > 8 and 16 or 8
   local out, carry = {}, 1
-  for i = #digits, 1, -1 do
-    local v = 15 - tonumber(digits:sub(i, i), 16) + carry
-    out[i], carry = ('%x'):format(v % 16), floor(v / 16)
+  for i = 1, size do
+    local v = 15 - (tonumber(hex:sub(-i, -i), 16) or 0) + carry
+    out[size + 1 - i], carry = ('%x'):format(v % 16), floor(v / 16)
   end
-  return util.to_decimal(table.concat(out), 16)
+  return table.concat(out)
 end
 
--- a kind for a list of numbers and what they mean
----@param list table<string, string>
----@return whatis.Kind
-local function known(name, list)
-  local plain, minus = {}, {}
-  for number, words in pairs(list) do
-    local base, digits = parse(number:match('^%-?(.*)$'))
-    local decimal = util.to_decimal(digits, base)
-    if number:find('^%-') then
-      minus[decimal] = { words = words }
-    else
-      plain[decimal] = { words = words }
+local function without_zeros(digits)
+  return (digits:gsub('^0+(.)', '%1'))
+end
+
+-- 2, 3, 5, 7 and so on
+local function prime(count)
+  local n = 1
+  while count > 0 do
+    n = n + 1
+    local even = false
+    for i = 2, floor(math.sqrt(n)) do
+      even = even or n % i == 0
     end
-    -- java and windows show 32 and 64-bit values with the top bit set as negative numbers
-    if base == 16 and digits:find('^[89a-f]') and (#digits == 8 or #digits == 16) then
-      minus[negative(digits)] = { words = words, unsigned = number }
+    count = even and count or count - 1
+  end
+  return n
+end
+
+local color_words = { 'colou?r', 'argb', 'rgba', 'tint', 'background' }
+
+-- a kind for a list of numbers and what they mean. the numbers stay in the base they are written in,
+-- because it's slow to turn all of them into another one
+---@param list table<string, string>
+---@param tables? table[]
+---@return whatis.Kind
+local function known(name, list, tables)
+  local hexes, decimals, negatives = {}, {}, {}
+  for _, row in ipairs(tables or {}) do
+    local i = 0
+    for number in row[3]:gmatch('%x+') do
+      i = i + 1
+      hexes[without_zeros(number)] = { row = row, index = i }
     end
   end
+  for numbers, words in pairs(list) do
+    for number in numbers:gmatch('%S+') do
+      if number:find('^0x') then
+        hexes[without_zeros(number:sub(3))] = { words = words }
+      elseif number:find('^%-') then
+        negatives[number:sub(2)] = { words = words }
+      else
+        decimals[without_zeros(number)] = { words = words }
+      end
+    end
+  end
+
+  local function look_up(sign, base, digits)
+    local decimal = base == 10 and without_zeros(digits) or util.to_decimal(digits, base)
+    local hex = base == 16 and without_zeros(digits:lower()) or util.to_hex(decimal)
+    if sign ~= '-' then
+      -- 5368709120 is 5 gib and not the address 0x140000000
+      local round = base == 10 and hex:find('[048c]00$')
+      return decimals[decimal] or (not round and hexes[hex] or nil), decimal
+    elseif negatives[decimal] then
+      return negatives[decimal], decimal
+    end
+    -- java and windows show 32 and 64-bit values with the highest bit set as negative numbers
+    local bits = #hex <= 16 and from_negative(hex) or ''
+    return bits:find('^[89a-f]') and hexes[bits] or nil, decimal, '0x' .. bits
+  end
+
   return {
     name = name,
     find = function(line, init)
@@ -90,24 +134,32 @@ local function known(name, list)
       end
       return s, e
     end,
-    explain = function(text)
+    explain = function(text, ctx)
       local sign, number = text:match('^(%-?)(.*)$')
       local base, digits = parse((number:gsub('%.0+%a?$', '')))
-      local decimal = util.to_decimal(digits, base)
-      local found = (sign == '-' and minus or plain)[decimal]
+      local found, decimal, unsigned = look_up(sign, base, digits)
       if not found then
         return
       end
-      local rows = { { 'means', found.words } }
-      if found.unsigned then
-        rows[2] = { 'unsigned', found.unsigned }
+      local words, row = found.words, found.row
+      if row then
+        words = row[1]:format(found.index, row[2] == 'primes' and prime(found.index) or found.index)
+      end
+      local rows = { { 'means', words } }
+      if unsigned then
+        rows[2] = { 'unsigned', unsigned }
       elseif base ~= 10 then
         rows[2] = { 'decimal', sign .. util.commas(decimal) }
       elseif #decimal <= 15 and sign == '' then
         rows[2] = { 'hex', ('0x%x'):format(tonumber(decimal)) }
       end
-      -- small numbers have plenty of other uses
-      return { title = 'well-known number', short = found.words, rows = rows, rank = #decimal > 5 and 0 or 2 }
+      return {
+        title = 'well-known number',
+        short = not (row and found.index > 1) and words or nil, -- one note is enough for a whole table
+        rows = rows,
+        -- small numbers have plenty of other uses, and 0x80808080 can be gray
+        rank = (#decimal <= 5 or (#digits == 8 and util.mentions(ctx, color_words) and not ctx.asked)) and 2 or 0,
+      }
     end,
   }
 end
@@ -374,4 +426,4 @@ local size = {
 }
 
 ---@type whatis.Kind[]
-return { known('constant', require('whatis.constants')), known('limit', require('whatis.limits')), hash, exit, size, number }
+return { known('constant', require('whatis.constants'), require('whatis.tables')), known('limit', require('whatis.limits')), hash, exit, size, number }

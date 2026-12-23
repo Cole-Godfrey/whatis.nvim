@@ -118,7 +118,9 @@ local function popup()
 end
 
 return function(args)
-  if args[1] == '--tmux' then
+  if args[1] == '--' then -- wat -- -1640531527
+    explain(table.concat(args, ' ', 2))
+  elseif args[1] == '--tmux' then
     popup()
   elseif args[1] == '--lsp' then
     require('whatis.stdio')()

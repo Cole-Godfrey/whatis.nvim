@@ -62,6 +62,15 @@ says('1000000007n', '1000000007n', 'a prime, the usual modulus in programming co
 says('-2147483648', '-2147483648', 'the smallest signed 32-bit integer')
 says('MAX = 0x7fffffff', '0x7fffffff', 'decimal: 2,147,483,647')
 says('-65537', '65537', '0x10001')
+says('x * 0xCCCCCCCDu >> 35', '0xCCCCCCCDu', 'compilers multiply by this instead of dividing by 10 (or 5, 20 and so on)')
+says('imul rdx, 3435973837', '3435973837', 'compilers multiply by this instead of dividing by 10 (or 5, 20 and so on)')
+says('x * -858993459', '-858993459', 'unsigned: 0xcccccccd')
+says('K[1] = 0x71374491', '0x71374491', "means: number 2 in sha-256's table, taken from the cube root of 3")
+says('0x428a2f98, 0x71374491', '0x428a2f98', "number 1 in sha-256's table, taken from the cube root of 2")
+says('0x428a2f98, 0x71374491', '0x71374491', nil)
+says('size = 5368709120', '5368709120', 'as bytes: 5 GiB')
+says('x & 0x33333333', '0x33333333', 'two bits on, two bits off, used to count the bits of a number')
+says('color = 0x33333333', '0x33333333', 'dark gray')
 
 -- decimals
 says('float l = 0.2126 * r + 0.7152 * g + 0.0722 * b;', '0.7152', 'how much red, green and blue count for brightness in srgb and hd video (rec. 709)')
@@ -79,9 +88,12 @@ says('x * 1.7976931348623157e+308', '1.7976931348623157e+308', 'the largest 64-b
 says('a = 299792458.0;', '299792458.0', 'the speed of light in meters per second')
 says('x / 4294967296.0f', '4294967296.0f', '2^32, one more than an unsigned 32-bit integer can hold')
 says('3.14', '3.14', 'pi', asked)
+says('r = y + 1.793 * v; // yuv', '1.793', 'turns video colors (yuv) into red, green and blue')
+says('distance = duration * 0.034 / 2;', '0.034', 'how far sound gets in a microsecond, in centimeters, or half of that for an echo')
+says('dir * 0.7071', '0.7071', '1 / sqrt(2). in games it keeps diagonal moves from being faster')
 says('lbs = kg * 2.2', '2.2', 'a kilogram in pounds')
 for _, line in ipairs({
-  'cost: 12.92', 'python-version: 3.14', 'v1.4142.0', 'weight: 2.2 kg', 'eps = 0.000001', 'x = 1.0000001', 'min(x, 0.9999999)', '1.7976931348623157e+309', '0.0 .0 0.5f',
+  'cost: 12.92', 'price: 39.37', 'v = 0.034', 'took 1.852 ms', 'x = 14.7', 'python-version: 3.14', 'v1.4142.0', 'weight: 2.2 kg', 'eps = 0.000001', 'x = 1.0000001', 'min(x, 0.9999999)', '1.7976931348623157e+309', '0.0 .0 0.5f',
   'x[::-1]', 'a[::2] + b[1::2]', 'np_floats[:, :, ::1] bx', 'has this form in 2D::', 'np.ones(1 * 4 * 8 * 9)', 'x = 2 * 3 * 4;',
   'chmod(1.0640)', 'return hi.x / 255.0;', 'status = 0.404', '20161209:0500,-0.86', '[node unique_id=1615142350]', '{"userId": 1615142350}',
   '123456789.123456789e+123456789', 'cdef Py_ssize_t [::1] histo', 'RandomState(3086985977)',
@@ -104,7 +116,7 @@ says('ttl = 86400', '86400', 'as seconds: 1 day')
 says('maxAge: 60 * 60 * 24 * 7', '60 * 60 * 24 * 7', '604,800')
 says('size = 10 << 20', '10 << 20', 'as bytes: 10 MiB')
 says('setTimeout(f, 90000)', '90000', 'as ms: 1 minute 30 seconds')
-says('0x58465342', '0x58465342', 'as text: "XFSB", or "BSFX" in the other byte order')
+says('0x4c4f4721', '0x4c4f4721', 'as text: "LOG!", or "!GOL" in the other byte order')
 says('0x3dcccccd', '0x3dcccccd', 'as a float: 0.1')
 says('0xbf800000', '0xbf800000', 'as a float: -1.0')
 says('0x3ff8000000000000', '0x3ff8000000000000', 'as a float: 1.5')
@@ -428,6 +440,7 @@ local function wat(args, stdin)
   return { (out.stdout:gsub('\r', '')), out.code }
 end
 check('wat with a value', wat({ '0x3dcccccd' }), { 'number\n  decimal     1,036,831,949\n  as a float  0.1\n  binary      0011 1101 1100 1100 1100 1100 1100 1101\n', 0 })
+check('wat with a value after two dashes', wat({ '--', '-1073741819' })[1]:match('unsigned +(%S+)'), '0xc0000005')
 check('wat without an answer', wat({ 'hello' }), { '', 1 })
 check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {
   '0 9 * * 1 ~/a  at 09:00 every monday\n\nh = 0x5f3759df  the fast inverse square root from quake iii\n', 0,

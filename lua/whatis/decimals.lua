@@ -8,6 +8,7 @@ local spread = { 'confid', 'sigma', '%f[%a]z%f[%A]', 'z_?score', 'std_?dev', 'st
 local light = { 'lum', 'gr[ae]y', 'bright', '%f[%a]red%f[%A]', 'green', 'blue', '%f[%a][rgb]%f[%A]' }
 local srgb = { 'srgb', 'linear', 'gamma', '%.04045', '%.03928', '%.0031308', '%.055%f[%D]' }
 local jpeg = { 'ycc', 'ycbcr', 'yuv', '%f[%a]c[br]%f[%A]' }
+local yuv = { 'yuv', 'ycbcr', 'nv12', 'nv21', 'luma', 'chroma' }
 local gravity = { 'grav', 'accel', '%f[%a]g%f[%A]' }
 local inches = { 'inch', 'dpi', 'ppi', 'mm%f[%A]', 'cm%f[%A]' }
 local feet = { 'feet', 'foot', '%f[%a]ft%f[%A]' }
@@ -42,7 +43,9 @@ return {
   { '0.30102999566398119521', 'the logarithm of 2 with base 10' },
   { '3.32192809488736234787', 'the logarithm of 10 with base 2, so how many bits a digit takes' },
   { '1.41421356237309504880 1.4142', 'the square root of 2' },
+  { '1.414', 'the square root of 2', near = { 'sqrt', 'diag', 'root', 'hyp' } },
   { '0.70710678118654752440', '1 / sqrt(2), also the sine and cosine of 45 degrees' },
+  { '0.7071 0.707', '1 / sqrt(2). in games it keeps diagonal moves from being faster', near = { 'sqrt', 'diag', 'angle', 'norm', 'dir', 'speed', 'vel' } },
   { '1.73205080756887729353', 'the square root of 3' },
   { '0.57735026918962576451', '1 / sqrt(3)' },
   { '0.86602540378443864676', 'sqrt(3) / 2, also the sine of 60 degrees' },
@@ -58,12 +61,16 @@ return {
   { '0.56418958354775628695', '1 / sqrt(pi)' },
   { '1.12837916709551257390', '2 / sqrt(pi), from the error function erf' },
   { '0.55228474983079339840', 'how far the control points of a bezier curve are from its ends to draw a quarter circle' },
+  { '0.551915024494', 'how far the control points of a bezier curve are from its ends to draw a quarter circle, slightly better than 0.5523' },
   { '1.05946309435929526456', 'the twelfth root of 2, one semitone up' },
   { '0.00392156862745098039', '1 / 255, turns a color from 0 to 255 into one from 0 to 1' },
+  { '0.703952253 2.38924456', "from a more accurate version of quake iii's fast inverse square root, goes with 0x5f1ffff9" },
+  { '1.32471795724474602596', 'the plastic ratio, where x^3 = x + 1' },
 
   -- statistics
   { '2.50662827463100050242', 'sqrt(2 * pi), from the normal distribution' },
   { '0.39894228040143267794', '1 / sqrt(2 * pi), how high the normal distribution is in the middle' },
+  { '1.28155156554460046697', "80% of a normal distribution is within this many standard deviations, and 90% is below it. reddit's best comments use it" },
   { '1.64485362695147271486', '90%' .. within },
   { '1.95996398454005423552', '95%' .. within },
   { '2.57582930354890076098', '99%' .. within },
@@ -144,6 +151,15 @@ return {
     '329.698727446 0.1332047592 99.4708025861 161.1195681661 288.1221695283 0.0755148492 138.5177312231 305.0447927307',
     "from tanner helland's formula for the color of light at a temperature",
   },
+  { '1.16438356164383561644 1.79274107142857142857 0.21324861427372962608 0.53290932855944391179 2.11240178571428571429', 'turns video colors (yuv) into red, green and blue' },
+  { '1.59602678571428571429 0.39176229009491360428 0.81296764723777077165 2.01723214285714285714', 'turns video colors (yuv) into red, green and blue' },
+  { '1.164 1.596 0.391 0.392 0.813 2.017 2.018 1.793 0.213 0.533 2.112', 'turns video colors (yuv) into red, green and blue', near = yuv },
+  { '1.5748 0.187324 0.1873 0.468124 0.4681 1.8556', 'turns video colors (yuv) into red, green and blue' },
+  { '0.257 0.504 0.098 0.148 0.291 0.439 0.368 0.071', 'turns red, green and blue into video colors (yuv)', near = yuv },
+  { '1.13983 0.39465 0.58060 2.03211', 'turns the colors of old tv (yuv) into red, green and blue' },
+  { '0.14713 0.28886 0.51499 0.10001', 'turns red, green and blue into the colors of old tv (yuv)' },
+  { '0.541196100 0.765366865 1.847759065 1.175875602 0.298631336 2.053119869 3.072711026 1.501321110 0.899976223 2.562915447 1.961570560 0.390180644', 'from the cosine transform inside of jpeg' },
+  { '12.47393 4.026069 0.856627153315983 0.137318972929847 0.11189821299995 0.0951212405381588 0.761241990602591 0.0767994186031903 0.0482516061458583 0.101439036467562 0.811302368396859', 'from agx, a film look made for blender, in the version three.js and filament use' },
 
   -- shaders and motion
   { '12.9898 78.233 43758.5453123 43758.5453', 'from the one-line random function that shaders copy from each other' },
@@ -153,6 +169,35 @@ return {
   { '1.70158', "how far 'back' easing goes past its end, about 10%" },
   { '2.5949095', "1.70158 * 1.525, how far 'back' easing goes past its ends when it eases in and out" },
   { '7.5625', "from 'bounce' easing", near = { 'bounce', '2%.75', '%f[%a]n1%f[%A]' } },
+  { '127.1 311.7 269.5 183.3 74.7 246.1 113.5 271.9 124.6', 'from random functions for shaders by inigo quilez' },
+  { '0.1031 0.1030 0.0973 0.1099 33.33', "from 'hash without sine', random functions for shaders by dave hoskins", near = { 'fract', 'hash' } },
+  { '52.9829189 0.06711056 0.00583715', 'from interleaved gradient noise, which hides banding and softens shadows in games' },
+  { '0.75487766624669276005 0.56984029099805326591', 'from the r2 sequence, which spreads points evenly over a square' },
+  { '0.81917251339616443970 0.67104360670378920842 0.54970047790197026695', 'from the r3 sequence, which spreads points evenly in a cube' },
+  { '0.30901699437494742410 0.13819660112501051518', 'from simplex noise in four dimensions' },
+  { '0.1945945946 0.1216216216 0.0540540541 0.0162162162', 'from a gaussian blur for shaders' },
+  { '1.3846153846 3.2307692308 0.2270270270 0.3162162162 0.0702702703', 'from a gaussian blur for shaders that reads two pixels at once' },
+  { '1.411764705882353 3.2941176470588234 5.176470588235294 0.1964825501511404 0.2969069646728344 0.09447039785044732 0.010381362401148057', 'from a gaussian blur for shaders that reads two pixels at once' },
+
+  -- sound
+  { '6.02059991327962390427', '20 * log10(2), so twice the level is about 6 decibels more' },
+  { '8.68588963806503655302', '20 / ln(10), turns natural logarithms into decibels' },
+  { '0.11512925464970228420', 'ln(10) / 20, turns decibels into natural logarithms' },
+  { '261.625565300598634', 'middle c in hertz' },
+  { '261.63', 'middle c in hertz', near = { 'freq', 'hertz', '%f[%a]hz', 'note', 'tone', 'pitch' } },
+  { '8.17579891564370733368', 'the lowest note in midi in hertz' },
+  { '0.54119610014619698440 1.30656296487637652786', 'the q of the two filters inside of a butterworth filter of order 4' },
+  { '1.53512485958697 2.69169618940638 1.19839281085285 1.69065929318241 0.73248077421585 1.99004745483398 0.99007225036621', 'from the filter behind lufs, which measures how loud sound is to people (itu-r bs.1770)' },
+
+  -- sensors
+  { '0.0343 0.034 0.01715 0.017', 'how far sound gets in a microsecond, in centimeters, or half of that for an echo', near = { 'duration', 'dist', 'echo', 'pulse', 'sound' } },
+  { '1.009249522e-3 2.378405444e-4 2.019202697e-7 0.001129148 0.000234125 8.76741e-8', 'from the steinhart-hart formula, which turns the resistance of a thermistor into its temperature' },
+  { '3.9083e-3 5.775e-7 4.183e-12', 'from the callendar-van dusen formula, which turns the resistance of a pt100 or pt1000 sensor into its temperature' },
+  { '298.15', '25 degrees celsius in kelvin, which sensors and tables are made for', near = { 'kelvin', 'temp', 'therm', '%f[%a]beta', '%f[%a]log%f[%A]', '%f[%a]ln%f[%A]', '%f[%a]r_?0' } },
+  { '116.6020682 2.769034857', 'turns the resistance of an mq-135 gas sensor into parts per million of co2' },
+  { '133.42 255.86 857.39', 'turns the voltage of a tds sensor into how much is dissolved in water', near = { '%f[%a]tds' } },
+  { '131.0 65.5 32.8 16.4', 'turns the values of an mpu6050 gyroscope into degrees per second', near = { 'gyr', '%f[%a]mpu' } },
+  { '36.53', 'turns the temperature of an mpu6050 into degrees celsius, after a division by 340', near = { '%f[%d]340%f[%D]' } },
 
   -- machine learning
   { '0.485 0.456 0.406', 'the average red, green and blue in imagenet, which many models want subtracted from a photo' },
@@ -167,6 +212,7 @@ return {
   { '1.6732632423543772848 1.0507009873554804934', 'from the selu activation function' },
   { '0.18215', 'what stable diffusion multiplies its compressed images (latents) by' },
   { '0.13025', 'what stable diffusion xl multiplies its compressed images (latents) by' },
+  { '0.79788456080286535588', 'sqrt(2 / pi), from the tanh version of the gelu activation function' },
 
   -- physics
   { '6.02214076e23 6.022e23 6.02e23', "avogadro's number, how many particles a mole has" },
@@ -214,6 +260,19 @@ return {
     '357.5291 0.98560028 280.16 360.9856235 102.9372 1.9148 218.316 13.176396 134.963 13.064993 93.272 13.22935',
     'from a formula for where the sun or the moon is',
   },
+  { '6371.0088 3958.7613', "the earth's average radius, in kilometers or miles" },
+  { '3958.8 3959.0 3956.0', "the earth's average radius in miles", near = { 'mile', 'earth', 'radius', 'haversine' } },
+  { '6378.137', "the earth's radius at the equator in kilometers" },
+  { '111.32 111.319', 'one degree along the equator in kilometers', near = { 'latitude', 'longitude', '%f[%a]lat%f[%A]', '%f[%a]lo?ng?%f[%A]', 'degree' } },
+  { '0.08181919084262149', "the earth's eccentricity, how far it is from a perfect ball" .. wgs84 },
+  { '0.00673949674227643', "the earth's second eccentricity squared" .. wgs84 },
+  { '0.9996', 'the scale of utm maps along their middle', near = { '%f[%a]utm', 'mercator', 'easting', '%f[%a]k_?0', 'scale_?factor' } },
+  { '0.00669342162296594323', 'from gcj-02, which shifts all maps of china on purpose' },
+  { '280.46061837 360.98564736629', 'from the formula for which way the earth faces (sidereal time)' },
+  { '1.00273790935', 'how often the earth turns in a day, measured by the stars' },
+  { '86164.0905', 'the seconds the earth takes to turn once, measured by the stars' },
+  { '280.46646 36000.76983 357.52911 35999.05029 0.016708634 1.914602 0.019993 0.004817 0.000289 0.00569 0.00478', "from noaa's formula for sunrise and sunset" },
+  { '2400000.5', 'turns a julian date into a modified julian date, which counts from midnight on 1858-11-17' },
 
   -- weather
   { '273.15', 'turns celsius into kelvin' },
@@ -228,6 +287,11 @@ return {
     '17.625 243.04 17.27 237.7 17.67 243.5 17.62 243.12 6.112 6.1121 18.678 257.14',
     'from the magnus formula for how much water air can hold, used for the dew point',
   },
+  { '288.15', 'the usual temperature at sea level in kelvin, 15 degrees celsius', near = { 'kelvin', 'temp', 'press', 'altitude', '0?%.0065', '%f[%a]t_?0' } },
+  { '1.225', 'how much a cubic meter of air weighs at sea level, in kilograms', near = { '%f[%a]rho%f[%A]', 'densit', '%f[%a]air%f[%A]', '%f[%a]drag%f[%A]' } },
+  { '287.058 287.0528', 'the gas constant of dry air' },
+  { '287.05 287.0', 'the gas constant of dry air', near = { '%f[%a]rho%f[%A]', 'densit', '%f[%a]air%f[%A]', '%f[%a]gas' } },
+  { '461.495 461.5', 'the gas constant of water vapor', near = { 'vapou?r', 'humid', '287%.0' } },
 
   -- units
   { '0.0254', 'an inch in meters', near = inches },
@@ -255,4 +319,15 @@ return {
   { '4.54609', 'an imperial gallon in liters' },
   { '745.699871582270220', 'a horsepower in watts' },
   { '6894.75729316836133', 'one psi in pascals' },
+  { '39.37007874015748031496', 'a meter in inches' },
+  { '0.03937007874015748031', 'a millimeter in inches' },
+  { '39.37', 'a meter in inches', near = inches },
+  { '1.852', 'a nautical mile in kilometers', near = { 'naut', 'knot', '%f[%a]nmi?%f[%A]' } },
+  { '4.184 4.1868', 'a calorie in joules', near = { 'calor', 'kcal', 'joule', '%f[%a]kj%f[%A]' } },
+  { '1055.05585262', 'a btu in joules' },
+  { '133.322387415', 'a millimeter of mercury in pascals' },
+  { '101.325', 'the usual air pressure at sea level in kilopascals', near = { 'press', '%f[%a]kpa', 'sea_?level', '%f[%a]atm' } },
+  { '14.6959487755', 'the usual air pressure at sea level in psi' },
+  { '14.696 14.7', 'the usual air pressure at sea level in psi', near = { 'press', '%f[%a]psi', '%f[%a]atm' } },
+  { '14.5037737730', 'one bar in psi' },
 }

@@ -177,4 +177,4 @@ require('whatis').setup({
 
 ## missing a number?
 
-the well-known numbers are two plain lists, [constants.lua](lua/whatis/constants.lua) and, for numbers with a decimal point, [decimals.lua](lua/whatis/decimals.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.
+the well-known numbers are plain lists. most are in [constants.lua](lua/whatis/constants.lua), the ones with a decimal point are in [decimals.lua](lua/whatis/decimals.lua), and the tables that hash functions use are in [tables.lua](lua/whatis/tables.lua). if you know one that should be in there, open an issue or a pull request and say where it comes from.

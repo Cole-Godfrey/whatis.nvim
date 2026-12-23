@@ -33,7 +33,7 @@ for (const file of ['index.html', 'page.css', 'icon.svg', 'card.png']) await cop
 await copyFile('../.github/demo.gif', 'site/neovim.gif')
 await copyFile('../.github/tmux.gif', 'site/tmux.gif')
 
-// the page with all well-known numbers, in the order and sections of the two lists
+// the page with all well-known numbers, in the order and sections of the lists
 const lua = await Lua.create()
 await lua.doString(code)
 const load = async (name) => JSON.parse(await lua.doString(`return vim.json.encode(require('whatis.${name}'))`))
@@ -45,18 +45,26 @@ for (const line of (await read('../lua/whatis/constants.lua') + (await read('../
   title = line.match(/^ {2}-- (.+)/)?.[1] ?? title
   const key = line.match(/^ {2}\['(.+?)'\] =/)?.[1]
   const row = key ? [key, constants[key]] : /^ {2}\{/.test(line) && Object.values(decimals.shift())
-  if (row) sections.set(title, [...(sections.get(title) ?? []), row])
+  if (key) delete constants[key]
+  if (row) sections.set(title, [...(sections.get(title) ?? []), [row[0].split(' '), row[1]]])
 }
-if (decimals.length) throw new Error('some rows of decimals.lua are missing')
+if (decimals.length || Object.keys(constants).length) throw new Error('some rows are missing')
+for (const [words, , numbers] of await load('tables')) {
+  const text = words.replace('number %d that', 'what').replace('number %d in ', '').replace('%d', words.includes('sine') ? '1, 2, 3 and so on' : '2, 3, 5 and so on')
+  sections.get('cryptography').push([numbers.match(/\w+/g).map((n) => '0x' + n), text])
+}
 const escape = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt()};`)
-const number = (text) => {
-  count += text.split(' ').length
-  return escape(text) + (text.startsWith('0x') ? `<br><small>${BigInt(text)}</small>` : '')
+const number = (n) => `<span id="${n}">${n}</span>${n.startsWith('0x') ? ` <small>${BigInt(n)}</small>` : ''}`
+const cell = (numbers) => {
+  count += numbers.length
+  const shown = numbers.length > 40 ? numbers.slice(0, 4) : numbers
+  const more = numbers.length - shown.length
+  return shown.map(number).join(shown[0].startsWith('0x') ? '<br>' : ' ') + (more ? `<br><small>and ${more} more</small>` : '')
 }
 const id = (text) => text.replaceAll(' ', '-')
 const tables = [...sections].map(([name, rows]) => `<h2 id="${id(name)}">${name}</h2>
 <table>
-${rows.map(([n, words]) => `<tr id="${escape(n.split(' ')[0])}"><td>${number(n)}</td><td>${escape(words)}</td></tr>`).join('\n')}
+${rows.map(([numbers, words]) => `<tr><td>${cell(numbers)}</td><td>${escape(words)}</td></tr>`).join('\n')}
 </table>`).join('\n')
 const links = [...sections.keys()].map((name) => `<a href="#${id(name)}">${name}</a>`).join('\n')
 const list = await read('numbers.html')
