@@ -63,6 +63,23 @@ vim.keymap.set('n', 'K', function()
 end)
 ```
 
+lazyvim maps `K` again whenever a language server starts, so there it has to go in your plugin specs instead:
+
+```lua
+{
+  'neovim/nvim-lspconfig',
+  opts = {
+    servers = {
+      ['*'] = {
+        keys = {
+          { 'K', function() require('whatis').hover() end, desc = 'explain or hover' },
+        },
+      },
+    },
+  },
+}
+```
+
 ## settings
 
 you only need `setup` if you want to change something. these are the defaults:

@@ -41,6 +41,26 @@ to use |K| instead, map it to |whatis.hover()|: >lua
       require('whatis').hover()
     end)
 <
+lazyvim maps |K| again whenever a language server starts. there it has to go in
+your plugin specs instead: >lua
+
+    {
+      'neovim/nvim-lspconfig',
+      opts = {
+        servers = {
+          ['*'] = {
+            keys = {
+              {
+                'K',
+                function() require('whatis').hover() end,
+                desc = 'explain or hover',
+              },
+            },
+          },
+        },
+      },
+    }
+<
 to always have the notes on for some files: >lua
 
     vim.api.nvim_create_autocmd('FileType', {
