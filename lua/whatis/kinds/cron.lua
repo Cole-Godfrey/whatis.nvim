@@ -4,7 +4,20 @@ local time = require('whatis.time')
 local floor = math.floor
 
 -- these run cron in utc. anything else most likely uses the clock of the machine
-local utc_paths = { '%.github/workflows/', 'vercel%.json$', 'wrangler%.toml$', 'wrangler%.jsonc?$' }
+local github = '%.github[/\\]workflows[/\\]'
+local utc_paths = { github, 'vercel%.json$', 'wrangler%.toml$', 'wrangler%.jsonc?$' }
+
+-- unless the line before or after it in a github workflow says otherwise
+local function named_zone(ctx)
+  if ctx.path:find(github) then
+    local lines = ctx.lines()
+    for i, line in ipairs(lines) do
+      if line == ctx.line then
+        return ((lines[i - 1] or '') .. '\n' .. (lines[i + 1] or '')):match('timezone:%s*["\']?([%w/_+-]+)')
+      end
+    end
+  end
+end
 
 local function next_runs(spec, ctx, in_utc)
   local utc = in_utc or vim.iter(utc_paths):any(function(p)
@@ -46,7 +59,10 @@ return {
           rows[#rows + 1] = { 'careful', ("%s starts over every %s, so it's the same as %d"):format(f[1].too_big, f[2], f[1].list[1]) }
         end
       end
-      if not spec.reboot then
+      local zone = named_zone(ctx)
+      if zone and zone:lower() ~= 'utc' then
+        rows[#rows + 1] = { 'clock', 'the one of ' .. zone }
+      elseif not spec.reboot then
         vim.list_extend(rows, next_runs(spec, ctx, aws ~= nil))
       end
       return { title = 'cron schedule', short = words, rows = rows }

@@ -20,7 +20,7 @@ end
 local now = time.utc(2026, 12, 22, 18)
 
 local function hits(line, opts)
-  local ctx = { line = line, lower = line:lower(), path = '', ft = '', now = now, utc = true }
+  local ctx = { line = line, lower = line:lower(), path = '', ft = '', lines = function() return {} end, now = now, utc = true }
   return scan(kinds, vim.tbl_extend('force', ctx, opts or {}))
 end
 
@@ -204,6 +204,12 @@ runs('@daily', 'at 00:00 every day')
 runs('@reboot', 'once, each time the machine starts')
 runs('0 0 12 * * ?', 'at 12:00 every day')
 says("- cron: '0 12 * * 1'", '0 12 * * 1', 'next (utc): mon 2026-12-28 12:00, in 5 days', { path = '/x/.github/workflows/a.yml' })
+says("- cron: '0 12 * * 1'", '0 12 * * 1', 'clock: the one of America/New_York', {
+  path = '/x/.github/workflows/a.yml',
+  lines = function()
+    return { 'schedule:', "- cron: '0 12 * * 1'", '  timezone: "America/New_York"' }
+  end,
+})
 says('rate or cron(0 12 ? * MON-FRI *)', 'cron(0 12 ? * MON-FRI *)', 'at 12:00, monday to friday')
 says('int y = a * b * c;')
 says('60 5 * * * cron')

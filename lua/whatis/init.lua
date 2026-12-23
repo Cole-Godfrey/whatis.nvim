@@ -68,13 +68,19 @@ function M.setup(opts)
   active = nil
 end
 
----@param file integer|{ path: string, ft: string } a buffer, or what's known about a file without one
+---@param file integer|{ path: string, ft: string, lines?: string[] } a buffer, or what's known about a file without one
 ---@return whatis.Context
 local function context(file, line)
-  if type(file) == 'number' then
-    file = { path = vim.api.nvim_buf_get_name(file), ft = vim.bo[file].filetype }
+  local buf = type(file) == 'number' and file or nil
+  if buf then
+    file = { path = vim.api.nvim_buf_get_name(buf), ft = vim.bo[buf].filetype }
   end
-  return { line = line, lower = line:lower(), path = file.path, ft = file.ft, now = os.time(), utc = config.utc }
+  return {
+    line = line, lower = line:lower(), path = file.path, ft = file.ft, now = os.time(), utc = config.utc,
+    lines = function()
+      return file.lines or buf and vim.api.nvim_buf_get_lines(buf, 0, -1, false) or {}
+    end,
+  }
 end
 
 -- the most certain answer first, then the one about the least text. sorts the hits too

@@ -10,6 +10,7 @@ needs neovim 0.10 or newer. nothing leaves your machine.
     in a terminal .......................................... |whatis-terminal|
     in kitty ............................................... |whatis-kitty|
     in tmux ................................................ |whatis-tmux|
+    wrong comments ......................................... |whatis-check|
     settings ............................................... |whatis-setup|
     what it knows .......................................... |whatis-kinds|
     your own values ........................................ |whatis-custom|
@@ -29,6 +30,10 @@ commands                                       *whatis-commands* *:Whatis*
 :Whatis inline          write a short note at the end of every line in this
                         buffer that has something to explain. run it again to
                         turn that off.
+
+                                                            *:Whatis-check*
+:Whatis check [path]    look for wrong comments in a file or folder, or in the
+                        current folder without {path}. see |whatis-check|.
 
 ==============================================================================
 keys                                             *whatis-keys* *<Plug>(whatis)*
@@ -79,7 +84,8 @@ for machines without neovim there's a program with everything built in:
 https://github.com/Cole-Godfrey/whatis.nvim/releases/latest
 
 `wat --lsp` is a language server for other editors, with hover and inlay
-hints. inside neovim you don't need it, see |whatis-keys|.
+hints. inside neovim you don't need it, see |whatis-keys|. it also warns about
+wrong comments, see |whatis-check|.
 
 `wat --look` shows a text again with every value marked. tab goes to the next
 one, the arrow keys and clicks work too, and q closes it: >sh
@@ -122,6 +128,23 @@ since tmux 3.3 there can also be a key that marks every value in the pane, like
 <
 
 ==============================================================================
+wrong comments                                                  *whatis-check*
+
+comments next to a number often stay the same when the number changes. this
+finds the ones that say something else than the time, the size or the schedule
+they're about, like these: >
+
+    timeout: 10 * 60 * 60 * 1000 // 10 minutes
+    MAX_BODY_SIZE = 64 * 1024 * 1024; //64KB
+    - cron: '0 */12 * * *' # every 4 hours
+<
+`wat --check` prints them for every file that git knows in this folder, or for
+the files and folders you give it. it returns 1 when it finds one, so it can
+run in ci. |:Whatis-check| puts them into the |quickfix| list, and with
+`vim.lsp.enable('whatis')` they show up as warnings while you write. it only
+says something when it's sure what the number is, so it misses some.
+
+==============================================================================
 settings                                       *whatis-setup* *whatis.setup()*
 
 you only need `setup` to change something. these are the defaults: >lua
@@ -133,6 +156,9 @@ you only need `setup` to change something. these are the defaults: >lua
 
       -- show the times in notes in utc instead of your time zone
       utc = false,
+
+      -- warn about wrong comments, with vim.lsp.enable('whatis')
+      check = true,
 
       -- what gets a note with :Whatis inline
       inline = {
@@ -222,8 +248,9 @@ up on |K| and doesn't get a note.
                       class version 61, __cplusplus, _MSC_VER or GLIBC_2.34
     version range     ^1.2.3, ~1.2 and ~> 1.2
 
-cron schedules are read in your time zone, except in github workflows, aws
-cron(...) expressions, vercel.json and wrangler files, which run in utc.
+cron schedules are read in your time zone, except in github workflows without
+a `timezone`, aws cron(...) expressions, vercel.json and wrangler files, which
+run in utc.
 
 ==============================================================================
 your own values                                                *whatis-custom*
@@ -274,6 +301,10 @@ whatis.at({buf}, {row}, {col})                                   *whatis.at()*
 whatis.inline({on}, {buf})                                   *whatis.inline()*
     turn the notes on with true or off with false. without {on} it switches.
     {buf} is the current buffer by default.
+
+whatis.check({paths})                                         *whatis.check()*
+    look for wrong comments in a list of files and folders, and put them into
+    the quickfix list. without {paths} it's the current folder.
 
 whatis.explain({text}, {col})                               *whatis.explain()*
     returns a list of everything {text} could be, each with a `title` and

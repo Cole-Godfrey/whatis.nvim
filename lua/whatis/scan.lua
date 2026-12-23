@@ -3,6 +3,7 @@
 ---@field lower string the line in lowercase
 ---@field path string
 ---@field ft string
+---@field lines fun(): string[] the whole file, as far as that's known
 ---@field now integer unix seconds
 ---@field utc? boolean show short times in utc
 ---@field asked? boolean someone typed or selected exactly this text
