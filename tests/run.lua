@@ -425,6 +425,7 @@ for _, case in ipairs(new_year) do
     check(case[1] .. ' on day ' .. n, dates.write(case[1], case[2], day, true), case[2 + n])
   end
 end
+check('weeks in mysql', dates.write('%X %V, %x %v, %U %u', 'mysql', time.utc(1999, 1, 1), true), '1998 52, 1998 53, 00 00')
 local function mistake(family, text, want)
   local got = dates.careful(text, family)
   check(text .. ' (' .. family .. ')', got and got:match('^(.-)%.? ') .. ' > ' .. got:match('(%S+)$'), want)
@@ -1111,12 +1112,45 @@ check('comments that count up', { checker.lines({
   'time.Sleep(time.Second)',
   'time.Sleep(1500 * time.Millisecond) // 2.5s',
   'time.Sleep(200 * time.Millisecond) // 2.7s',
-}, 'a.go') }, { {}, 0 })
+}, 'a.go') }, { {}, 0, 0 })
 check('the end of a longer comment', { checker.lines({
   '# there can be more runs than one,',
   '# but only one every hour',
   "- cron: '0 9 * * *'",
-}, 'a.yml') }, { {}, 0 })
+}, 'a.yml') }, { {}, 0, 0 })
+
+-- date formats with a wrong letter
+local week = '%s is the year that the week belongs to, so %s. the year is %s'
+local us, iso = '2026-12-28 can turn into 2027-12-28', '2027-01-01 turns into 2026-01-01'
+for _, case in ipairs({
+  { 'a.java', 'new SimpleDateFormat("YYYY-MM-dd")', week:format('YYYY', us, 'yyyy') },
+  { 'a.java', 'static final String DAY = "dd/MM/YY";', week:format('YY', us, 'yy') },
+  { 'a.kt', 'DateTimeFormatter.ofPattern("yyyy-MM-dd HH:MM")', 'MM is the month. the minute is mm' },
+  { 'a.scala', 'DateTimeFormatter.ofPattern("yyyy-MM-DD")', 'DD is the day of the year. the day of the month is dd' },
+  { 'a.swift', 'formatter.dateFormat = "MMM d, YYYY"', week:format('YYYY', us, 'yyyy') },
+  { 'a.m', '[formatter setDateFormat:@"YYYY-MM-dd"];', week:format('YYYY', us, 'yyyy') },
+  { 'a.xml', '<fileNamePattern>app.%d{YYYY-MM-dd}.log</fileNamePattern>', week:format('YYYY', us, 'yyyy') },
+  { 'a.js', "moment(x).format('YYYY-MM-DD HH:MM')", 'MM is the month. the minute is mm' },
+  { 'a.cs', 'd.ToString("yyyy-mm-dd")', 'mm is the minute. the month is MM' },
+  { 'a.php', "echo date('Y-m-d H:m:s');", 'm is the month. the minute is i' },
+  { 'a.php', "$x->format('o-m-d')", week:format('o', iso, 'Y') },
+  { 'a.py', "now.strftime('%G-%m-%d')", week:format('%G', iso, '%Y') },
+  { 'a.py', "now.strftime('%Y-%M-%d')", '%M is the minute. the month is %m' },
+  { 'a.java', 'new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")' },
+  { 'a.java', [[DateTimeFormatter.ofPattern("YYYY-'W'ww")]] },
+  { 'a.java', '// new SimpleDateFormat("YYYY-MM-dd")', 'nothing' },
+  { 'a.java', 'new SimpleDateFormat("YYYY-MM-dd") // wat-ignore', 'nothing' },
+  { 'a.java', 'String f = "YYYY-MM-dd";', 'right', above = 'import org.joda.time.DateTime;' },
+  { 'a.java', 'DateTimeFormat.forPattern("YYYY-MM-dd")' },
+  { 'a.java', 'String f = "YYYY-MM-dd";', 'nothing', above = 'import org.apache.poi.ss.usermodel.CellStyle;' },
+  { 'a.java', 'String help = "the date as YYYY-MM-dd";', 'nothing' },
+  { 'a.js', "$('#day').datepicker({ dateFormat: 'yy-mm-dd', format: 'yyyy-mm-dd' })", 'nothing' },
+  { 'a.py', "now.strftime('%G-W%V')" },
+  { 'a.py', "now.strftime('%Y-%M-%D')", '%M is the minute. the month is %m' },
+  { 'a.lua', "{ fmt = '%Y-%M-%DT%h:%m' }", 'nothing' },
+}) do
+  check('format: ' .. (case.above or '') .. case[2], compare(case[1], case[2], case.above), case[3] or 'right')
+end
 
 -- the command for terminals. with $WAT it's the one that runs without neovim
 local function run_wat(args, stdin)
@@ -1209,6 +1243,7 @@ local function fixes(uri, text)
 end
 check('a fix', fixes('file:///a.ts', 'wait(3 * 60000) // 1 minute\nwait(5 * 60000) // 1 minute'), { { 'write "3 minutes"', 19, '3 minutes' } })
 check('a fix for a schedule', fixes('file:///a.yml', "- cron: '0 */12 * * *' # every 4 hours"), { { 'write "every 12 hours"', 25, 'every 12 hours' } })
+check('a fix for a date format', fixes('file:///a.java', 'new SimpleDateFormat("YYYY-MM-dd")'), { { 'write "yyyy"', 22, 'yyyy' } })
 check('no fix if it takes more than that', fixes('file:///a.yml', "- cron: '0 9 * * *' # at 6 AM UTC"), {})
 
 -- the comments of a whole folder

@@ -143,13 +143,21 @@ they're about, like these: >
     MAX_BODY_SIZE = 64 * 1024 * 1024; //64KB
     - cron: '0 */12 * * *' # every 4 hours
 <
+it also finds date formats with a wrong letter: >
+
+    new SimpleDateFormat("YYYY-MM-dd")
+    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:MM")
+<
+in the first one, `YYYY` is the year that the week belongs to, so the last days
+of december can get the next year. in the second, `MM` is the month again.
+
 `wat --check` prints them for every file that git knows in this folder, or for
 the files and folders you give it. it returns 1 when it finds one, so it can
 run in ci. |:Whatis-check| puts them into the |quickfix| list, and with
 `vim.lsp.enable('whatis')` they show up as warnings while you write, and |gra|
 on one of them writes what's right. it only says something when it's sure what
-the number is, so it misses some. write `wat-ignore` into a comment that it
-should leave alone.
+the number is, so it misses some. write `wat-ignore` into a comment on a line
+that it should leave alone.
 
 ==============================================================================
 settings                                       *whatis-setup* *whatis.setup()*
@@ -164,7 +172,8 @@ you only need `setup` to change something. these are the defaults: >lua
       -- show the times in notes in utc instead of your time zone
       utc = false,
 
-      -- warn about wrong comments, with vim.lsp.enable('whatis')
+      -- warn about wrong comments and date formats, with
+      -- vim.lsp.enable('whatis')
       check = true,
 
       -- what gets a note with :Whatis inline

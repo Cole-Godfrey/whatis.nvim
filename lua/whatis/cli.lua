@@ -134,7 +134,7 @@ local function popup()
   )
 end
 
--- compares the comments in files with the values in front of them
+-- compares the comments in files with the values in front of them, and looks for wrong date formats
 local function check(paths)
   local checker = require('whatis.check')
   local right, wrong = checker.files(#paths > 0 and paths or { '.' }, function(path, find)
@@ -146,7 +146,7 @@ local function check(paths)
     os.exit(2)
   end
   if colorful then
-    io.stderr:write(dim(('%d comments with a time, a size or a schedule checked, %d wrong'):format(right + wrong, wrong)), '\n')
+    io.stderr:write(dim(('%d comments and date formats checked, %d wrong'):format(right + wrong, wrong)), '\n')
   end
   os.exit(wrong > 0 and 1 or 0)
 end
@@ -174,7 +174,8 @@ return function(args)
 wat 0x5f3759df      explains a value
 crontab -l | wat    writes a note behind every line that has something to explain
 dmesg | wat --look  shows the text and lets you go from value to value
-wat --check src     finds comments that say something else than the value in front of them
+wat --check src     finds comments that say something else than the value in front of them,
+                    and date formats with a wrong letter, like YYYY-MM-dd in java
 wat --lsp           is a language server for editors
 ]])
   else

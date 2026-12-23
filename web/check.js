@@ -1,10 +1,11 @@
-// looks for wrong comments in a public repository. github sends the files straight to the browser
+// looks for wrong comments or date formats in a public repository. github sends the files straight to the browser
 import { Lua } from 'wasmoon-lua5.1'
 
 const form = document.querySelector('form')
 const field = form.querySelector('input')
 const state = document.querySelector('#state')
 const found = document.querySelector('#found')
+const dates = 'dates' in form.dataset
 const most = 5000
 
 const make = (tag, ...children) => {
@@ -18,15 +19,16 @@ const row = (url, path, lines, { row: at, lie }) => {
   // a schedule can have its comment on the line above
   const shown = lines.slice(at - 1, lines[at - 1].includes(lie.value) ? at : at + 1).map((line) => line.trim().slice(0, 300))
   const code = make('td')
+  const wrong = dates ? lie.value : lie.says
   for (const line of shown) {
-    const s = line === shown[0] ? line.lastIndexOf(lie.says) : -1
+    const s = line === shown[0] ? line.lastIndexOf(wrong) : -1
     if (code.firstChild) code.append(make('br'))
     if (s < 0) code.append(line)
-    else code.append(line.slice(0, s), make('mark', lie.says), line.slice(s + lie.says.length))
+    else code.append(line.slice(0, s), make('mark', wrong), line.slice(s + wrong.length))
   }
   const link = make('a', `${path.split('/').pop()}:${at}`)
   link.href = `${url}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}#L${at}`
-  return make('tr', code, make('td', `${lie.is}. `, link))
+  return make('tr', code, make('td', `${lie.text ?? lie.is}. `, link))
 }
 
 let engine, run = 0
@@ -57,7 +59,7 @@ const check = async (repo) => {
       const text = await file.text()
       if (mine !== run) return
       if (!text.slice(0, 8000).includes('\0')) {
-        const said = JSON.parse(check(path, text))
+        const said = JSON.parse(check(path, text, dates))
         right += said.right
         const lines = said.finds.length ? text.split(/\r?\n/) : []
         for (const find of said.finds) found.append(row(`https://github.com/${repo}`, path, lines, find))
@@ -70,8 +72,8 @@ const check = async (repo) => {
   if (mine !== run) return
   const wrong = found.children.length
   const looked = done < all.length ? `the first ${count(done, 'file')} of ${all.length.toLocaleString('en')} have` : `${count(done, 'file')} ${done === 1 ? 'has' : 'have'}`
-  state.textContent = `${looked} ${count(right + wrong, 'comment')} that can be compared. `
-    + (wrong ? `${wrong === right + wrong && wrong === 1 ? 'it' : wrong.toLocaleString('en')} ${wrong === 1 ? "doesn't" : "don't"} fit:` : right ? (right === 1 ? "it's right." : "they're all right.") : '')
+  state.textContent = `${looked} ${count(right + wrong, dates ? 'date format' : 'comment')}${dates ? '' : ' that can be compared'}. `
+    + (wrong ? `${wrong === right + wrong && wrong === 1 ? 'it' : wrong.toLocaleString('en')} ${dates ? (wrong === 1 ? 'is wrong' : 'are wrong') : wrong === 1 ? "doesn't fit" : "don't fit"}:` : right ? (right === 1 ? "it's right." : "they're all right.") : '')
 }
 
 const start = () => {

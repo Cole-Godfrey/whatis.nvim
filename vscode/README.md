@@ -6,6 +6,7 @@ hover over a magic number, a unix time, a cron schedule or a token and see what 
 
 - what it's sure about gets written at the end of the line. `"whatis.notes": false` turns that off.
 - it warns about comments that say something else than the number or the schedule next to them, and the quick fix writes what's right. `whatis: look for wrong comments in this folder` goes through all your files. [these projects](https://cole-godfrey.github.io/whatis.nvim/comments.html) had some. `"whatis.check": false` turns that off, and `wat-ignore` in a comment does it for one line.
+- it also warns about date formats with a wrong letter, like `YYYY-MM-dd` in java and swift, which writes the next year in the last days of december.
 - everything runs on your computer, so nothing you look at gets sent anywhere.
 
 some of what it knows:

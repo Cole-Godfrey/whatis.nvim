@@ -18,14 +18,19 @@ local function moment(t, utc)
   local hour, weekday, first = floor(s / 3600), time.weekday(days), time.days(year, 1, 1)
   local thursday = days - (weekday + 6) % 7 + 3
   local week_year = time.date(thursday)
+  local week = floor((thursday - time.days(week_year, 1, 1)) / 7) + 1
+  local sunday_year = time.date(days - weekday)
   return {
     t = floor(t), utc = utc, offset = offset, zone = utc and 'UTC' or os.date('%Z', floor(t)), year = year, month = month, day = day,
     hour = hour, hour12 = (hour + 11) % 12 + 1, hour24 = hour == 0 and 24 or hour, hour11 = hour % 12, minute = floor(s % 3600 / 60), second = s % 60,
     quarter = floor((month - 1) / 3) + 1, year_day = days - first + 1, year_day0 = days - first, weekday = weekday == 0 and 7 or weekday, weekday0 = weekday,
-    weekday1 = weekday + 1, week = floor((thursday - time.days(week_year, 1, 1)) / 7) + 1, week_of_month = floor((day - 1) / 7) + 1,
+    weekday1 = weekday + 1, week = week, week_of_month = floor((day - 1) / 7) + 1,
     week_sunday = floor((days - first + 7 - weekday) / 7), week_monday = floor((days - first + 7 - (weekday + 6) % 7) / 7),
     -- iso weeks belong to the year of their thursday, and the ones in the us to the year of their saturday
     week_year = week_year, week_year_us = (time.date(days + 6 - weekday)),
+    -- mysql has two more ways to count
+    week_year_sunday = sunday_year, week_from_sunday = floor((days - weekday - time.days(sunday_year, 1, 1)) / 7) + 1,
+    week_in_year = week_year < year and 0 or week_year > year and 53 or week,
   }
 end
 
@@ -60,6 +65,9 @@ local parts = {
   end,
   week_year_us = function(t, how)
     return pad(how == '2' and t.week_year_us % 100 or t.week_year_us, how), 'year that the week belongs to'
+  end,
+  week_year_sunday = function(t, how)
+    return pad(t.week_year_sunday, how), 'year that the week belongs to'
   end,
   century = function(t)
     return pad(floor(t.year / 100), '2'), 'first two digits of the year'
@@ -150,6 +158,7 @@ for name, rule in pairs({
   hour11 = { 'hour', 0, 11 }, minute = { 'minute', 0, 59 }, second = { 'second', 0, 59 }, quarter = { 'quarter', 1, 4 },
   year_day = { 'day of the year', 1, 366 }, year_day0 = { 'day of the year', 0, 365 }, week = { 'week of the year', 1, 53 },
   week_sunday = { 'week of the year, starting on sundays', 0, 53 }, week_monday = { 'week of the year, starting on mondays', 0, 53 },
+  week_from_sunday = { 'week of the year, starting on sundays', 1, 53 }, week_in_year = { 'week of the year, starting on mondays', 0, 53 },
   week_of_month = { 'week of the month', 1, 5 }, weekday = { 'day of the week from monday', 1, 7 }, weekday0 = { 'day of the week from sunday', 0, 6 },
   weekday1 = { 'day of the week from sunday', 1, 7 },
 }) do
@@ -197,6 +206,15 @@ for n = 1, 9 do
 end
 java.n, java.nnnnnnnnn = 'fraction:9', 'fraction:9'
 
+-- joda-time took other letters for the year of the week, so YYYY is right there. logstash and druid use it
+local joda = {}
+for token, part in pairs(java) do
+  joda[token] = part:gsub('^week_year_us', 'year')
+end
+for token, part in pairs(list('x=week_year xx=week_year:2 xxxx=week_year:4 ZZ=offset:: ZZZ=zone e=weekday')) do
+  joda[token] = part
+end
+
 local dotnet = list([[
   y=year:2 yy=year:2 yyy=year:4 yyyy=year:4 M=month MM=month:2 MMM=month_name:3 MMMM=month_name d=day dd=day:2 ddd=weekday_name:3 dddd=weekday_name
   H=hour HH=hour:2 h=hour12 hh=hour12:2 m=minute mm=minute:2 s=second ss=second:2 sss=second:3 t=half:1 tt=half K=offset::Z z=offset:h zz=offset:h zzz=offset:: g=era gg=era
@@ -213,13 +231,16 @@ local strftime = list([[
 ]])
 local mysql = list([[
   a=weekday_name:3 b=month_name:3 c=month D=day_th d=day:2 e=day f=fraction:6 H=hour:2 h=hour12:2 I=hour12:2 i=minute:2 j=year_day:3 k=hour l=hour12
-  M=month_name m=month:2 p=half S=second:2 s=second:2 U=week_sunday:2 u=week_monday:2 v=week:2 W=weekday_name w=weekday0 X=week_year_us:4 x=week_year:4
+  M=month_name m=month:2 p=half S=second:2 s=second:2 U=week_sunday:2 u=week_in_year:2 V=week_from_sunday:2 v=week:2 W=weekday_name w=weekday0 X=week_year_sunday:4 x=week_year:4
   Y=year:4 y=year:2 %=percent r=%h:%i:%s_%p T=%H:%i:%s
 ]])
 
+local in_java = { year = 'yyyy', month = 'MM', day = 'dd', hour = 'HH', minute = 'mm', second = 'ss', fraction = 'SSS' }
+
 ---@type table<string, whatis.Dates>
 M.families = {
-  java = { tokens = java, quotes = "'", right = { year = 'yyyy', month = 'MM', day = 'dd', hour = 'HH', minute = 'mm', second = 'ss', fraction = 'SSS' } },
+  java = { tokens = java, quotes = "'", right = in_java },
+  joda = { tokens = joda, quotes = "'", right = in_java },
   moment = {
     tokens = moments, quotes = '[]', escape = true,
     right = { year = 'YYYY', month = 'MM', day = 'DD', hour = 'HH', minute = 'mm', second = 'ss', fraction = 'SSS' },
@@ -390,54 +411,84 @@ function M.rows(text, family, t, utc)
   return rows
 end
 
--- what's very likely wrong with a format
+---@class whatis.DateMistake
+---@field text string
+---@field s integer where the wrong piece is
+---@field e integer
+---@field instead? string what it should be
+---@field certain? boolean whether nobody can want it like that
+
+-- the first thing that's very likely wrong with a format
 ---@param text string
 ---@param family string
----@return string?
-function M.careful(text, family)
-  local right, has, all = M.families[family].right, {}, {}
+---@return whatis.DateMistake?
+function M.mistake(text, family)
+  local right, has, all, at = M.families[family].right, {}, {}, 1
   for _, part in ipairs(M.read(text, family)) do
     for _, piece in ipairs(part.made_of and M.read(part.made_of, family) or { part }) do
       if piece.name then
-        all[#all + 1] = piece
+        all[#all + 1] = { name = piece.name, how = piece.how, source = piece.source, s = at, e = at + #part.source - 1, inside = part.made_of ~= nil }
         has[piece.name] = (has[piece.name] or 0) + 1
       end
     end
+    at = at + #part.source
   end
-  local clock = has.minute or has.second
+  local month, day, clock = has.month or has.month_name, has.day or has.day_th, has.minute or has.second
+
+  ---@param part table
+  ---@param words string with a %s for the piece, and one for the right one
+  ---@param instead? string
+  ---@param certain? boolean
+  local function wrong(part, words, instead, certain)
+    if instead and #part.source < #instead and part.source == part.source:sub(1, 1):rep(#part.source) then
+      instead = instead:sub(1, #part.source) -- YY is yy, and D is d
+    end
+    return {
+      text = words:format(part.source, instead), s = part.s, e = part.e, instead = not part.inside and instead or nil, certain = certain and not part.inside,
+    }
+  end
+
   for n, part in ipairs(all) do
     local before, after = all[n - 1] or {}, all[n + 1] or {}
     local name = part.name
     if name == 'month' and (before.name or ''):find('^hour') and after.name ~= 'day' and after.name ~= 'year' then
-      return ('%s is the month. the minute is %s'):format(part.source, right.minute)
+      return wrong(part, '%s is the month. the minute is %s', right.minute, true)
     elseif name == 'minute' and (before.name == 'year' or before.name == 'day' or after.name == 'year' or after.name == 'day')
       and not (before.name or ''):find('^hour') and before.name ~= 'second' then
-      return ('%s is the minute. the month is %s'):format(part.source, right.month)
+      return wrong(part, '%s is the minute. the month is %s', right.month, true)
     elseif name == 'minute' and before.name == 'minute' and not has.second then
-      return ('%s is there twice. the second is %s'):format(part.source, right.second)
+      return wrong(part, '%s is there twice. the second is %s', right.second, true)
     elseif name == 'second' and part.how == '3' then
-      return ('%s is the second again. the thousandths are %s'):format(part.source, right.fraction)
-    elseif name:find('^week_year') and (has.month or has.month_name) and not has.week then
-      return ('%s is the year that the week belongs to, and it changes some days before or after new year. the year is %s'):format(part.source, right.year)
-    elseif name == 'year_day' and (has.month or has.month_name) and not has.day then
-      return ('%s is the day of the year. the day of the month is %s'):format(part.source, right.day)
-    elseif (name == 'weekday0' or name == 'weekday_name' and part.how == '2') and has.month and not has.day and not has.day_th then
-      return ('%s is the day of the week. the day of the month is %s'):format(part.source, right.day)
+      return wrong(part, '%s is the second again. the thousandths are %s', right.fraction, true)
+    elseif name:find('^week_year') and month and not has.week then
+      -- weeks start on sundays or mondays in java, depending on where you are
+      local off = name == 'week_year_us' and '2026-12-28 can turn into 2027-12-28' or '2027-01-01 turns into 2026-01-01'
+      return wrong(part, '%s is the year that the week belongs to, so ' .. off .. '. the year is %s', right.year, true)
+    elseif name == 'year_day' and month and not day then
+      return wrong(part, '%s is the day of the year. the day of the month is %s', right.day, true)
+    elseif (name == 'weekday0' or name == 'weekday_name' and part.how == '2') and has.month and not day then
+      return wrong(part, '%s is the day of the week. the day of the month is %s', right.day, has.year ~= nil)
     elseif name == 'offset_seconds' and clock then
-      return ('%s is in seconds, like -28800. %s is like -08:00'):format(part.source, right.offset)
+      return wrong(part, '%s is in seconds, like -28800. %s is like -08:00', right.offset)
     elseif name == 'day' and before.name == 'year' and after.name == 'month' then
-      return 'this writes the day before the month, right after the year'
+      return wrong(part, 'this writes the day before the month, right after the year')
     end
   end
-  for _, name in ipairs({ 'hour12', 'hour11' }) do
-    if has[name] and clock and not has.half then
-      for _, part in ipairs(all) do
-        if part.name == name then
-          return ('%s starts again at noon, so nobody can tell morning from evening. %s goes to 23'):format(part.source, right.hour)
-        end
+  if (has.hour12 or has.hour11) and clock and not has.half then
+    for _, part in ipairs(all) do
+      if part.name == 'hour12' or part.name == 'hour11' then
+        return wrong(part, '%s starts again at noon, so nobody can tell morning from evening. %s goes to 23', right.hour)
       end
     end
   end
+end
+
+---@param text string
+---@param family string
+---@return string?
+function M.careful(text, family)
+  local found = M.mistake(text, family)
+  return found and found.text
 end
 
 return M

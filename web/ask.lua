@@ -13,11 +13,17 @@ function ask(text)
   return vim.json.encode({ lines = lines })
 end
 
--- what the page about wrong comments calls, for a file and for its text
+-- what the pages about wrong comments and wrong dates call, for a file and for its text
 function wants(path)
   return checker.signs(path) ~= nil and not checker.is_skipped(path)
 end
-function check(path, text)
-  local finds, right = checker.lines(vim.split(text, '\r?\n'), path)
-  return vim.json.encode({ finds = finds, right = right })
+function check(path, text, dates)
+  local all, right, formats = checker.lines(vim.split(text, '\r?\n'), path)
+  local finds = {}
+  for _, find in ipairs(all) do
+    if (find.lie.text ~= nil) == dates then
+      finds[#finds + 1] = find
+    end
+  end
+  return vim.json.encode({ finds = finds, right = dates and formats or right - formats })
 end

@@ -42,7 +42,7 @@
         "whatis.check": {
           "type": "boolean",
           "default": true,
-          "description": "warn when a comment says something else than the number or the schedule next to it"
+          "description": "warn when a comment says something else than the number or the schedule next to it, and when a date format has a wrong letter"
         }
       }
     }

@@ -1,5 +1,5 @@
 name: wrong comments
-description: finds comments that say something else than the number or the schedule next to them
+description: finds comments that say something else than the number or the schedule next to them, and date formats like YYYY-MM-dd in java
 branding:
   icon: message-square
   color: blue

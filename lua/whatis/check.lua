@@ -1,5 +1,6 @@
 -- finds comments that say something else than the value in front of them, like 60 * 60 * 24 * 7 // 1 day.
--- it stays quiet unless the value is a time, a size or a schedule without a doubt
+-- it stays quiet unless the value is a time, a size or a schedule without a doubt.
+-- it also finds date formats with a wrong letter, like YYYY-MM-dd in java
 local cron = require('whatis.cron')
 local time = require('whatis.time')
 
@@ -9,8 +10,9 @@ local M = {}
 ---@field s integer where the wrong words start
 ---@field e integer
 ---@field value string the code it's about
----@field is string what that means
+---@field is string what that means, or what it should be in a date format
 ---@field says string what the comment says
+---@field text? string what's wrong with a date format
 
 local function set(words)
   local out = {}
@@ -69,6 +71,7 @@ for words, list in pairs({
   ['lua hs haskell elm'] = { '--' },
   ['ini'] = { ';', '#', units = true },
   ['vue svelte html'] = { '<!--', '//', '/*' },
+  ['xml'] = { '<!--' },
 }) do
   for word in pairs(set(words)) do
     signs[word] = list
@@ -987,6 +990,43 @@ function M.schedule(line, list, above, zone)
   return result
 end
 
+-- date formats -----------------------------------------------------------------------------------
+
+-- one of these is in every format with a mistake. most files have none of them, and looking through all of
+-- a file at once is a lot faster than line by line
+local pieces = { 'yy', 'YY', ':MM', 'H:m', 'sss', 'o-m-', '/m/o', '.m.o', 'Y-i-', 'Y/i/', '%Y', '%G', '%y', '%H', '%-H' }
+---@param lines string[]
+---@return string[]
+local function pieces_in(lines)
+  local text = table.concat(lines, '\n')
+  return vim.tbl_filter(function(piece) return text:find(piece, 1, true) ~= nil end, pieces)
+end
+
+-- the date formats in a line with a letter that can't be right
+---@param line string
+---@param list whatis.Signs
+---@param ctx table with a path, ft and lines
+---@return whatis.Lie[] lies
+---@return integer right how many are fine
+local function check_formats(line, list, ctx)
+  local lies, right = {}, 0
+  if not line:find('["\'`{+]') or line:find('^%s*%*') then
+    return lies, right
+  end
+  local comment = find_comment(line, list)
+  for _, hit in ipairs(require('whatis.formats').find({ line = line, lower = line:lower(), path = ctx.path, ft = ctx.ft or '', lines = ctx.lines, now = 0 })) do
+    if hit.sure and not (comment and comment < hit.s) then
+      local found = require('whatis.dates').mistake(hit.text, hit.family)
+      if found and found.certain and found.instead then
+        lies[#lies + 1] = { s = hit.s + found.s - 1, e = hit.s + found.e - 1, value = hit.text, is = found.instead, says = '', text = found.text }
+      else
+        right = right + 1
+      end
+    end
+  end
+  return lies, right
+end
+
 -- files ------------------------------------------------------------------------------------------
 
 ---@class whatis.Find
@@ -1010,18 +1050,31 @@ local function is_ignored(line)
   return line:find('wat-ignore', 1, true) ~= nil
 end
 
--- everything that the comments in a file get wrong
+-- everything that the comments and date formats in a file get wrong
 ---@param lines string[]
 ---@param path string
 ---@param ft? string
 ---@return whatis.Find[] finds
----@return integer right how many comments say the same as their value
+---@return integer right how many are fine
+---@return integer formats how many of those are date formats
 function M.lines(lines, path, ft)
-  local list, finds, right = M.signs(path, ft), {}, 0
+  local list, finds, right, formats = M.signs(path, ft), {}, 0, 0
   if not list then
-    return finds, right
+    return finds, right, formats
   end
+  local ctx = { path = path, ft = ft, lines = function() return lines end }
+  local hints = pieces_in(lines)
   for row, line in ipairs(lines) do
+    for i = 1, #line < 1000 and #hints or 0 do
+      if line:find(hints[i], 1, true) and not is_ignored(line) then
+        local lies, fine = check_formats(line, list, ctx)
+        right, formats = right + fine, formats + fine
+        for _, lie in ipairs(lies) do
+          finds[#finds + 1] = { row = row, lie = lie }
+        end
+        break
+      end
+    end
     if #line < 1000 and line:find('%d') and not is_ignored(line) then
       local lie, in_above
       local before, after = lines[row - 1] or '', lines[row + 1] or ''
@@ -1044,12 +1097,12 @@ function M.lines(lines, path, ft)
       end
     end
   end
-  return finds, right
+  return finds, right, formats
 end
 
 ---@param lie whatis.Lie
 function M.message(lie)
-  return ('%s is %s, the comment says %s'):format(lie.value, lie.is, lie.says)
+  return lie.text or ('%s is %s, the comment says %s'):format(lie.value, lie.is, lie.says)
 end
 
 -- other people's code
@@ -1059,7 +1112,7 @@ local skipped = set('node_modules vendor third_party thirdparty 3rdparty')
 ---@param lie whatis.Lie
 ---@return string?
 local function fix(lie)
-  if cron.find(lie.value, 1) and not (lie.says:lower():find('^every ') and lie.is:find('^every [%w ]+$') and not lie.is:find(' at ')) then
+  if not lie.text and cron.find(lie.value, 1) and not (lie.says:lower():find('^every ') and lie.is:find('^every [%w ]+$') and not lie.is:find(' at ')) then
     return -- '9:30 utc' would become 'at 10:30 utc every sunday'
   end
   return lie.is

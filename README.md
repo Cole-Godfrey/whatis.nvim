@@ -154,7 +154,9 @@ src/session.ts:14:32: 60 * 60 * 24 * 7 is 7 days, the comment says 1 day
 src/upload.go:28:38: 128 << 20 is 128 MB, the comment says 64MB
 ```
 
-it goes through every file that git knows, or the files and folders you name. if it complains about something that's fine, write `wat-ignore` into that comment. in neovim, `:Whatis check` puts the same into the quickfix list, and with `vim.lsp.enable('whatis')` you get a warning while you write, and `gra` on it writes what's right.
+it also finds date formats with a wrong letter. `new SimpleDateFormat("YYYY-MM-dd")` in java and `dateFormat = "YYYY-MM-dd"` in swift write `2027-12-28` in the last days of 2026, because `YYYY` is the year that the week belongs to.
+
+it goes through every file that git knows, or the files and folders you name. if it complains about something that's fine, write `wat-ignore` into a comment on that line. in neovim, `:Whatis check` puts the same into the quickfix list, and with `vim.lsp.enable('whatis')` you get a warning while you write, and `gra` on it writes what's right.
 
 ![a typescript file in neovim with a yellow warning behind four lines, like "60 * 60 * 24 * 7 is 7 days, the comment says 1 day"](.github/check.png)
 
