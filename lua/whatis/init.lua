@@ -92,24 +92,6 @@ local function answers(hits)
   end, hits)
 end
 
--- everything a piece of text could be
----@param text string
----@return whatis.Answer[]
-function M.explain(text)
-  local ctx = context(0, vim.trim(text))
-  ctx.asked = true
-  local whole = vim.tbl_filter(function(hit)
-    return hit.s == 1 and hit.e == #ctx.line
-  end, scan(kinds(), ctx))
-  if #whole > 0 then
-    return answers(whole)
-  end
-  ctx.asked = nil
-  return answers(vim.tbl_filter(function(hit)
-    return hit.rank < 3
-  end, scan(kinds(), ctx)))
-end
-
 -- every value in a line, and the ones at a column that starts at 1
 ---@return whatis.Hit[] here
 ---@return whatis.Hit[] hits
@@ -124,6 +106,28 @@ local function look(buf, line, col)
   return vim.tbl_filter(function(hit)
     return hit.s <= col and hit.e >= col
   end, hits), hits, skipped
+end
+
+-- everything a piece of text could be, or only what's at one column of it. columns start at 0
+---@param text string
+---@param col? integer
+---@return whatis.Answer[]
+function M.explain(text, col)
+  if col then
+    return answers((look(0, text, col + 1)))
+  end
+  local ctx = context(0, vim.trim(text))
+  ctx.asked = true
+  local whole = vim.tbl_filter(function(hit)
+    return hit.s == 1 and hit.e == #ctx.line
+  end, scan(kinds(), ctx))
+  if #whole > 0 then
+    return answers(whole)
+  end
+  ctx.asked = nil
+  return answers(vim.tbl_filter(function(hit)
+    return hit.rank < 3
+  end, scan(kinds(), ctx)))
 end
 
 local function certain(hits)

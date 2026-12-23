@@ -86,6 +86,31 @@ it only needs `nvim` in your `$PATH`. link it into a folder that's in there too.
 ln -s ~/.local/share/nvim/lazy/whatis.nvim/bin/wat ~/.local/bin/wat
 ```
 
+## in tmux
+
+hold alt and click on a value in any pane, and a popup says what it means. that works in logs, in `less` and on other machines over ssh:
+
+![clicking on a cron schedule, a token and an exit code in a log, with a popup next to each one](.github/tmux.gif)
+
+it needs tmux 3.2 and `set -g mouse on`. add this line to your `tmux.conf`, again with the path for lazy.nvim:
+
+```tmux
+run-shell ~/.local/share/nvim/lazy/whatis.nvim/whatis.tmux
+```
+
+or with [tpm](https://github.com/tmux-plugins/tpm):
+
+```tmux
+set -g @plugin 'Cole-Godfrey/whatis.nvim'
+```
+
+for a key that does the same in copy mode, or another click if your terminal keeps alt+click for itself, set these before that line:
+
+```tmux
+set -g @whatis-key K
+set -g @whatis-click C-MouseUp1Pane
+```
+
 ## settings
 
 you only need `setup` if you want to change something. these are the defaults:

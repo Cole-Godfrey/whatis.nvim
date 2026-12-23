@@ -8,6 +8,7 @@ needs neovim 0.10 or newer. nothing leaves your machine.
     commands ............................................... |whatis-commands|
     keys ................................................... |whatis-keys|
     in a terminal .......................................... |whatis-terminal|
+    in tmux .................................................... |whatis-tmux|
     settings ............................................... |whatis-setup|
     what it knows .......................................... |whatis-kinds|
     your own values ........................................ |whatis-custom|
@@ -73,6 +74,24 @@ bin/wat does the same outside the editor. link it into your $PATH, then: >sh
 the first one explains a value. the second one writes a note behind every line
 that has something to explain, and works with anything you pipe into it. it
 runs `nvim`, but without your config, so it always has the default settings.
+
+==============================================================================
+in tmux                                                          *whatis-tmux*
+
+hold alt and click on a value in any pane, and a popup says what it means. any
+key or click closes it. this needs tmux 3.2, `set -g mouse on` and one line in
+your tmux.conf, with the path to where the plugin is: >
+
+    run-shell ~/.local/share/nvim/lazy/whatis.nvim/whatis.tmux
+<
+these can go in front of it: >
+
+    set -g @whatis-key K
+    set -g @whatis-click C-MouseUp1Pane
+<
+the first one is a key for copy mode, which explains the value under the
+cursor. the second one is another click to use, for terminals that keep alt
+and click for themselves.
 
 ==============================================================================
 settings                                       *whatis-setup* *whatis.setup()*
@@ -186,9 +205,10 @@ whatis.inline({on}, {buf})                                   *whatis.inline()*
     turn the notes on with true or off with false. without {on} it switches.
     {buf} is the current buffer by default.
 
-whatis.explain({text})                                      *whatis.explain()*
+whatis.explain({text}, {col})                               *whatis.explain()*
     returns a list of everything {text} could be, each with a `title` and
-    `rows` of a label and a value. it doesn't show anything.
+    `rows` of a label and a value. it doesn't show anything. with {col} it's
+    only about the value at that column of {text}. columns start at 0.
 
 ==============================================================================
 colors                                                         *whatis-colors*

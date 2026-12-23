@@ -393,6 +393,14 @@ if vim.lsp.enable then
   check('which stays quiet about plain numbers', hover(12), nil)
 end
 
+vim.bo.filetype = ''
+local function titles(line, col)
+  return vim.iter(whatis.explain(line, col)):map(function(a) return a.title end):totable()
+end
+check('explain at a column', titles('h = 0x5f3759df, t = 1767225600', 4), { 'well-known number' })
+check('and at its end', titles('h = 0x5f3759df, t = 1767225600', 29), { 'unix time in seconds' })
+check('and next to it', titles('h = 0x5f3759df, t = 1767225600', 3), {})
+
 -- the command for terminals
 local function wat(args, stdin)
   local out = vim.system(vim.list_extend({ vim.v.progpath, '-l', 'bin/wat' }, args), { stdin = stdin }):wait()
