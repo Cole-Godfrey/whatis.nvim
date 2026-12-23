@@ -5,8 +5,9 @@ hover over a magic number, a unix time, a cron schedule or a token and see what 
 ![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment says 30 minutes behind 60 * 60 * 1000, and a quick fix writes 1 hour](https://github.com/Cole-Godfrey/whatis.nvim/raw/main/.github/vscode.gif)
 
 - what it's sure about gets written at the end of the line. `"whatis.notes": false` turns that off.
-- it warns about comments that say something else than the number or the schedule next to them, and the quick fix writes what's right. `whatis: look for wrong comments in this folder` goes through all your files. [these projects](https://cole-godfrey.github.io/whatis.nvim/comments.html) had some. `"whatis.check": false` turns that off, and `wat-ignore` in a comment does it for one line.
-- it also warns about date formats with a wrong letter, like `YYYY-MM-dd` in java and swift, which writes the next year in the last days of december.
+- it warns about comments that say something else than the number or the schedule next to them, and the quick fix writes what's right. [these projects](https://cole-godfrey.github.io/whatis.nvim/comments.html) had some.
+- it also warns about date formats with a wrong letter, like `YYYY-MM-dd` in java and swift, which [writes the next year](https://cole-godfrey.github.io/whatis.nvim/years.html) in the last days of december. and about schedules like `0 9 1-7 * 1`, which looks like the first monday of the month but [runs ten times a month](https://cole-godfrey.github.io/whatis.nvim/monthly.html).
+- `whatis: look for wrong comments, dates and schedules in this folder` goes through all your files. `"whatis.check": false` turns the warnings off, and `wat-ignore` in a comment does it for one line.
 - everything runs on your computer, so nothing you look at gets sent anywhere.
 
 some of what it knows:

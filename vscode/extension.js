@@ -107,7 +107,7 @@ exports.activate = async (context) => {
     }, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }),
 
     vscode.commands.registerCommand('whatis.check', () =>
-      vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'looking for wrong comments', cancellable: true }, async (progress, token) => {
+      vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'looking for mistakes', cancellable: true }, async (progress, token) => {
         const open = new Map(vscode.workspace.textDocuments.map((doc) => [doc.uri.toString(), doc]))
         const files = (await vscode.workspace.findFiles('**/*', '**/node_modules/**')).filter((uri) => wants(uri.path))
         let looked = 0, wrong = 0
@@ -128,7 +128,7 @@ exports.activate = async (context) => {
         }
         if (wrong) vscode.commands.executeCommand('workbench.actions.view.problems')
         const count = (n, one) => `${n.toLocaleString('en')} ${one}${n === 1 ? '' : 's'}`
-        vscode.window.showInformationMessage(wrong ? `${count(wrong, 'wrong comment')} in ${count(looked, 'file')}` : `no comment in ${count(looked, 'file')} says something else than its value`)
+        vscode.window.showInformationMessage(`${wrong ? count(wrong, 'mistake') : 'no mistakes'} in ${count(looked, 'file')}`)
       })),
   )
   vscode.workspace.textDocuments.filter((doc) => isFixable(doc.uri)).forEach(update)

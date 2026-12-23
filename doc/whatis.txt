@@ -180,7 +180,7 @@ you only need `setup` to change something. these are the defaults: >lua
       -- show the times in notes in utc instead of your time zone
       utc = false,
 
-      -- warn about wrong comments and date formats, with
+      -- warn about wrong comments, date formats and schedules, with
       -- vim.lsp.enable('whatis')
       check = true,
 

@@ -260,7 +260,7 @@ you only need `setup` if you want to change something. these are the defaults:
 require('whatis').setup({
   border = nil, -- of the popup. without one it follows 'winborder'
   utc = false, -- show the times in notes in utc instead of your time zone
-  check = true, -- warn about wrong comments
+  check = true, -- warn about wrong comments, dates and schedules
   -- what gets a note
   inline = {
     'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',

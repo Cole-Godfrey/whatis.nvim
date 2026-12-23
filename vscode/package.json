@@ -28,7 +28,7 @@
     "commands": [
       {
         "command": "whatis.check",
-        "title": "whatis: look for wrong comments in this folder"
+        "title": "whatis: look for wrong comments, dates and schedules in this folder"
       }
     ],
     "configuration": {
@@ -42,7 +42,7 @@
         "whatis.check": {
           "type": "boolean",
           "default": true,
-          "description": "warn when a comment says something else than the number or the schedule next to it, and when a date format has a wrong letter"
+          "description": "warn when a comment says something else than the number or the schedule next to it, when a date format has a wrong letter, and when a schedule runs on more days than it should"
         }
       }
     }
