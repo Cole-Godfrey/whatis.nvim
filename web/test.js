@@ -16,4 +16,13 @@ const said = await lua.doString(`
   return table.concat(out) .. passed .. ' passed, ' .. failed .. ' failed'
 `)
 console.log(said)
-process.exitCode = said.endsWith(' 0 failed') ? 0 : 1
+
+// each example on the page gets an answer about the part that's marked in it
+const ask = lua.global.get('ask')
+const text = (html) => html.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+const wrong = [...(await read('index.html')).matchAll(/<button>(.*?<mark>(.*?)<\/mark>.*?)<\/button>/g)].filter(([, all, marked]) => {
+  const { answers } = JSON.parse(ask(text(all)))
+  return (answers[0]?.text ?? text(all)) !== text(marked)
+})
+for (const [, all] of wrong) console.log('FAIL example', text(all))
+process.exitCode = said.endsWith(' 0 failed') && !wrong.length ? 0 : 1

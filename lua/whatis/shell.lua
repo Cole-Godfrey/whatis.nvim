@@ -1292,7 +1292,8 @@ function read(state, line, i, stop, depth, last, how)
         local _, to = line:find('^[^%s;|&()`]*', start)
         local text = line:sub(start, to)
         local _, quotes = text:gsub('["\']', '')
-        if start >= from and quotes % 2 == 0 and text:find('{[^{}]*[,.][^{}]*}') then
+        local json = state.asked and text:find('[{,]["\']?[%w_-]+["\']?:')
+        if start >= from and quotes % 2 == 0 and text:find('{[^{}]*[,.][^{}]*}') and not json then
           short, rows = brace_answer(text)
           s, e = start, to
         end
