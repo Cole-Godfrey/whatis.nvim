@@ -35,7 +35,7 @@
 <pre>vim.opt.formatoptions:remove({ "a", "t", "o", "2" })
 vim.opt.formatoptions:append("cqrnj")</pre>
 <p>this does the same, and it works in neovim 0.10, 0.11, 0.12 and 0.13.</p>
-<p>mind the difference between the two. <code>:append</code> only takes a list like <code>{ "c", "q" }</code> since 0.13, and before that it says <code>E539: Illegal character</code>. <code>:remove</code> needs the list, because <code>:remove("at")</code> takes nothing out before 0.13, and since then only if the two letters stand next to each other.</p>
+<p>mind the difference between the two. <code>:append</code> only takes a list like <code>{ "c", "q" }</code> since 0.13. before that it adds <code>1</code> and <code>2</code> instead of the letters, or says <code>E539: Illegal character</code>. <code>:remove</code> needs the list, because <code>:remove("at")</code> takes nothing out before 0.13, and since then only if the two letters stand next to each other.</p>
 <p>it's the same for other options made of letters, like <code>shortmess</code>. if an option has commas, a list works in both: <code class="long">vim.opt.wildignore:append({ "*.o", "*.obj" })</code>.</p>
 <h2 id="comments">why comments still go on in the next line</h2>
 <p>many want to turn off <code>r</code> and <code>o</code>. with them, a new line after a comment starts with <code>//</code> or <code>--</code> too. but both are still off when your config runs, so there's nothing to take out yet. they get turned on later, by neovim's own settings for the type of file you open. i tried 35 common types in 0.13, and 19 of them do that, like lua, c, javascript, rust and shell scripts.</p>
