@@ -17,8 +17,8 @@ def handle_result(args, answer, target_window_id, boss):
         boss.show_error('whatis', 'wat has to be somewhere in your $PATH')
         return
     command = [wat, '--look']
-    if 'click' in args:
-        at = window.current_mouse_position()
+    at = 'click' in args and window.current_mouse_position()
+    if at:
         command.append(f"{at['cell_x']},{at['cell_y']}")
     # apps on macs often don't have the same $PATH as shells, and one version of wat runs in nvim
     path = os.pathsep.join(filter(None, [os.environ.get('PATH'), os.path.dirname(which('nvim') or '')]))
