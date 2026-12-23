@@ -162,10 +162,10 @@ local rough = set('approx approximately about around roughly almost nearly circa
 -- words that can come before an amount and right behind it, when the whole comment is about it
 local before = set([[
   in is are to approx approximately about around roughly almost nearly circa ca every for equals ie or max maximum up set timeout
-  wait cache cached ttl expires expire after within lasts runs run i e
+  wait cache cached ttl expires expire after lasts runs run i e
 ]])
 local behind = set([[
-  in ago from timeout ttl cache max maximum limit expiry expiration expires each per window interval delay buffer or is should
+  in ago from timeout ttl cache max maximum limit expiry expiration expires each per window interval delay buffer or
   cooldown lifetime when if for so to as since because while and
 ]])
 -- with one of these the number counts something else, or the comment is about more than this value
@@ -173,7 +173,8 @@ local other_words = set([[
   frame frames sample samples rate hz tick ticks block blocks count counts counter cnt retries attempts attempt polls tries iterations steps
   step offset offsets ofs index idx id version port slot slots epoch epochs budget buckets intervals factor ratio percent multiplier level
   priority score rows items chunks width height px pos log lg exp shift order pow power ceil ceiling floor round random rand fps beats cycles
-  repeat advance advances passes travel elapsed since num per digits places precision cpu total greater less than
+  repeat advance advances passes travel elapsed since num per digits places precision cpu total greater less than past enough least
+  minimum
 ]])
 
 ---@class whatis.Said
@@ -183,12 +184,14 @@ local other_words = set([[
 ---@field amounts whatis.Amount[] the one it starts with, and the others in it
 ---@field rough boolean
 ---@field alone boolean there's nothing else in the comment
+---@field most boolean it only says how much it can be
+---@field about? string what the comment calls it, like timeout
 
 -- what a comment says, when it starts with an amount
 ---@return whatis.Said?
 local function read_comment(line, at)
   local text = line:gsub('%s*%*/.*$', ''):gsub('%s*%-%->.*$', '')
-  local is_rough, first = false, nil
+  local is_rough, first, most, about = false, nil, false, nil
   while not first do
     at = text:match('^[%s=(:]*()', at)
     if text:find('^[~≈]', at) then
@@ -199,7 +202,10 @@ local function read_comment(line, at)
       if not first and (not word or not before[word:lower()]) then
         return
       elseif not first then
-        is_rough, at = is_rough or rough[word:lower()] ~= nil, after
+        word = word:lower()
+        is_rough, at = is_rough or rough[word] ~= nil, after
+        most = most or word:find('^max') ~= nil or word == 'up'
+        about = word == 'timeout' and word or about
       end
     end
   end
@@ -221,10 +227,10 @@ local function read_comment(line, at)
   end
   local e = last.e
   local word = text:match('^%s*(%a+)', e + 1)
-  if word and not behind[word:lower()] or text:find('^%s*[/x*×@%%=+]', e + 1) or text:find('^%s*[-–→]+%s*[>%d]', e + 1) then
+  if word and not behind[word:lower()] or text:find('^%s*[/x*×@%%=+]', e + 1) or text:find('^%s*[-–→.]+%s*[>%d.]', e + 1) then
     return
   end
-  for w in text:sub(e + 1):lower():gmatch('%a+') do
+  for w in text:sub(e + 1):lower():gsub('in the past', 'ago'):gmatch('%a+') do
     if other_words[w] and w ~= 'per' then
       return
     end
@@ -232,7 +238,9 @@ local function read_comment(line, at)
   for s in text:gmatch('()%f[%w.]%d') do
     amounts[#amounts + 1] = s > e and read_amount(text, s) or nil
   end
-  return { s = first.s, e = e, size = first.size, amounts = amounts, rough = is_rough, alone = not text:find('%w', e + 1) }
+  return {
+    s = first.s, e = e, size = first.size, amounts = amounts, rough = is_rough, alone = not text:find('%w', e + 1), most = most, about = about,
+  }
 end
 
 -- the code ---------------------------------------------------------------------------------------
@@ -248,7 +256,9 @@ end
 ---@field simple boolean only one number
 ---@field hex? boolean
 ---@field name? string what stands in front of it
+---@field argument? boolean the name is the one of an argument, like in timedelta(days=1)
 ---@field moment? boolean added to something unknown, like now
+---@field bound? boolean something gets compared with it
 
 -- time.Minute, Duration::from_secs, TimeUnit.MINUTES.toMillis and MINUTES
 ---@return number? seconds
@@ -427,6 +437,17 @@ local types = set([[
   protected readonly export default return unsigned signed duration timedelta usize isize uint ulong
 ]])
 
+local function has(words, wanted)
+  for word in pairs(words) do
+    if wanted[word] then
+      return true
+    end
+  end
+  return false
+end
+
+local changes = set('add plus sub subtract minus') -- start.Add(5 * time.Minute)
+
 ---@class whatis.Code
 ---@field values whatis.Value[]
 ---@field words table<string, boolean> every word in the names
@@ -434,7 +455,7 @@ local types = set([[
 -- every value in a piece of code, or nothing if one of them gets changed by something unknown
 ---@return whatis.Code?
 local function read_code(code, units)
-  local found, words, at, name = {}, {}, 1, nil
+  local found, words, at, name, argument = {}, {}, 1, nil, false
   while at <= #code do
     local char = code:sub(at, at)
     local quoted = char:find('["\'`]') and close_string(code, at)
@@ -444,7 +465,7 @@ local function read_code(code, units)
       local value, e = read_sum(inside, 1)
       if value and e == #inside + 1 and not code:find('^%w', at - 1) then
         value.s, value.e = at + 1, quoted - 1
-        value.name = name
+        value.name, value.argument = name, argument
         found[#found + 1] = value
       end
       at = quoted + 1
@@ -460,18 +481,25 @@ local function read_code(code, units)
           or front:find('[^&|][&|]%s*$') or front:find('[<>][<>]%s*$') then
           return
         elseif not front:find('[%w_%])]%[%s*$') then
-          value.name = name
-          value.moment = front:find('[%w_)%]]%s*[+-]%s*$') ~= nil or code:find('^%s*[+-][^+-=]', e) ~= nil
+          value.name, value.argument = name, argument
+          value.moment = front:find('[%w_)%]]%s*[+-]%s*$') ~= nil or code:find('^%s*[+-][^+-=]', e) ~= nil or has(words, changes)
+          value.bound = front:find('[<>]=?%s*$') ~= nil
           found[#found + 1] = value
         end
         at = e
       else
-        local word, after = code:match('^([%a_][%w_%-]*)()', at)
+        local word, after = code:match('^([%a_][%w_]*)()', at)
+        while word and code:find('^%-[%a_]', after) do -- max-age, but not now-60
+          after = code:match('^%-[%w_]+()', after)
+          word = code:sub(at, after - 1)
+        end
         if word then
           for w in words_in(word) do
             words[w] = true
           end
-          name = types[word:lower()] and name or word
+          if not types[word:lower()] then
+            name, argument = word, front:find('[({,]%s*$') ~= nil
+          end
         end
         at = after or code:match('^%.?%d[%w_.]*()', at) or at + 1
       end
@@ -508,22 +536,15 @@ local function same(value, amount, is_rough)
 end
 
 local time_scales = { 1, 1e-3, 60, 3600, 86400, 1e-6, 1e-9, 1e-7, 604800, times.month, times.year }
+-- a plain number can also count halves, tenths, hundredths, frames or the steps that bluetooth uses
+local steps = { 0.5, 0.1, 0.01, 1 / 60, 1.25e-3, 0.625e-3 }
 local size_scales = { 1, 1024, 1000, 1024 ^ 2, 1000 ^ 2, 1024 ^ 3, 1000 ^ 3, 1024 ^ 4, 1000 ^ 4, 1 / 8, 512, 4096, 2, 4, 8, 16 }
 
 local time_words = set([[
-  timeout ttl expire expires expiry expiration expiring interval delay age duration wait period stale refresh retention sleep lifetime
+  timeout ttl expire expires expiry expiration expiring interval delay age duration wait stale refresh retention sleep lifetime
   debounce throttle grace cooldown backoff deadline keepalive idle lease validity latency revalidate time
 ]])
 local size_words = set('size bytes limit max maximum buffer buf mem memory cache capacity quota heap storage upload file body payload disk')
-
-local function has(words, wanted)
-  for word in pairs(words) do
-    if wanted[word] then
-      return true
-    end
-  end
-  return false
-end
 
 local function plain(n)
   return (('%.2f'):format(n):gsub('%.?0+$', ''))
@@ -569,8 +590,8 @@ local function unit_in_name(value, size)
     end
     last, words = word, words + 1
   end
-  if not last or not in_names[last] or (#last == 1 and words == 1) or name:lower():find('%d_?' .. last .. '$') then
-    return -- in WAIT_200MS it's only a label
+  if not last or not in_names[last] or words == 1 and not value.argument or name:lower():find('%d_?' .. last .. '$') then
+    return -- in WAIT_200MS it's only a label, and hours = 60 * 60 is what one of them has
   end
   return size and sizes[last] and 1024 ^ sizes[last] or not size and times[last] or nil
 end
@@ -616,17 +637,42 @@ local function guess_seconds(value, amount)
 end
 
 -- 35 has nothing to do with 45 minutes, but 30 ms and 30 seconds are easy to mix up
-local function is_related(seconds, value, amount)
-  local ratio = seconds / (amount.n * amount.unit)
-  return not value.simple or value.n == amount.n or ratio < 50 and ratio > 1 / 50 or math.abs(math.log(ratio * 1000)) < 0.02
-    or math.abs(math.log(ratio / 1000)) < 0.02
+local function is_related(n, value, amount)
+  local ratio = n / (amount.n * (amount.size and 1024 ^ amount.unit or amount.unit))
+  local far = math.max(ratio, 1 / ratio)
+  if amount.size then
+    return far < (value.simple and 16 or 1100) or far > 970 and far < 1100
+  end
+  if #value.terms == 1 and value.terms[1] == value.n and not value.simple and next(value.factors) == nil then
+    return far < 100 -- only time.Hour
+  end
+  return not value.simple or value.n == amount.n or far < 50 or far > 980 and far < 1020
+end
+
+-- the comments in a test can count up, like wait(5) // 5 s and then wait(10) // 15 s
+---@param front string the code before the value
+---@param n number the value in seconds
+---@param scale number
+---@param amount whatis.Amount
+---@param earlier fun(back: integer): string? the lines before this one
+local function is_total(front, n, scale, amount, earlier)
+  for i = 1, 60 do
+    local line = earlier(i)
+    local value = line and vim.startswith(line, front) and read_sum(line, #front + 1)
+    n = value and n + value.n * scale or n
+    if not line or value and same(n, amount, false) then
+      return line ~= nil
+    end
+  end
+  return false
 end
 
 -- what the comment behind a value gets wrong
 ---@param line string
 ---@param list whatis.Signs how comments start, from M.signs
+---@param earlier? fun(back: integer): string? the lines before this one, the closest one is 1
 ---@return (whatis.Lie|false)? lie false when the comment is right, nothing if there's nothing to compare
-function M.line(line, list)
+function M.line(line, list, earlier)
   local s, at = find_comment(line, list)
   local said = s and at and read_comment(line, at)
   local code = said and read_code(line:sub(1, s - 1), list.units or false)
@@ -657,13 +703,25 @@ function M.line(line, list)
   end
   if same(sum, amount, said.rough) or same(plain_sum, amount, said.rough) or not said.size and same(plain_sum / 1000, amount, said.rough) then
     return false -- timedelta(days=1, hours=12), or a list and its total
-  elseif value.moment and not line:find('^%s*ago', said.e + 1) and not line:find('^%s*from now', said.e + 1) then
+  elseif value.moment and not (code.words.now and (line:find('^%s*ago', said.e + 1) or line:find('^%s*from now', said.e + 1))) then
     return
   elseif not scale and (value.seconds or value.bytes or not is_certain(value, said, code, list)) then
     return
+  elseif #said.amounts > 1 or said.about and not code.words[said.about] or value.bound and line:find('^every', at) then
+    return
+  elseif not scale and value.simple and not said.size then
+    if amount.unit < 1e-3 then
+      return
+    end
+    for _, step in ipairs(value.n < 20000 and steps or {}) do
+      if same(value.n * step, amount, said.rough) and not (step == 0.5 and code.words.sleep) then
+        return
+      end
+    end
   end
   local n = scale and value.n * scale or said.size and value.n or guess_seconds(value, amount)
-  if not said.size and not is_related(n, value, amount) then
+  if not is_related(n, value, amount) or said.most and n < amount.n * (said.size and 1024 ^ amount.unit or amount.unit)
+    or not said.size and earlier and is_total(line:sub(1, value.s - 1), n, n / value.n, amount, earlier) then
     return
   end
   return {
@@ -699,17 +757,21 @@ local function shortest_gap(spec)
   return gap
 end
 
--- how often a comment says that something runs
+-- how often a comment says that something runs, going by what it says first
 ---@param lower string
 ---@return integer? s
 ---@return integer? e
 ---@return number? gap in minutes
 local function read_often(lower)
-  for word, gap in pairs(names) do
+  if lower:find('%f[%a]twice') or lower:find('%f[%a]not%f[%A]') or lower:find('more than') or lower:find('less than') then
+    return
+  end
+  local best, last, gap = #lower + 1, nil, nil
+  for word, minutes_between in pairs(names) do
     local s, e = lower:find('%f[%w-]' .. word .. '%f[^%w-]')
     local front = s and lower:sub(1, s - 1):match('(%S*)%s*$') -- the nightly jobs are something else
-    if s and (front == '' or before_names[front]) then
-      return s, e, gap
+    if s and s < best and (front == '' or before_names[front]) then
+      best, last, gap = s, e, minutes_between
     end
   end
   for _, pattern in ipairs(often) do
@@ -718,10 +780,13 @@ local function read_often(lower)
       n, unit = 1, n
     end
     local count = tonumber(n) or n == 'other' and 2 or counts[n]
-    local gap = s and count and (minutes[unit] or minutes[unit:gsub('s$', '')])
-    if gap and not lower:sub(1, s - 1):find('of%s+$') then -- not the 1st of every month
-      return s, e, count * gap
+    local found = s and count and (minutes[unit] or minutes[unit:gsub('s$', '')])
+    if found and s < best and not lower:sub(1, s - 1):find('of%s+$') then -- not the 1st of every month
+      best, last, gap = s, e, count * found
     end
+  end
+  if gap then
+    return best, last, gap
   end
 end
 
@@ -734,7 +799,7 @@ local function is_wrong_gap(spec, gap, lower)
   elseif gap % 1440 == 0 and spec.dom.step == gap / 1440 then
     return minute > 1 or hour > 1
   elseif gap == 1440 then
-    if lower:find('weekday') or lower:find('except') or lower:find('week') then
+    if lower:find('except') or lower:find('week') or lower:find('%f[%a][mtwfs]%a+days?%f[%A]') then
       return nil
     end
     return shortest_gap(spec) < 60 or not (spec.dom.any and spec.dow.any and spec.month.any) -- it can still be twice a day
@@ -762,18 +827,23 @@ local function compare_schedule(spec, text, zone)
     end
   end
 
-  -- 6 am utc, 17:30 utc and 8am et
+  -- 6 am utc, 17:30 utc and 8am et. 00:00 and 12:00 utc can be about two schedules
   local right_time, first, elsewhere
-  for at, h, m, half, name, last in lower:gmatch('()%f[%w](%d%d?):?(%d?%d?):?%d?%d?%s*([ap]?)%.?m?%.?%s*%(?(%a+)()') do
+  for at, h, m, e in lower:gmatch('()%f[%w](%d%d?):?(%d?%d?):?%d?%d?%s*()') do
+    local half, after = lower:match('^([ap])%.?m%f[%A]%.?()', e)
+    local name, last = lower:match('^%s*%(?(%a*)()', after or e)
     local shifts, hour, minute = zones[name], tonumber(h) or 0, tonumber(m) or 0
-    elsewhere = elsewhere or shifts and shifts[1] ~= 0
-    if shifts and zone ~= 'other' and (shifts[1] == 0 or zone == 'utc') and hour < 25 and lower:sub(at - 1, at - 1) ~= ':'
-      and not lower:find('^[+-]%d', last) and (m ~= '' or half ~= '') then
-      hour = half == 'p' and hour % 12 + 12 or half == 'a' and hour % 12 or hour
-      first = first or { at, last - 1 }
-      for _, shift in ipairs(shifts) do
+    if hour < 25 and (m ~= '' or half) and lower:sub(at - 1, at - 1) ~= ':' and not lower:find('^%s*[+-]%s*%d', last) then
+      hour = half and hour % 12 + (half == 'p' and 12 or 0) or hour
+      if shifts and zone ~= 'other' and (shifts[1] == 0 or zone == 'utc') then
+        first = first or { at, last - 1 }
+      end
+      elsewhere = elsewhere or shifts and shifts[1] ~= 0
+      for _, shift in ipairs(vim.list_extend(zone ~= 'utc' and { 0 } or {}, shifts or { 0 })) do
         right_time = right_time or spec.hour.has[(hour - shift) % 24] and spec.minute.has[minute]
       end
+    elseif shifts and lower:find('^%s*[+-]%s*%d', last) then
+      right_time = true -- 04:00 utc + 12 min
     end
   end
   if first then
@@ -820,7 +890,7 @@ function M.schedule(line, list, above, zone)
     later, last = cron.find(line, to + 1)
   end
   local spec = from and cron.parse(line:sub(from, to))
-  if not spec or spec.reboot or s and s < from then
+  if not spec or spec.reboot or s and s < from or cron.find(line:sub(1, from - 1), 1) then
     return
   end
   local result
@@ -853,6 +923,11 @@ local function is_split(before, after, list)
     or after:find('^%s*[*+%%^|&/<]') and find_comment(after, list) ~= after:match('^%s*()')
 end
 
+-- whether there's nothing else in a line
+local function is_comment(line, list)
+  return line:find('%S') ~= nil and find_comment(line, list) == line:match('^%s*()')
+end
+
 -- everything that the comments in a file get wrong
 ---@param lines string[]
 ---@param path string
@@ -869,12 +944,13 @@ function M.lines(lines, path, ft)
       local lie, in_above
       local before, after = lines[row - 1] or '', lines[row + 1] or ''
       if line:find('[%d*] +[%d*/,?-]+ +[%d*/,?-]+ +[%w*/,?-]+') then
-        local above = find_comment(before, list) == before:match('^%s*()') and before or nil
+        -- the last line of a longer comment can be about anything
+        local above = is_comment(before, list) and not is_comment(lines[row - 2] or '', list) and before or nil
         local zone = (before .. after):lower():find('timezone') and 'other' or path:find('%.github[/\\]workflows') and 'utc' or nil
         lie, in_above = M.schedule(line, list, above, zone)
       end
       if lie == nil then
-        lie = M.line(line, list)
+        lie = M.line(line, list, function(back) return lines[row - back] end)
         if lie and is_split(before, after, list) then
           lie = nil
         end

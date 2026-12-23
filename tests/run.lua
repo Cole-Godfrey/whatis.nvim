@@ -837,6 +837,8 @@ for _, case in ipairs({
   { 'a.sh', 'sleep 300 # 10 min', '300 is 5 minutes, the comment says 10 min' },
   { 'a.yml', '  interval: 5m # every 10 minutes', '5m is 5 minutes, the comment says 10 minutes' },
   { 'a.yml', '  memory: 512Mi # 1GB', '512Mi is 512 MB, the comment says 1GB' },
+  { 'a.c', 'sleep(600); // 5 minutes', '600 is 10 minutes, the comment says 5 minutes' },
+  { 'a.rb', 'let(:start) { 1800.hours.ago } # 1600 hours in the past', '1800.hours is 75 days, the comment says 1600 hours' },
   -- these are right
   { 'a.js', 'maxAge: 60 * 60 * 24 * 7 // a week' },
   { 'a.js', 'setTimeout(poll, 5 * 60 * 1000) // ~5 minutes' },
@@ -850,6 +852,7 @@ for _, case in ipairs({
   { 'a.py', 'timedelta(days=1, hours=12)  # 36 hours' },
   { 'a.py', 'timeout = 99999  # about 27 hours' },
   { 'a.py', 'expires = 15552000  # 6 months' },
+  { 'a.go', 'store(t, 2, now-60) // a minute ago' },
   -- and these can't be compared
   { 'a.js', 'const frames = 60 // 1 second', 'nothing' },
   { 'a.js', 'const pages = 12 // 5 minutes', 'nothing' },
@@ -862,6 +865,17 @@ for _, case in ipairs({
   { 'a.js', 'wait(60000 // 10 minutes', 'nothing', above = 'wait(10 *' },
   { 'a.js', 'wait(60 // 10 minutes', 'nothing', below = '  * 10 * 1000)' },
   { 'a.md', 'wait 60 // 5 minutes', 'nothing' },
+  { 'a.js', 'test({ latencyMs: 35 }) // up to 36 ms', 'nothing' },
+  { 'a.yml', 'poll_interval: 1s # 100ms..1m', 'nothing' },
+  { 'a.go', 'user.ExpiresAt = time.Now().Add(10 * time.Millisecond) // within 30s', 'nothing' },
+  { 'a.go', 'cache("a", 12, time.Hour) // 7 s', 'nothing' },
+  { 'a.lua', 'local days = 24 * 60 -- 24 hours, 60 minutes' },
+  -- these count something else than seconds: halves, tenths, hundredths, frames and what bluetooth uses
+  { 'a.c', '#define POLL_TIMEOUT 30 /* 15 seconds */', 'nothing' },
+  { 'a.c', 'int timeout = 30; // 3 seconds', 'nothing' },
+  { 'a.c', 'params.timeout = 400; // 4s', 'nothing' },
+  { 'a.js', 'const WAIT_TIMEOUT = 300 /* ~5s max */', 'nothing' },
+  { 'a.kt', 'interval = 40 // 50 ms', 'nothing' },
   -- schedules
   { 'a.yml', "- cron: '0 */12 * * *' # Run every 4 hours", '0 */12 * * * is every 12 hours, the comment says every 4 hours' },
   { 'a.yml', "- cron: '30 6 * * *'", '30 6 * * * is at 06:30 every day, the comment says every weekday', above = '  # every weekday at 6:30' },
@@ -877,9 +891,24 @@ for _, case in ipairs({
   { '.github/workflows/a.yml', "- cron: '0 8 * * 1-5' # 8am ET", 'nothing', below = '  timezone: America/New_York' },
   { 'a.yml', "- cron: '0 7 * * 1' # after the nightly jobs", 'nothing' },
   { 'a.yml', "- cron: '0 0 * * 1' # Sunday night (Monday 00:00 UTC)" },
+  { '.github/workflows/a.yml', "- cron: '30 * * * *'", '30 * * * * is every hour at :30, the comment says every 30 minutes', above = '# run every 30 minutes' },
+  { '.github/workflows/a.yml', "- cron: '23 6 * * *'", '23 6 * * * is at 06:23 UTC every day, the comment says hourly', above = '# hourly at minute 23' },
+  { '.github/workflows/a.yml', "- cron: '0 0 * * *'", above = '# Twice a day at 00:00 and 12:00 UTC' },
+  { 'a.ts', "next('0 9 * * *', 'America/Los_Angeles')", above = '// 9:00 PST (17:00 UTC) on Saturday' },
+  { 'a.ts', [['*/7 * * * *', // starts over every hour, so not "every 7 minutes"]], 'nothing' },
 }) do
   check('comment: ' .. (case.above or '') .. case[2], compare(case[1], case[2], case.above, case.below), case[3] or 'right')
 end
+check('comments that count up', { checker.lines({
+  'time.Sleep(time.Second)',
+  'time.Sleep(1500 * time.Millisecond) // 2.5s',
+  'time.Sleep(200 * time.Millisecond) // 2.7s',
+}, 'a.go') }, { {}, 0 })
+check('the end of a longer comment', { checker.lines({
+  '# there can be more runs than one,',
+  '# but only one every hour',
+  "- cron: '0 9 * * *'",
+}, 'a.yml') }, { {}, 0 })
 
 -- the command for terminals. with $WAT it's the one that runs without neovim
 local function run_wat(args, stdin)
