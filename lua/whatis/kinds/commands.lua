@@ -78,9 +78,11 @@ local function read(name, word)
     return { { word, flags['#'] } }
   end
   local at = not word:find('^%-[^-]=') and word:find('=', 2, true)
-  local flag = at and flags[word:sub(1, at - 1)]
-  if flag and (flag.takes ~= '' or word:find('=[01]$', at) or word:find('=%l+$', at)) then
-    return { { word, flag } }, at + 1
+  if at then
+    local flag = flags[word:sub(1, at - 1)]
+    if flag and (flag.takes ~= '' or word:find('=[01]$', at) or word:find('=%l+$', at)) then
+      return { { word, flag } }, at + 1
+    end
   end
   local start = '' -- like -Xmx4g and -Wl,-rpath,/lib
   for _, key in ipairs(attached) do
@@ -95,7 +97,7 @@ local function read(name, word)
   local list, i = {}, 2
   while i <= #word do
     local letter = word:sub(i, i)
-    flag = flags['-' .. letter]
+    local flag = flags['-' .. letter]
     if not flag then
       return
     end

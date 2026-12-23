@@ -32,7 +32,7 @@ M.same = {
   sha1sum = 'sha256sum', sha512sum = 'sha256sum', sha224sum = 'sha256sum', sha384sum = 'sha256sum', gradlew = 'gradle', mvnw = 'mvn', tofu = 'terraform', gdate = 'date', gfind = 'find', gxargs = 'xargs',
   gcp = 'cp', gmv = 'mv', grm = 'rm', gln = 'ln', gls = 'ls', gsort = 'sort', ghead = 'head', gtail = 'tail', gstat = 'stat', gcut = 'cut', gtimeout = 'timeout', greadlink = 'readlink', grealpath = 'realpath',
   mariadb = 'mysql', ['mariadb-dump'] = 'mysqldump', vi = 'vim', view = 'vim', gvim = 'vim', ['youtube-dl'] = 'yt-dlp', convert = 'magick', bunzip2 = 'bzip2', unxz = 'xz', xzcat = 'xz', unzstd = 'zstd', zstdcat = 'zstd',
-  chgrp = 'chown', killall5 = 'killall', doas = 'sudo', k = 'kubectl', oc = 'kubectl', ['su-exec'] = 'gosu', ['npm i'] = 'npm install', ['npm add'] = 'npm install', ['npm t'] = 'npm test', ['npm run-script'] = 'npm run',
+  chgrp = 'chown', b2sum = 'sha256sum', base32 = 'base64', powershell = 'pwsh', ['mkfs.fat'] = 'mkfs.vfat', e2fsck = 'fsck', ['fsck.ext4'] = 'fsck', killall5 = 'killall', doas = 'sudo', k = 'kubectl', oc = 'kubectl', ['su-exec'] = 'gosu', ['npm i'] = 'npm install', ['npm add'] = 'npm install', ['npm t'] = 'npm test', ['npm run-script'] = 'npm run',
   ['npm un'] = 'npm uninstall', ['npm rm'] = 'npm uninstall', ['npm list'] = 'npm ls', ['npm x'] = 'npm exec', ['pnpm i'] = 'pnpm install', ['bun i'] = 'bun install',
   ['docker container run'] = 'docker run', ['docker container exec'] = 'docker exec', ['docker container ls'] = 'docker ps', ['docker container rm'] = 'docker rm', ['docker container stop'] = 'docker stop',
   ['docker container logs'] = 'docker logs', ['docker image build'] = 'docker build', ['docker image ls'] = 'docker images', ['docker image rm'] = 'docker rmi', ['docker image pull'] = 'docker pull',
@@ -50,6 +50,92 @@ M.variables = {
 ---@type table<string, whatis.Command>
 M.commands = {
   -- files
+  tree = { "draws a folder and what's in it", [[
+L=|this many levels deep
+a|hidden files too
+d|only folders
+I=|leaves out names like this
+P=|only names like this
+f|with the whole path
+s|with sizes
+h|with sizes like 4.0K
+p|with modes
+u|with owners
+g|with groups
+D|with dates
+F|a sign behind each name: / for folders, * for programs
+C|in color
+n|without colors
+J|as json
+X|as xml
+H=|as html, for this address
+i|without the lines
+l|follows links to folders
+x|stays on this disk
+r|the other way around
+t|the newest at the end
+o=|writes to this file
+noreport|without the counts at the end
+dirsfirst|folders first
+prune|without empty folders
+gitignore|leaves out what git ignores
+du|with the size of everything in a folder
+filelimit=|leaves out folders with more files than this
+]] },
+  chattr = { 'changes what may happen to a file, on linux', [[
++i|nobody can change or delete it, not even root
+-i|it can be changed again
++a|things can only be added at its end
+-a|it can be changed again
++C|written in place, without copies (btrfs)
+R|the folders and everything in them
+V|says what it does
+f|says nothing if it goes wrong
+]] },
+  lsattr = { "what may happen to a file, on linux. i means it can't be changed", [[
+a|hidden files too
+d|the folder itself, not what's in it
+R|what's in the folders too
+]] },
+  fallocate = { 'makes a large file right away', [[
+l= length=|how large, like 1G
+o= offset=|starts here
+n keep-size|the size of the file stays as it is
+d dig-holes|turns zeros into holes, so it takes less space
+p punch-hole|makes a hole
+z zero-range|fills it with zeros
+c collapse-range|cuts a part out
+x posix|also works where the disk can't do it, but slower
+v verbose|says more
+]] },
+  mkfifo = { 'makes a pipe that has a name', [[
+m= mode=|with this mode
+]] },
+  locate = { "finds files by name in a list that's made now and then", [[
+i ignore-case|upper or lower case doesn't matter
+l= n= limit=|at most this many
+c count|only how many
+b basename|only looks at the name, not at the folders
+r= regexp=|a regex
+e existing|only files that are still there
+0 null|a zero byte behind each name
+]] },
+  whereis = { 'where a program and its manual are', [[
+b|only programs
+m|only manuals
+s|only sources
+]] },
+  mdfind = { 'finds files with spotlight, on macs', [[
+name=|only by the name
+onlyin=|only in this folder
+live|goes on when something changes
+count|only how many
+0|a zero byte behind each path
+]], one = true },
+  mdls = { 'what spotlight knows about a file, on macs', [[
+name=|only this
+raw|only the value
+]], one = true },
   ls = { 'lists files', [[
 l|one file per line, with its mode, owner, size and date
 a all|hidden files too, and . and ..
@@ -645,6 +731,74 @@ r= reference=|the same size as this file
 ]] },
 
   -- text
+  patch = { 'changes files the way a .patch or .diff file says', [[
+p= strip=|cuts this many folders from the start of the names. -p1 is for patches from git
+i= input=|reads the patch from this file
+R reverse|takes the changes back
+N forward|leaves out what looks like it's done already
+dry-run|only says what would happen
+C check|only says what would happen, on macs and bsd
+d= directory=|goes into this folder first
+b backup|keeps the old file as .orig
+E remove-empty-files|deletes files that end up empty
+f force|doesn't ask
+t batch|doesn't ask, and leaves out what doesn't fit
+s quiet silent|only says something if it goes wrong
+u unified|the patch has lines with + and -
+o= output=|writes here instead of changing the file
+r= reject-file=|writes what didn't fit here
+F= fuzz=|how many lines around a change may be different
+l ignore-whitespace|spaces and tabs may be different
+no-backup-if-mismatch|no .orig files if it doesn't fit exactly
+binary|leaves the ends of lines as they are
+merge?|marks conflicts in the file, like git does
+verbose|says more
+]] },
+  more = { 'shows text page by page', [[
+s|only one empty line in a row
+]] },
+  expr = { 'calculates, or cuts a text' },
+  factor = { 'which primes a number is made of' },
+  numfmt = { 'turns 1.5G into a number, and back', [[
+to=|writes it with letters. iec counts in 1024, si in 1000
+from=|reads numbers with letters. iec counts in 1024, si in 1000
+suffix=|puts this behind each number
+padding=|this wide
+field=|only this column
+d= delimiter=|what's between the columns
+format=|how it looks, like %.2f
+grouping|with commas
+header?|leaves the first lines alone
+round=|up, down or nearest
+to-unit=|counts in this many, like 1024
+from-unit=|the numbers count in this many
+invalid=|what happens if it isn't a number
+]] },
+  cksum = { 'a checksum of files', [[
+a= algorithm=|which hash, like sha256
+c check|checks the sums in a file
+]] },
+  md5 = { 'hashes files, on macs and bsd', [[
+q|only the hash
+s=|hashes this text
+r|the hash first
+]] },
+  codespell = { 'finds typos', [[
+w write-changes|repairs them
+S= skip=|leaves out these files
+L= ignore-words-list=|these words are fine
+I= ignore-words=|the words in this file are fine
+x= exclude-file=|the lines in this file are fine
+f check-filenames|names of files too
+H check-hidden|hidden files too
+q= quiet-level=|how little it says
+i= interactive=|asks before it changes something
+C= context=|with this many lines around
+D= dictionary=|with this list of words. - is its own
+builtin=|which of its own lists
+ignore-regex=|leaves out what fits
+count|how many there are
+]] },
   cat = { 'prints files', [[
 n number|numbers the lines
 b number-nonblank|numbers the lines that aren't empty
@@ -1056,6 +1210,191 @@ r repeat|the same one can come again
 ]] },
 
   -- network
+  traceroute = { 'which way data takes to a computer', [[
+n|doesn't look up names
+m=|at most this many steps
+I|with icmp, like ping
+T|with tcp, on linux
+p=|to this port
+q=|this many tries for each step
+w=|waits this many seconds for an answer
+4|over ipv4
+6|over ipv6
+]] },
+  mtr = { 'ping for every step on the way', [[
+r report|counts first, then prints it once
+w report-wide|the same, with whole names
+c= report-cycles=|this many pings
+n no-dns|doesn't look up names
+b show-ips|names and addresses
+i= interval=|every this many seconds
+T tcp|with tcp
+u udp|with udp
+P= port=|to this port
+m= max-ttl=|at most this many steps
+j json|as json
+4|over ipv4
+6|over ipv6
+]] },
+  whois = { 'who a domain or an address belongs to', [[
+h=|asks this server
+p=|on this port
+]] },
+  arp = { 'which network card belongs to an address', [[
+a|everything it knows
+n|without names
+d=|forgets this one
+s==|remembers this one
+i=|only on this network card
+]] },
+  route = { 'where data goes', [[
+n|numbers instead of names
+]] },
+  ifconfig = { 'shows and changes the network, on macs and old linux', [[
+a|also ones that are off
+s|a short list
+v|says more
+]] },
+  telnet = { 'talks to a port, without encryption' },
+  nmcli = { 'the network settings of linux', [[
+t terse|for scripts, with : between the columns
+f= fields=|only these columns
+g= get-values=|only these values
+p pretty|easier to read
+m= mode=|tabular or multiline
+c= colors=|in color or not
+a ask|asks for what's missing, like the password
+s show-secrets|with passwords
+w= wait=|waits at most this many seconds
+]] },
+  ['firewall-cmd'] = { 'the firewall of fedora and red hat', [[
+permanent|stays after a restart, but only counts after --reload
+reload|starts to use what was saved
+list-all|everything about a zone
+list-ports|which ports are open
+list-services|which services may be used
+add-port=|opens this port, like 8080/tcp
+remove-port=|closes this port
+add-service=|allows this service, like https
+remove-service=|doesn't allow it anymore
+add-rich-rule=|a rule with more details
+remove-rich-rule=|takes such a rule away
+add-source=|this zone is for these addresses
+add-interface=|this zone is for this network card
+add-masquerade|hides the network behind this computer
+add-forward-port=|leads a port somewhere else
+zone=|for this zone
+new-zone=|makes a zone
+state|whether it's on
+get-active-zones|which zones are in use
+get-default-zone|the zone that's used if nothing else fits
+set-default-zone=|another zone for the rest
+runtime-to-permanent|keeps everything that counts now
+timeout=|takes it back after this long
+]] },
+  nft = { 'the newer firewall of linux', [[
+f= file=|reads the rules from this file
+a handle|with the number of each rule, to delete it
+n numeric|numbers instead of names
+j json|as json
+c check|only checks the rules
+e echo|prints what it added
+s stateless|without counters
+i interactive|you can type rules
+]] },
+  rclone = { 'copies files to and from clouds', [[
+P progress|shows how far it is
+v verbose|says more
+q quiet|only says errors
+n dry-run|only says what it would do
+i interactive|asks each time
+u update|leaves out files that are newer there
+c checksum|compares hashes, not times
+size-only|only compares sizes
+ignore-existing|leaves out files that are there already
+transfers=|this many files at the same time
+checkers=|this many comparisons at the same time
+include=|only these files
+exclude=|leaves these files out
+filter=|a rule. + takes them, - leaves them out
+filter-from=|rules from this file
+include-from=|only what's in this list
+exclude-from=|leaves out what's in this list
+files-from=|exactly the files in this list
+max-age=|only files that aren't older than this
+min-age=|only files that are older than this
+max-size=|only files that aren't larger than this
+min-size=|only files that are larger than this
+max-depth=|this many levels deep
+bwlimit=|at most this fast, like 1M
+fast-list|fewer requests, more memory
+delete-excluded|also deletes what's left out
+create-empty-src-dirs|also makes empty folders
+no-traverse|doesn't list everything there first
+config=|reads this config
+log-file=|writes the log here
+log-level=|how much is in the log
+stats=|says how far it is every this often
+retries=|tries again this many times
+vfs-cache-mode=|what's kept here while it's mounted. full is everything
+daemon|goes on in the background
+allow-other|other users can see it too
+R recursive|what's in the folders too
+]], subs = true, shared = true },
+  ['rclone copy'] = { 'copies files, and deletes nothing' },
+  ['rclone sync'] = { 'makes the second place the same as the first. also deletes files there' },
+  ['rclone bisync'] = { 'keeps both places the same' },
+  ['rclone move'] = { 'copies files and deletes them here' },
+  ['rclone mount'] = { 'a cloud shows up as a folder' },
+  ['rclone ls'] = { 'lists files with their sizes' },
+  ['rclone lsd'] = { 'lists folders' },
+  ['rclone lsf'] = { 'lists names, for scripts' },
+  ['rclone config'] = { 'which clouds it knows' },
+  ['rclone delete'] = { 'deletes the files, but not the folders' },
+  ['rclone purge'] = { 'deletes a folder and everything in it' },
+  ['rclone check'] = { 'compares two places' },
+  ['rclone size'] = { 'how large it is, and how many files' },
+  ['rclone serve'] = { 'offers files over http, webdav, sftp and others' },
+  aria2c = { 'downloads files over many connections, torrents too', [[
+x= max-connection-per-server=|this many connections to one server
+s= split=|in this many pieces
+k= min-split-size=|no piece is smaller than this
+j= max-concurrent-downloads=|this many files at the same time
+o= out=|the name of the file
+d= dir=|into this folder
+c continue?|goes on where it stopped
+i= input-file=|the addresses are in this file
+D daemon?|goes on in the background
+q quiet?|says nothing
+t= timeout=|gives up after this many seconds
+m= max-tries=|tries this many times
+header=|sends this header
+max-download-limit=|at most this fast for each file
+max-overall-download-limit=|at most this fast
+seed-time=|shares a torrent for this many minutes
+enable-rpc?|other programs can control it
+check-certificate=|false doesn't check the certificate
+allow-overwrite=|true starts over if the file is there
+auto-file-renaming=|false doesn't put a number behind the name
+file-allocation=|none doesn't fill the disk first
+summary-interval=|says how far it is every this many seconds
+console-log-level=|how much it says
+]] },
+  mail = { 'sends a mail', [[
+s=|the subject
+a=|with this file, or this header. it depends on the version
+c=|a copy to this address
+b=|a hidden copy to this address
+r=|who it comes from
+]] },
+  sendmail = { 'sends a mail', [[
+t|the addresses are in the mail itself
+i|a line with only a dot isn't the end
+-oi|a line with only a dot isn't the end
+f=|who it comes from
+F=|the name of who it comes from
+v|says more
+]] },
   curl = { 'gets or sends data by url', [[
 s silent|no progress and no errors
 S show-error|shows errors even with -s
@@ -3425,6 +3764,180 @@ description=|a description
   ['helm repo'] = { 'where charts come from', nil, subs = true, shared = true, also = 'helm' },
 
   -- packages
+  flatpak = { 'apps for linux that run on their own', [[
+user|only for this user
+system|for everybody on this computer
+y assumeyes|doesn't ask
+noninteractive|doesn't ask, and says less
+v verbose|says more
+or-update|updates it if it's there already
+reinstall|once more, even if it's there
+if-not-exists|only if it isn't there yet
+from|from a .flatpakref file
+bundle|from a file with everything in it
+app|only apps
+runtime?|what apps need to run. only that, or this one
+unused|what no app needs anymore
+delete-data|also deletes its data
+command=|starts this instead
+branch=|this branch, like stable
+filesystem=|the app also sees this folder
+share=|the app may use this, like network
+unshare=|the app may not use this
+socket=|the app may use this, like wayland
+device=|the app may use this device, like dri
+env=|sets a variable for the app
+columns=|only these columns
+show-location|where it is
+show-permissions|what it may do
+]], subs = true, shared = true },
+  ['flatpak install'] = { 'installs apps' },
+  ['flatpak run'] = { 'starts an app' },
+  ['flatpak update'] = { 'installs newer versions' },
+  ['flatpak uninstall'] = { 'removes apps' },
+  ['flatpak list'] = { "what's installed" },
+  ['flatpak info'] = { 'more about an app' },
+  ['flatpak remote-add'] = { 'adds a place to get apps from, like flathub' },
+  ['flatpak override'] = { 'changes what an app may do' },
+  ['flatpak build'] = { 'runs a command where an app gets built' },
+  snap = { 'apps for ubuntu and others', [[
+classic|it may use the whole system
+devmode|the walls around it only warn
+dangerous|a file from here, without a signature
+channel=|from this channel, like latest/edge
+stable|the version for everybody
+candidate|the next version
+beta|a version for testing
+edge|the newest, might be broken
+revision=|exactly this build
+purge|also deletes its data
+all|old versions too
+basename=|the name of the files
+remote|asks the store
+]], subs = true, shared = true },
+  ['snap install'] = { 'installs apps' },
+  ['snap remove'] = { 'removes apps' },
+  ['snap refresh'] = { 'installs newer versions' },
+  ['snap list'] = { "what's installed" },
+  ['snap connect'] = { 'allows an app to use something' },
+  ['snap run'] = { 'starts an app' },
+  choco = { 'packages for windows', [[
+y yes confirm|doesn't ask
+no-progress|without the bar
+version=|this version
+s= source=|from here
+f force|once more, even if it's there
+pre prerelease|also versions that aren't ready
+params= package-parameters=|settings for the package
+ia= install-arguments=|flags for the installer
+x86 forcex86|for 32 bits
+r limit-output|only what matters
+n name=|which setting
+ignore-checksums|doesn't check the files
+allow-downgrade|an older version is fine
+]], subs = true, shared = true },
+  ['choco install'] = { 'installs packages' },
+  ['choco upgrade'] = { 'installs newer versions' },
+  ['choco uninstall'] = { 'removes packages' },
+  ['choco list'] = { "what's installed" },
+  ['choco search'] = { 'looks for packages' },
+  winget = { 'packages for windows, from microsoft', [[
+e exact|exactly this name
+id=|the package with this id
+name=|the package with this name
+v= version=|this version
+s= source=|from here, like winget or msstore
+scope=|for one user or for the machine
+h silent|without windows that ask
+i interactive|with windows that ask
+accept-package-agreements|agrees to the license
+accept-source-agreements|agrees to the terms of the source
+all r recurse|everything there's a newer version of
+override=|flags for the installer
+l= location=|into this folder
+force|goes on anyway
+disable-interactivity|never asks
+a= architecture=|for this processor, like x64
+]], subs = true, shared = true },
+  ['winget install'] = { 'installs an app' },
+  ['winget upgrade'] = { 'installs newer versions, or lists them' },
+  ['winget uninstall'] = { 'removes an app' },
+  ['winget list'] = { "what's installed" },
+  ['winget search'] = { 'looks for apps' },
+  pkg = { 'packages for freebsd and termux', [[
+y yes|doesn't ask
+f force|goes on anyway
+q quiet|says less
+n dry-run|only says what it would do
+r= rootdir=|in this folder instead of /
+j= jail=|in this jail
+o= option=|a setting
+R= repo-conf-dir=|where it reads which servers there are
+]], subs = true, shared = true },
+  ['pkg install'] = { 'installs packages' },
+  ['pkg update'] = { 'gets the newest list of packages' },
+  ['pkg upgrade'] = { 'installs newer versions' },
+  ['pkg delete'] = { 'removes packages' },
+  zypper = { 'packages for suse', [[
+n non-interactive|doesn't ask
+gpg-auto-import-keys|trusts new keys by itself
+no-refresh|doesn't look for newer lists first
+q quiet|says less
+y no-confirm|doesn't ask
+no-recommends|only what it really needs
+l auto-agree-with-licenses|agrees to licenses
+f force|once more, even if it's there
+t= type=|what sort, like pattern
+allow-vendor-change|packages may come from somebody else
+]], subs = true, shared = true },
+  ['zypper install'] = { 'installs packages', [[
+n name|by name, not by what it offers
+]] },
+  ['zypper in'] = { 'installs packages', [[
+n name|by name, not by what it offers
+]] },
+  ['zypper remove'] = { 'removes packages', [[
+n name|by name, not by what it offers
+u clean-deps|also what only this one needed
+]] },
+  ['zypper refresh'] = { 'gets the newest lists of packages' },
+  ['zypper update'] = { 'installs newer versions' },
+  ['zypper dup'] = { 'goes to the next version of the system' },
+  ['zypper addrepo'] = { 'adds a place to get packages from' },
+  ['zypper search'] = { 'looks for packages' },
+  ['zypper clean'] = { 'deletes downloads' },
+  ['dpkg-query'] = { 'asks which debian packages are there', [[
+W show|shows packages
+f= showformat=|how each line looks, like ${Version}
+l list|lists packages
+L listfiles|the files of a package
+S search|which package a file belongs to
+s status|what it knows about a package
+]] },
+  ['dpkg-deb'] = { 'makes and opens .deb files', [[
+b build|makes one from a folder
+x extract|takes the files out
+X vextract|takes the files out, and lists them
+R raw-extract|takes everything out
+e control|takes out the infos and scripts
+c contents|what's in it
+I info|infos about it
+f field|only these infos, like Version
+Z=|how to pack it, like xz
+root-owner-group|every file belongs to root
+]] },
+  ['nix-channel'] = { 'where nix gets packages from', [[
+add==|adds a channel: its address, then a name
+remove=|removes a channel
+update|gets the newest
+list|lists them
+rollback|goes back to the one before
+]] },
+  ['nix-collect-garbage'] = { 'deletes what nothing needs anymore', [[
+d delete-old|also all older versions of the system
+delete-older-than=|also versions older than this, like 30d
+dry-run|only says what it would do
+]] },
   npm = { 'packages for javascript', [[
 g global|for the whole computer, not for this folder
 D save-dev|only needed for working on it
@@ -4148,6 +4661,197 @@ profile=|into this profile
 ]], subs = true, shared = true },
 
   -- building and running code
+  flutter = { 'makes apps for phones, computers and the web', [[
+d= device-id=|on this device
+v verbose|says more
+release|for users: fast, without the tools for finding mistakes
+debug|with the tools for finding mistakes
+profile|for measuring how fast it is
+flavor=|this variant of the app
+t= target=|starts with this file
+dart-define=|a value for the code
+dart-define-from-file=|values for the code from this file
+no-pub|doesn't get packages first
+split-per-abi|one apk for each processor
+target-platform=|for these processors
+obfuscate|hides the names in the code
+split-debug-info=|keeps the hidden names in this folder
+build-name=|the version people see
+build-number=|the number of the build
+no-codesign|doesn't sign it, for ios
+coverage|counts which lines the tests run
+machine|for other programs, as json
+web-port=|on this port
+web-hostname=|on this address
+platforms=|for these systems, like ios,android
+org=|whose app it is, like com.example
+template=|what to make, like app or plugin
+wasm|as webassembly
+no-fatal-infos|hints don't make it fail
+fatal-infos|hints make it fail
+fatal-warnings|warnings make it fail
+]], subs = true, shared = true },
+  ['flutter build'] = { 'builds the app' },
+  ['flutter run'] = { 'runs the app on a device' },
+  ['flutter test'] = { 'runs the tests', [[
+j= concurrency=|this many at the same time
+name=|only tests whose names fit this regex
+plain-name=|only tests with this in their names
+tags=|only tests with these tags
+exclude-tags=|not the tests with these tags
+r= reporter=|how it looks, like expanded or json
+update-goldens|saves new pictures to compare with
+]] },
+  ['flutter pub'] = { 'the packages of the app', [[
+major-versions|also to versions that might break something
+dry-run|only says what it would do
+f force|doesn't ask
+delete-conflicting-outputs|deletes files that are in the way, for build_runner
+json|as json
+]] },
+  ['flutter doctor'] = { "looks for what's missing on this computer" },
+  ['flutter analyze'] = { 'looks for mistakes in the code' },
+  ['flutter create'] = { 'starts a new app', [[
+t= template=|what to make, like app or plugin
+e empty|as little as possible
+s= sample=|from this example of the docs
+a= android-language=|kotlin or java
+project-name=|its name
+offline|without the internet
+overwrite|replaces files that are there
+]] },
+  ['flutter clean'] = { 'deletes what it built' },
+  ['flutter devices'] = { 'lists phones and other devices' },
+  ['flutter upgrade'] = { 'gets the newest flutter' },
+  ['flutter precache'] = { 'downloads its tools ahead' },
+  ['flutter config'] = { 'changes its settings' },
+  dart = { 'runs dart', [[
+define=|a value for the code
+D=|a value for the code
+enable-asserts|with assert
+fix|repairs what it can
+set-exit-if-changed|fails if a file isn't formatted
+o= output=|where the result goes
+fatal-infos|hints make it fail
+fatal-warnings|warnings make it fail
+]], subs = true, shared = true },
+  ['dart run'] = { 'runs a program', [[
+delete-conflicting-outputs|deletes files that are in the way, for build_runner
+]] },
+  ['dart pub'] = { 'the packages of a project', [[
+major-versions|also to versions that might break something
+dry-run|only says what it would do
+f force|doesn't ask
+delete-conflicting-outputs|deletes files that are in the way, for build_runner
+json|as json
+]] },
+  ['dart format'] = { 'formats code' },
+  ['dart analyze'] = { 'looks for mistakes in the code' },
+  ['dart compile'] = { 'makes a program out of it' },
+  ['dart test'] = { 'runs the tests', [[
+j= concurrency=|this many at the same time
+p= platform=|where they run, like vm or chrome
+n= name=|only tests whose names fit this regex
+N= plain-name=|only tests with this in their names
+t= tags=|only tests with these tags
+x= exclude-tags=|not the tests with these tags
+r= reporter=|how it looks, like expanded or json
+coverage=|counts which lines run, into this folder
+]] },
+  ['dart fix'] = { 'repairs what the analyzer finds', [[
+apply|really changes the files
+dry-run|only says what it would do
+]] },
+  pwsh = { 'runs powershell', [[
+-NoProfile -noprofile -nop|without your own settings
+-NonInteractive -noninteractive -noni|never asks
+-NoLogo -nologo -nol|without the lines at the start
+-NoExit -noexit -noe|stays open afterwards
+-File! -file! -f!|runs this script
+-Command! -command! -c!|runs this command
+-ExecutionPolicy= -executionpolicy= -ep= -ex= -exec=|which scripts may run. Bypass is all of them
+-EncodedCommand= -encodedcommand= -enc= -e=|a command in base64
+-WindowStyle= -windowstyle= -w=|its window, like Hidden
+-WorkingDirectory= -wd=|in this folder
+]] },
+  ['pkg-config'] = { 'which flags a library needs', [[
+cflags|the flags for the compiler
+libs|the flags for the linker
+cflags-only-I|only where the headers are
+libs-only-l|only the names of the libraries
+libs-only-L|only where the libraries are
+static|for a program that has everything in it
+modversion|the version of the library
+exists|says nothing, only whether it's there
+atleast-version=|only fine if it's at least this version
+variable=|the value of a variable, like prefix
+define-variable=|another value for a variable
+list-all|every library it knows
+print-errors|says what's wrong
+silence-errors|doesn't say what's wrong
+]] },
+  ['pre-commit'] = { 'runs checks in front of each commit', [[
+a all-files|on every file, not only on what changed
+files=|on these files
+t= hook-type=|for this moment, like commit-msg or pre-push
+hook-stage=|the checks for this moment
+install-hooks|downloads the checks right away
+f overwrite|instead of what's there
+s= source= from-ref=|what changed since this commit
+o= origin= to-ref=|what changed until this commit
+show-diff-on-failure|shows what a check changed
+c= config=|reads this file
+v verbose|says more
+color=|in color or not
+]], subs = true, shared = true },
+  ['pre-commit run'] = { 'runs the checks now' },
+  ['pre-commit install'] = { 'git runs the checks from now on' },
+  ['pre-commit uninstall'] = { "git doesn't run the checks anymore" },
+  ['pre-commit autoupdate'] = { 'newer versions of the checks' },
+  ['pre-commit clean'] = { 'deletes downloads' },
+  bats = { 'tests for shell scripts', [[
+r recursive|what's in the folders too
+f= filter=|only tests whose names fit this regex
+filter-tags=|only tests with these tags
+j= jobs=|this many at the same time
+F= formatter=|how it looks, like tap or junit
+t tap|as tap, lines with ok and not ok
+p pretty|easy to read
+T timing|with how long each one takes
+x trace|prints each line it runs
+c count|only how many tests there are
+o= output=|writes reports into this folder
+report-formatter=|how the report looks
+print-output-on-failure|what a command said if the test fails
+show-output-of-passing-tests|what it said if it's fine, too
+verbose-run|always what a command said
+no-tempdir-cleanup|keeps its files
+]] },
+  install_name_tool = { 'changes where a program looks for its libraries, on macs', [[
+change==|a library: from this name to that one
+id=|the name of the library itself
+rpath==|a folder to look in: from this one to that one
+add_rpath=|also looks for libraries here
+delete_rpath=|doesn't look here anymore
+]], one = true },
+  ['xcode-select'] = { "which xcode the terminal uses", [[
+p print-path|where it is
+s= switch=|uses this one
+install|asks to install the tools for the terminal
+r reset|the usual one again
+v|its version
+]] },
+  lldb = { 'looks into a running program', [[
+p= attach-pid=|the one with this number
+n= attach-name=|the one with this name
+w wait-for|waits until it starts
+c= core=|what was left of a crash
+o= one-line=|runs this command
+b batch|runs the commands and ends
+s= source=|runs the commands in this file
+k= one-line-on-crash=|runs this command if it crashes
+f= file=|looks at this program
+]] },
   make = { 'builds what the makefile says', [[
 j% jobs?|this many things at the same time. without a number, as many as it can
 C= directory=|in this folder
@@ -6056,6 +6760,368 @@ force|again, even if it's there
 ]] },
 
   -- the system
+  uptime = { "how long the computer is on, and how busy it is", [[
+p pretty|easier to read
+s since|since when
+]] },
+  whoami = { 'which user you are' },
+  who = { 'who is logged in', [[
+a all|everything
+b boot|when the computer started
+m|only you
+q count|only names, and how many
+H heading|with a first line
+u users|with how long they did nothing
+r runlevel|what the system does, on linux
+]] },
+  last = { 'who logged in, and when', [[
+n=|only this many lines
+f=|reads this file
+a hostlast|where from at the end
+x system|also when it started and stopped
+F fulltimes|the whole time
+i ip|addresses instead of names
+w|whole names
+]] },
+  screencapture = { 'takes a picture of the screen, on macs', [[
+c|into the clipboard
+i|you pick a part or a window
+w|only a window
+W|starts with picking a window
+s|only a part you pick
+x|without a sound
+o|without the shadow of the window
+C|with the mouse
+T=|after this many seconds
+t=|which sort of picture, like png
+R=|this part: x,y,width,height
+l=|the window with this number
+D=|this screen
+v|a video
+V=|a video of this many seconds
+g|with sound
+m|only the main screen
+P|opens it afterwards
+]] },
+  caffeinate = { 'keeps a mac awake', [[
+d|the screen too
+i|even if nobody does anything
+m|the disks too
+s|as long as it's plugged in
+u|as if somebody just did something
+t=|for this many seconds
+w=|until this process ends
+]], wrap = 0 },
+  diskutil = { 'the disks of a mac', nil, subs = true },
+  ['diskutil list'] = { 'lists disks and their parts' },
+  ['diskutil info'] = { 'more about a disk' },
+  ['diskutil eject'] = { 'throws a disk out' },
+  ['diskutil unmountDisk'] = { "takes a disk out of the system, so you can write to it" },
+  ['diskutil eraseDisk'] = { 'deletes everything on a disk and formats it' },
+  ['diskutil apfs'] = { 'the parts of a disk with apfs' },
+  softwareupdate = { 'updates of macos', [[
+l list|what there is
+i install|installs updates
+a all|all of them
+r recommended|only the important ones
+R restart|starts again if it has to
+install-rosetta|so programs for intel run
+agree-to-license|agrees to the license
+fetch-full-installer|downloads the whole macos
+full-installer-version=|this version of it
+]] },
+  networksetup = { 'the network settings of a mac', [[
+listallhardwareports|which network cards there are
+listallnetworkservices|which networks there are
+setdnsservers|which servers know the names
+getdnsservers|which servers know the names
+setairportpower|wifi on or off
+getairportnetwork|which wifi it's in
+setairportnetwork|goes into this wifi
+setwebproxy|sends web pages through this proxy
+getinfo|its address
+]], one = true },
+  scutil = { 'the settings of a mac', [[
+dns|which servers know the names
+proxy|which proxy
+get=|the name of the computer
+set==|another name for the computer
+nc|vpns
+]] },
+  pmset = { 'when a mac sleeps', [[
+g|what's set, or what keeps it awake
+a|always
+b|on battery
+c|plugged in
+]] },
+  sips = { 'changes pictures, on macs', [[
+Z= resampleHeightWidthMax=|no side is longer than this
+z== resampleHeightWidth==|this high and this wide
+s== setProperty==|changes this, like format png
+g= getProperty=|what this is, like pixelWidth
+o= out=|writes it here
+r= rotate=|turns it by this many degrees
+c== cropToHeightWidth==|cuts it to this height and width
+]] },
+  nvram = { 'what a mac remembers when it is off', [[
+p|everything
+d=|deletes this
+c|deletes everything
+x|as xml
+f=|reads it from this file
+]] },
+  sw_vers = { 'which macos it is', [[
+-productVersion --productVersion|the version, like 15.1
+-buildVersion --buildVersion|the number of the build
+-productName --productName|the name
+]] },
+  lsb_release = { 'which linux it is', [[
+a all|everything
+i id|who makes it
+r release|the version
+c codename|the name of the version, like jammy
+d description|name and version
+s short|only the value
+]] },
+  ['systemd-detect-virt'] = { 'whether this is a virtual machine or a container', [[
+c container|only containers
+v vm|only virtual machines
+q quiet|says nothing, only the exit code
+r chroot|whether it's in a chroot
+]] },
+  groupmod = { 'changes a group', [[
+n= new-name=|a new name
+g= gid=|a new number
+o non-unique|others may have the same number
+]] },
+  deluser = { 'removes a user', [[
+remove-home|also deletes the home folder
+remove-all-files|also deletes all other files of that user
+group|a group instead
+system|only if it's one of the system
+quiet|says less
+]] },
+  runuser = { 'runs a command as another user, only for root', [[
+u= user=|as this user
+l login|like a fresh login
+c= command=|runs this command
+s= shell=|with this shell
+m p preserve-environment|with your variables
+g= group=|with this group
+G= supp-group=|also with this group
+P pty|with a terminal of its own
+]] },
+  renice = { 'lets a running program go first, or last', [[
+n= priority=|how much. 19 is the nicest to others, -20 the least
+p= pid=|the process with this number
+u= user=|everything of this user
+g= pgrp=|this group of processes
+]] },
+  wsl = { 'linux inside of windows', [[
+l list|which ones there are
+v verbose|with their state and version
+o online|which ones you can get
+d= distribution=|in this linux
+u= user=|as this user
+e! exec!|runs this, without a shell
+cd=|in this folder
+shutdown|stops all of them
+t= terminate=|stops this one
+install|installs one
+update|gets the newest wsl
+status|which one is used
+s= set-default=|uses this one from now on
+set-version==|whether this one is version 1 or 2
+set-default-version=|new ones are version 1 or 2
+unregister=|deletes this one with everything in it
+export==|writes this one into a file
+import==|makes one from a file: name, then folder
+]] },
+  parted = { 'splits a disk into parts', [[
+s script|never asks
+a= align=|where parts may start. optimal is the fastest
+l list|every disk
+m machine|for other programs
+f fix|repairs what it can without asking
+]] },
+  fdisk = { 'splits a disk into parts', [[
+l list|lists disks and their parts
+u units?|counts in sectors
+]] },
+  blkid = { "which disks there are, their ids and what's on them", [[
+s= match-tag=|only this, like UUID
+o= output=|how it looks, like value or export
+t= match-token=|only disks with this, like TYPE=ext4
+L= label=|the disk with this name
+U= uuid=|the disk with this id
+p probe|looks at the disk itself
+]] },
+  mkfs = { 'formats a disk. everything on it is gone', [[
+t= type=|which sort, like ext4
+V verbose|says more
+]] },
+  ['mkfs.ext4'] = { 'formats a disk with ext4. everything on it is gone', [[
+L=|this name
+F|also if it doesn't look like a disk
+m=|keeps this many percent for root
+b=|how large a block is
+E=|more settings
+O=|switches features on or off. ^ is off
+N=|how many files fit
+i=|one file for this many bytes
+T=|for what sort of files
+U=|with this id
+d=|puts the files of this folder on it
+n|only says what it would do
+q|says less
+]] },
+  ['mkfs.vfat'] = { 'formats a disk with fat, for anything. everything on it is gone', [[
+F=|12, 16 or 32 bits
+n=|this name
+s=|how many sectors belong together
+S=|how large a sector is
+i=|with this id
+I|the whole disk, without parts
+]] },
+  fsck = { 'looks for mistakes on a disk', [[
+y|repairs them without asking
+n|only looks
+f|also if it seems fine
+a p|repairs what's safe
+A|every disk from /etc/fstab
+t=|only this sort, like ext4
+C?|shows how far it is
+]] },
+  tune2fs = { 'changes settings of an ext4 disk', [[
+l|lists them
+L=|another name
+m=|keeps this many percent for root
+c=|checks it after this many starts
+i=|checks it after this long
+O=|switches features on or off. ^ is off
+o=|how it gets mounted if nobody says it
+E=|more settings
+U=|another id
+j|with a journal
+]] },
+  losetup = { 'makes a file look like a disk', [[
+f find|the first number that's free
+P partscan|also looks for parts in it
+show|prints which one it took
+d= detach=|ends it
+D detach-all|ends all of them
+a all|every one in use
+l list|a list
+o= offset=|starts here in the file
+r read-only|only for reading
+sizelimit=|only this many bytes
+]] },
+  cryptsetup = { 'locks a disk with a password', [[
+type=|which sort, like luks2
+c= cipher=|how it's encrypted, like aes-xts-plain64
+s= key-size=|how many bits the key has
+h= hash=|which hash
+d= key-file=|the password is in this file
+q batch-mode|doesn't ask
+i= iter-time=|how many milliseconds a password takes
+pbkdf=|how the password turns into a key, like argon2id
+S= key-slot=|which place of the password
+allow-discards|tells the disk what's free
+label=|this name
+v verbose|says more
+y verify-passphrase|asks for the password twice
+]], subs = true, shared = true },
+  ['cryptsetup luksFormat'] = { 'sets a disk up. everything on it is gone' },
+  ['cryptsetup open'] = { 'opens a disk with its password' },
+  ['cryptsetup luksOpen'] = { 'opens a disk with its password' },
+  ['cryptsetup close'] = { 'locks it again' },
+  ['cryptsetup luksAddKey'] = { 'adds a password' },
+  ['cryptsetup luksDump'] = { "what's known about the disk" },
+  smartctl = { 'how healthy a disk is', [[
+a all|everything
+x xall|everything, and even more
+H health|only whether it's fine
+i info|which disk it is
+A attributes|the numbers it keeps
+t= test=|starts a test, like short or long
+l= log=|what it wrote down, like error or selftest
+d= device=|which sort of disk
+s= smart=|on or off
+scan|which disks there are
+j? json?|as json
+]] },
+  swapon = { 'uses a disk or file when memory runs out', [[
+a all|everything from /etc/fstab
+s summary|what's in use
+show?|what's in use
+p= priority=|which one goes first
+]] },
+  mkswap = { 'prepares a disk or file for swap', [[
+L= label=|this name
+U= uuid=|with this id
+f force|goes on anyway
+]] },
+  lsmod = { 'which parts of the kernel are loaded' },
+  rmmod = { 'takes a part out of the kernel', [[
+f force|even if it's in use
+v verbose|says more
+]] },
+  insmod = { 'loads a part of the kernel from a file' },
+  fuser = { 'who uses a file or port', [[
+k kill|ends them
+m= mount=|everything on this disk
+n= namespace=|what it is, like tcp for a port
+v verbose|with user and command
+i interactive|asks before it ends them
+s silent|says nothing
+a all|also files that nobody uses
+]] },
+  pstree = { 'which program started which', [[
+p show-pids|with their numbers
+a arguments|with what they were started with
+u uid-changes|with users
+s show-parents|also what's above
+h highlight-all|marks this one
+n numeric-sort|by number
+T hide-threads|without threads
+l long|whole lines
+A ascii|with plain signs
+]] },
+  htop = { 'what the computer is busy with', [[
+u= user=|only this user
+p= pid=|only these processes
+d= delay=|every this many tenths of a second
+s= sort-key=|by this column
+t tree|which one started which
+C no-color|without colors
+]] },
+  vmstat = { 'memory, disks and processor in numbers', [[
+s stats|a list of counts
+d disk|disks
+S= unit=|in k, K, m or M
+w wide|wider
+a active|memory that's in use and memory that isn't
+t timestamp|with the time
+n one-header|the first line only once
+]] },
+  iostat = { 'how busy the disks are', [[
+x|with more
+d|only disks
+c|only the processor
+k|in kilobytes
+m|in megabytes
+h human|sizes like 4.0K
+z|without disks that do nothing
+y|without the average since the start
+t|with the time
+p=|with the parts of a disk
+]] },
+  chkconfig = { 'which services start with the system, on old red hat', [[
+list|lists them
+add=|adds one
+del=|removes one
+level=|only for these levels
+]] },
   date = { 'prints the time', [[
 u utc universal|in utc
 d= date=|this time instead of now, on linux
@@ -7136,6 +8202,19 @@ U|with utf-8
 ]] },
 
   -- the shell itself
+  exit = { 'ends the shell. 0 means it went well' },
+  yes = { 'prints y again and again, for commands that ask' },
+  clear = { 'empties the terminal' },
+  getopt = { 'takes flags apart in scripts', [[
+o= options=|which letters there are. a : behind one takes a value
+l= longoptions= long=|which long names there are
+n= name=|who says what's wrong
+u unquoted|without quotes
+a alternative|long names may have one dash
+]] },
+  unalias = { 'forgets a short name', [[
+a|all of them
+]] },
   sh = { 'runs shell commands', [[
 c!|runs this
 s|reads commands from the input. what comes after it are arguments
@@ -7870,6 +8949,72 @@ runtime=|which language
 ]], subs = true, shared = true },
 
   -- pictures, sound, texts
+  brotli = { 'makes files smaller, mostly for websites', [[
+d decompress|unpacks
+k keep|keeps the file
+j rm|deletes the file afterwards
+f force|overwrites
+q= quality=|0 to 11. 11 is the smallest and slowest
+Z best|as small as it gets
+#|0 is the fastest, 9 is small
+o= output=|the file to write
+c stdout|prints it
+t test|only checks the file
+w= lgwin=|how far it looks back
+v verbose|says more
+n no-copy-stat|with new times and modes
+S= suffix=|another ending than .br
+]] },
+  say = { 'reads a text to you, on macs', [[
+v= voice=|with this voice. ? lists them
+r= rate=|this many words a minute
+o= output-file=|into this file
+f= input-file=|reads this file
+i interactive?|marks each word
+]] },
+  textutil = { 'turns word, rtf and html into each other, on macs', [[
+convert=|into this, like html or txt
+output=|the file to write
+stdout|prints it
+info|what's known about the file
+cat=|puts files together
+inputencoding=|which letters it has
+encoding=|which letters it gets
+]], one = true },
+  pbcopy = { 'puts what it reads into the clipboard, on macs' },
+  pbpaste = { 'prints the clipboard, on macs' },
+  ['xdg-open'] = { 'opens a file or address like a double click, on linux' },
+  xclip = { 'the clipboard, on linux', [[
+-selection= -sel=|which one. clipboard is ctrl+c, primary is what's marked
+-o -out|prints it
+-i -in|puts it in
+-t= -target=|what sort, like image/png
+-rmlastnl|without the last line end
+-d= -display=|on this screen
+]] },
+  xsel = { 'the clipboard, on linux', [[
+b clipboard|the one of ctrl+c
+p primary|what's marked
+i input|puts it in
+o output|prints it
+a append|adds to it
+c clear|empties it
+]] },
+  ['wl-copy'] = { 'puts what it reads into the clipboard, on wayland', [[
+p primary|for the middle button of the mouse
+n trim-newline|without the last line end
+o paste-once|only for one time
+c clear|empties it
+t= type=|what sort, like image/png
+f foreground|waits until something else is copied
+]] },
+  ['wl-paste'] = { 'prints the clipboard, on wayland', [[
+p primary|what's marked
+n no-newline|without a line end
+l list-types|which sorts it has
+t= type=|this sort, like image/png
+w& watch&|runs a command each time something is copied
+]] },
   ffmpeg = { 'changes videos and sound', [[
 i=|the input
 y|overwrites files without asking

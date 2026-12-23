@@ -12,7 +12,7 @@ some of what it knows:
 | `*/15 9-17 * * 1-5` | every 15 minutes from 09:00 to 17:45, monday to friday, and the next three runs |
 | `1767225600` | thu 2026-01-01 00:00:00 UTC, the same in your time zone, and how long ago that is |
 | `0640` | rw-r-----, and who can do what |
-| `tar -xzvf backup.tar.gz` | `x` takes the files out, `z` is for gzip, `v` prints each name and `f` says which archive. the same for `git`, `docker`, `curl` and 310 others |
+| `tar -xzvf backup.tar.gz` | `x` takes the files out, `z` is for gzip, `v` prints each name and `f` says which archive. the same for `git`, `docker`, `curl` and about 400 others |
 | `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
 | `name=${path##*/}` | the name at the end of the path, without the folders. `/home/ada/cat.jpg` turns into `cat.jpg` |
 | `SimpleDateFormat("YYYY-MM-dd")` | what each part is and what it writes, and that `YYYY` is wrong around new year |
