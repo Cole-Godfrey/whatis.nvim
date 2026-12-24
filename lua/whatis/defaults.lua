@@ -119,7 +119,6 @@ return {
   jumpoptions = 'clean',
   keymap = '',
   keymodel = '',
-  keywordprg = ':Man',
   langmap = '',
   langnoremap = true,
   langremap = false,

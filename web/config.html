@@ -29,7 +29,7 @@
     vim.opt_local.formatoptions:remove({ "r", "o" })
   end,
 })</pre>
-<p>the line comes from <a href="https://github.com/LunarVim/Neovim-from-scratch/blob/538590e84e0290a941a8f57967a261db67c18f47/lua/user/options.lua#L46">a config from 2021</a> that many people started with. today <a href="https://github.com/LunarVim/Neovim-from-scratch/blob/55d29f82613aeeb755cbd3c62c46b8c24e2045d4/lua/user/options.lua#L48">it has another line there</a>, but that one runs too early as well. <a href="vim-opt.html#letters">here's what all the letters do</a>.</p>
+<p>the line comes from <a href="https://github.com/LunarVim/Neovim-from-scratch/blob/538590e84e0290a941a8f57967a261db67c18f47/lua/user/options.lua#L46">a config from 2021</a> that many people started with. in 2022, <a href="https://github.com/LunarVim/Neovim-from-scratch/pulls?q=is%3Apr+formatoptions">six pull requests</a> tried to fix it there. today <a href="https://github.com/LunarVim/Neovim-from-scratch/blob/55d29f82613aeeb755cbd3c62c46b8c24e2045d4/lua/user/options.lua#L48">it has another line there</a>, but that one runs too early as well. <a href="vim-opt.html#letters">here's what all the letters do</a>.</p>
 <h2>3 of 4 configs have a line that does nothing</h2>
 <p>i looked at 2,477 neovim configs on github that changed in the last six months, and 1,872 have at least one. many are copied from other configs or left over from vim. it doesn't hurt, and some people keep these lines to have all their settings in one place.</p>
 <form>
