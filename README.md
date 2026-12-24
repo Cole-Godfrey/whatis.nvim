@@ -193,6 +193,8 @@ many lines in a neovim config do nothing, because neovim does the same without t
 
 `:Whatis config` puts all of them into the quickfix list, and `wat --config` prints them. it reads your whole config, so it knows when another file changes an option first, and it stays quiet about the options that lazyvim, astronvim or nvchad change. it never runs any of it.
 
+[3 of 4 configs on github have a line like that](https://cole-godfrey.github.io/whatis.nvim/config.html). you can check yours on that page too.
+
 ## in vs code
 
 ![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment next to 60 * 60 * 1000 says 30 minutes, and a quick fix writes 1 hour](.github/vscode.gif)

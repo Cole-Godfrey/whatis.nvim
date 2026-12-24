@@ -1,5 +1,5 @@
-// looks for wrong comments, date formats or schedules in a public repository. github sends the files straight to the browser
-import { Lua } from 'wasmoon-lua5.1'
+// looks for wrong comments, date formats or schedules in a public repository
+import { count, files, link, lua, make, read, why } from './repo.js'
 
 const form = document.querySelector('form')
 const field = form.querySelector('input')
@@ -14,14 +14,7 @@ const words = {
   days: { one: 'schedule', more: '', wrong: ['runs too often', 'run too often'] },
 }[sort]
 
-const make = (tag, ...children) => {
-  const node = document.createElement(tag)
-  node.append(...children)
-  return node
-}
-const count = (n, one) => `${n.toLocaleString('en')} ${one}${n === 1 ? '' : 's'}`
-
-const row = (url, path, lines, { row: at, lie }) => {
+const row = (repo, path, lines, { row: at, lie }) => {
   // a schedule can have its comment on the line above
   const shown = lines.slice(at - 1, lines[at - 1].includes(lie.value) ? at : at + 1).map((line) => line.trim().slice(0, 300))
   const code = make('td')
@@ -32,49 +25,32 @@ const row = (url, path, lines, { row: at, lie }) => {
     if (s < 0) code.append(line)
     else code.append(line.slice(0, s), make('mark', wrong), line.slice(s + wrong.length))
   }
-  const link = make('a', `${path.split('/').pop()}:${at}`)
-  link.href = `${url}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}#L${at}`
-  return make('tr', code, make('td', `${lie.text ?? lie.is}. `, link))
+  const place = make('a', `${path.split('/').pop()}:${at}`)
+  place.href = link(repo, path, at)
+  return make('tr', code, make('td', `${lie.text ?? lie.is}. `, place))
 }
 
-let engine, run = 0
-const load = async () => {
-  const lua = await Lua.create({ customWasmUri: 'lua.wasm' })
-  await lua.doString(await (await fetch('whatis.txt')).text())
-  return { wants: lua.global.get('wants'), check: lua.global.get('check') }
-}
-
+let run = 0
 const check = async (repo) => {
   const mine = ++run // a new one stops the last one
   found.replaceChildren()
   state.textContent = 'getting the list of files'
-  const answer = await fetch(`https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`)
-  if (answer.status === 404) return (state.textContent = `there's no public repository called ${repo}.`)
-  if (answer.status === 403 || answer.status === 429) return (state.textContent = 'github only lets you look at 60 repositories an hour like this. try again later.')
-  if (!answer.ok) return (state.textContent = `github says there's nothing in ${repo}.`)
-  const { wants, check } = await (engine ??= load())
-  const all = (await answer.json()).tree.filter((f) => f.type === 'blob' && f.size && f.size < 500_000 && wants(f.path, sort)).map((f) => f.path)
-  const paths = all.slice(0, most)
-  let next = 0, done = 0, right = 0, stopped = false
-  const work = async () => {
-    while (next < paths.length && !stopped && mine === run) {
-      const path = paths[next++]
-      const file = await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`)
-      if (file.status === 429) stopped = true
-      if (!file.ok) continue
-      const text = await file.text()
-      if (mine !== run) return
-      if (!text.slice(0, 8000).includes('\0')) {
-        const said = JSON.parse(check(path, text, sort))
-        right += said.right
-        const lines = said.finds.length ? text.split(/\r?\n/) : []
-        for (const find of said.finds) found.append(row(`https://github.com/${repo}`, path, lines, find))
-      }
-      done++
-      state.textContent = `${count(done, 'file')} of ${paths.length.toLocaleString('en')}`
+  const paths = await files(repo)
+  const global = await lua()
+  const wants = global.get('wants'), look = global.get('check')
+  const all = paths.filter((path) => wants(path, sort))
+  let done = 0, right = 0
+  await read(repo, all.slice(0, most), (path, text) => {
+    if (mine !== run) return false
+    if (!text.slice(0, 8000).includes('\0')) {
+      const said = JSON.parse(look(path, text, sort))
+      right += said.right
+      const lines = said.finds.length ? text.split(/\r?\n/) : []
+      for (const find of said.finds) found.append(row(repo, path, lines, find))
     }
-  }
-  await Promise.all(Array.from({ length: 60 }, work))
+    done++
+    state.textContent = `${count(done, 'file')} of ${Math.min(all.length, most).toLocaleString('en')}`
+  })
   if (mine !== run) return
   const wrong = found.children.length
   const looked = done < all.length ? `the first ${count(done, 'file')} of ${all.length.toLocaleString('en')} have` : `${count(done, 'file')} ${done === 1 ? 'has' : 'have'}`
@@ -88,7 +64,7 @@ const start = () => {
   if (!owner) return (state.textContent = 'type it like owner/name.')
   const repo = `${owner}/${name.replace(/\.git$/, '')}`
   history.replaceState(null, '', `#${repo}`)
-  check(repo).catch(() => (state.textContent = "that didn't work. are you online?"))
+  check(repo).catch((error) => (state.textContent = why(error)))
 }
 
 form.addEventListener('submit', (event) => {

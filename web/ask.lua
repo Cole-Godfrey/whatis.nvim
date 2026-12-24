@@ -1,5 +1,6 @@
 local whatis = require('whatis')
 local checker = require('whatis.check')
+local config = require('whatis.config')
 
 -- what the page calls. one line gets answers, and several lines get a note each
 function ask(text)
@@ -23,4 +24,26 @@ function check(path, text, sort)
     return (find.lie.days and 'days' or find.lie.text and 'dates' or 'comments') == sort
   end, all)
   return vim.json.encode({ finds = finds, right = sort == 'dates' and dates or sort == 'days' and days or right - dates - days })
+end
+
+-- what the page about neovim configs calls, with all files of one config as json
+function is_config(path)
+  return config.is_config(path)
+end
+function idle(files)
+  local list = vim.json.decode(files)
+  for _, file in ipairs(list) do
+    file.lines = vim.split(file.text, '\r?\n')
+  end
+  local found, finds = config.check(list), {}
+  for _, file in ipairs(list) do
+    for _, find in ipairs(found[file.path]) do
+      local line = file.lines[find.row]
+      finds[#finds + 1] = {
+        path = file.path, row = find.row, text = find.text, fix = find.fix,
+        before = line:sub(1, find.s - 1), code = line:sub(find.s, find.e), after = line:sub(find.e + 1),
+      }
+    end
+  end
+  return vim.json.encode(finds)
 end

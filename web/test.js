@@ -32,4 +32,13 @@ const names = answers?.[0].rows.map(([name]) => name).join(' ')
 const right = names === 'docker run --rm ls -l'
 if (!right) console.log('FAIL docker run over three lines', names)
 
-process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right ? 0 : 1
+// a neovim config, with all files at once
+const files = [
+  { path: 'init.lua', text: "vim.opt.hlsearch = true\nvim.opt.number = true\nvim.cmd [[set formatoptions-=cro]] -- TODO: this doesn't seem to work\nvim.opt.wrap = true\n" },
+  { path: 'lua/a.lua', text: 'vim.opt.wrap = false\n' },
+]
+const finds = JSON.parse(lua.global.get('idle')(JSON.stringify(files))).map(({ path, row, before, code, after, fix }) => [path, row, before + '|' + code + '|' + after, !!fix].join(' '))
+const idle = finds.join('\n') === "init.lua 1 |vim.opt.hlsearch = true| false\ninit.lua 3 vim.cmd [[|set formatoptions-=cro|]] -- TODO: this doesn't seem to work true"
+if (!idle) console.log('FAIL neovim config', finds)
+
+process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && idle ? 0 : 1

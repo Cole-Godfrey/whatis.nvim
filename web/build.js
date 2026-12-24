@@ -13,7 +13,7 @@ const code = await bundle(/(cli|graph|look|server|stdio)\.lua$/) + await read('a
 await writeFile('site/whatis.txt', code)
 
 await build({
-  entryPoints: ['page.js', 'check.js'],
+  entryPoints: ['page.js', 'check.js', 'config.js'],
   outdir: 'site',
   bundle: true,
   minify: true,
@@ -24,9 +24,10 @@ await build({
   banner: { js: `/*\nlua.wasm is lua 5.1, copyright (c) 1994-2012 lua.org, puc-rio, and comes with wasmoon-lua5.1. both have this license:\n\n${await read('node_modules/wasmoon-lua5.1/LICENSE')}*/` },
 })
 await copyFile('node_modules/wasmoon-lua5.1/dist/liblua5.1.wasm', 'site/lua.wasm')
-for (const file of ['index.html', 'comments.html', 'years.html', 'monthly.html', 'page.css', 'list.js', 'icon.svg', 'card.png', 'comments.png', 'years.png', 'monthly.png', 'scaladex.png', 'indexnow.txt']) await copyFile(file, 'site/' + file)
+for (const file of ['index.html', 'comments.html', 'years.html', 'monthly.html', 'config.html', 'page.css', 'list.js', 'icon.svg', 'card.png', 'comments.png', 'years.png', 'monthly.png', 'config.png', 'scaladex.png', 'indexnow.txt']) await copyFile(file, 'site/' + file)
 await copyFile('../.github/demo.gif', 'site/neovim.gif')
 await copyFile('../.github/tmux.gif', 'site/tmux.gif')
+await copyFile('../.github/config.gif', 'site/config.gif')
 
 // the page with all well-known numbers, in the order and sections of the lists
 const lua = await Lua.create()

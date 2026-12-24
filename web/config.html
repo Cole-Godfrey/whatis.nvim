@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>481 neovim configs have a line with the comment "this doesn't seem to work"</title>
+<meta name="description" content="why set formatoptions-=cro does nothing in a neovim config, what works instead, and other lines that do nothing. 3 of 4 configs have one, and you can check yours.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; style-src 'self'; img-src 'self'">
+<meta property="og:title" content="481 neovim configs have a line with the comment &quot;this doesn't seem to work&quot;">
+<meta property="og:description" content="why it does nothing, what works instead, and other lines that do nothing. 3 of 4 configs have one, and you can check yours.">
+<meta property="og:image" content="https://cole-godfrey.github.io/whatis.nvim/config.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cole-godfrey.github.io/whatis.nvim/config.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="config.js"></script>
+</head>
+<body>
+<header>
+  <a href="./">whatis</a>
+  <a class="action" href="https://github.com/Cole-Godfrey/whatis.nvim#lines-that-do-nothing">get it for neovim</a>
+</header>
+<main class="list">
+<h1>481 neovim configs have a line with the comment "this doesn't seem to work"</h1>
+<pre class="wrap">vim.cmd [[set formatoptions-=cro]] -- TODO: this doesn't seem to work</pre>
+<p>the comment is right. this should stop neovim from starting a new line with <code>--</code> too when you press enter in a comment. <code>r</code> and <code>o</code> do that, but neovim only adds them later, with its settings for the type of file you open. when your config runs, they aren't in there yet, so nothing gets taken out. this works:</p>
+<pre>vim.api.nvim_create_autocmd("FileType", {
+  callback = function()
+    vim.opt_local.formatoptions:remove({ "r", "o" })
+  end,
+})</pre>
+<p>the line comes from <a href="https://github.com/LunarVim/Neovim-from-scratch/blob/538590e84e0290a941a8f57967a261db67c18f47/lua/user/options.lua#L46">a config from 2021</a> that many people started with. today <a href="https://github.com/LunarVim/Neovim-from-scratch/blob/55d29f82613aeeb755cbd3c62c46b8c24e2045d4/lua/user/options.lua#L48">it has another line there</a>, but that one runs too early as well. <a href="vim-opt.html#letters">here's what all the letters do</a>.</p>
+<h2>3 of 4 configs have a line that does nothing</h2>
+<p>i looked at 2,477 neovim configs on github that changed in the last six months, and 1,872 have at least one. many are copied from other configs or left over from vim. it doesn't hurt, and some people keep these lines to have all their settings in one place.</p>
+<form>
+  <label for="config">check yours. type a repository on github, or paste your init.lua</label>
+  <div><textarea id="config" rows="1" placeholder="owner/name" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><button class="action">check</button></div>
+  <p id="state" role="status">github sends the files straight to your browser, and what you paste stays there too.</p>
+</form>
+<table id="found"></table>
+<p id="after" hidden>in neovim, <a href="https://github.com/Cole-Godfrey/whatis.nvim#lines-that-do-nothing">these turn gray while you edit your config</a>, and <code>gra</code> deletes them.</p>
+<div class="groups">
+<section>
+<h2>the default since the first neovim</h2>
+<p>vim does these differently, so they're in many old vimrcs. neovim has done them on its own since its first release in 2015.</p>
+<ul class="counts">
+<li><b>665</b> <span><code>vim.opt.incsearch = true</code></span></li>
+<li><b>572</b> <span><code>vim.opt.autoindent = true</code></span></li>
+<li><b>510</b> <span><code>vim.opt.hlsearch = true</code></span></li>
+<li><b>272</b> <span><code>vim.opt.autoread = true</code></span></li>
+<li><b>209</b> <span><code>vim.opt.smarttab = true</code></span></li>
+<li><b>199</b> <span><code>vim.opt.wildmenu = true</code></span></li>
+<li><b>193</b> <span><code>vim.opt.encoding = "utf-8"</code></span></li>
+<li><b>180</b> <span><code>vim.opt.backspace = "indent,eol,start"</code></span></li>
+<li><b>131</b> <span><code>vim.opt.laststatus = 2</code></span></li>
+<li><b>79</b> <span><code>set nocompatible</code></span></li>
+</ul>
+</section>
+<section>
+<h2>the default since a later one</h2>
+<p>these were like in vim at first, and neovim changed them in one of the next versions.</p>
+<ul class="counts">
+<li><b>167</b> <span><code>syntax on</code> <small>since 2016</small></span></li>
+<li><b>163</b> <span><code>filetype plugin indent on</code> <small>since 2016</small></span></li>
+<li><b>130</b> <span><code>vim.opt.showcmd = true</code> <small>since 0.2 in 2017</small></span></li>
+<li><b>99</b> <span><code>vim.opt.ruler = true</code> <small>since 0.2 in 2017</small></span></li>
+<li><b>32</b> <span><code>vim.opt.belloff = "all"</code> <small>since 0.2 in 2017</small></span></li>
+<li><b>296</b> <span><code>vim.opt.hidden = true</code> <small>since 0.6 in 2021</small></span></li>
+<li><b>81</b> <span><code>vim.opt.inccommand = "nosplit"</code> <small>since 0.6 in 2021</small></span></li>
+<li><b>66</b> <span><code>nnoremap Y y$</code> <small>since 0.6 in 2021</small></span></li>
+<li><b>29</b> <span><code>vim.opt.joinspaces = false</code> <small>since 0.6 in 2021</small></span></li>
+</ul>
+</section>
+<section>
+<h2>the same in vim</h2>
+<p>neither of the two needs these. the one with <code>maplocalleader</code> is in the <a href="https://lazy.folke.io/installation">instructions of lazy.nvim</a>, but it's a backslash without that too.</p>
+<ul class="counts">
+<li><b>578</b> <span><code>vim.opt.backup = false</code></span></li>
+<li><b>352</b> <span><code>vim.g.maplocalleader = "\\"</code></span></li>
+<li><b>209</b> <span><code>vim.opt.wrap = true</code></span></li>
+<li><b>191</b> <span><code>vim.opt.foldenable = true</code></span></li>
+<li><b>116</b> <span><code>vim.opt.cmdheight = 1</code></span></li>
+<li><b>114</b> <span><code>vim.opt.errorbells = false</code></span></li>
+<li><b>92</b> <span><code>vim.opt.relativenumber = false</code></span></li>
+<li><b>87</b> <span><code>vim.opt.spell = false</code></span></li>
+<li><b>83</b> <span><code>vim.opt.conceallevel = 0</code></span></li>
+<li><b>79</b> <span><code>vim.opt.foldcolumn = "0"</code></span></li>
+</ul>
+</section>
+<section>
+<h2>in vim.keymap.set</h2>
+<p><code>vim.keymap.set</code> ignores <code>noremap</code>. it makes mappings like that anyway, and only <code>remap = true</code> changes it. so the 35 configs with <code>false</code> don't get what they want.</p>
+<ul class="counts">
+<li><b>758</b> <span><code>{ noremap = true }</code></span></li>
+<li><b>35</b> <span><code>{ noremap = false }</code></span></li>
+</ul>
+</section>
+<section>
+<h2>in vim.diagnostic.config</h2>
+<p>these are what it does without them.</p>
+<ul class="counts">
+<li><b>281</b> <span><code>underline = true</code></span></li>
+<li><b>257</b> <span><code>update_in_insert = false</code></span></li>
+<li><b>149</b> <span><code>signs = true</code></span></li>
+<li><b>61</b> <span><code>virtual_lines = false</code></span></li>
+</ul>
+</section>
+<section>
+<h2>neovim doesn't need these at all</h2>
+<p>new files are utf-8 without the first one, and it doesn't change the others. the options with <code>t_</code> and python 2 are gone, and <code>vim.opt.syntax</code> is only for one buffer.</p>
+<ul class="counts">
+<li><b>169</b> <span><code>vim.opt.fileencoding = "utf-8"</code></span></li>
+<li><b>60</b> <span><code>set t_Co=256</code></span></li>
+<li><b>47</b> <span><code>vim.opt.syntax = "on"</code></span></li>
+<li><b>46</b> <span><code>scriptencoding utf-8</code></span></li>
+<li><b>38</b> <span><code>vim.g.loaded_python_provider = 0</code></span></li>
+</ul>
+</section>
+</div>
+<h2>how i counted</h2>
+<p>github's search gave me 6,461 repositories with a neovim config that changed after june 23, 2026. i took 3,000 of them at random, and 2,477 have an init.lua or init.vim. the numbers above say how many of these have a line, whichever way it's written, like <code>set incsearch</code> or <code>vim.o.incsearch = true</code>.</p>
+<p>the checker only reads the files and never runs them. a line only counts if no other line or file of the config changes the option first, and if lazyvim, astronvim or nvchad change it, it doesn't count either. i also tried about 17,000 lines in neovim 0.10, 0.11, 0.12 and 0.13. every line that it calls useless did nothing there.</p>
+<p>the 481 are from github's code search and not from this sample. it knows 531 repositories with that line, not counting forks, and in the others it's commented out or looks a little different.</p>
+<h2>the same in neovim</h2>
+<p><a href="https://github.com/Cole-Godfrey/whatis.nvim">whatis.nvim</a> is a plugin that tells you what a value under your cursor means, like a cron schedule, a file mode or a magic number. it also shows these lines while you edit your config, and <code>gra</code> deletes them or writes what works.</p>
+<img class="wide" src="config.gif" width="1560" height="410" loading="lazy" alt="options.lua in neovim. five lines are gray, like opt.hlsearch = true with the note &quot;neovim does this anyway&quot;, and so is a noremap = true. gra deletes all of these at once, and turns set formatoptions-=cro into an autocommand">
+</main>
+</body>
+</html>

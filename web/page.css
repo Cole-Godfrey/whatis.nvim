@@ -117,8 +117,8 @@ footer a { white-space: nowrap; }
 code { font: .9em var(--mono); white-space: nowrap; }
 .list input { max-width: 62ch; }
 form div { display: flex; gap: 8px; max-width: 62ch; }
-form input { flex: 1; min-width: 0; }
-form button { border: 0; cursor: pointer; font-family: inherit; }
+form input, form textarea { flex: 1; min-width: 0; }
+form button { max-height: 55px; border: 0; cursor: pointer; font-family: inherit; }
 form p { margin-top: 10px; color: var(--muted); }
 [hidden] { display: none; }
 .list nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 20px; font-size: 14px; }
@@ -136,10 +136,22 @@ summary { margin: 48px 0 8px; font-size: 18px; font-weight: 600; cursor: pointer
 .long { white-space: normal; overflow-wrap: anywhere; }
 
 .list pre { max-width: 74ch; margin-top: 12px; padding: 12px 16px; overflow-x: auto; border-radius: 6px; background: var(--surface); font: 14px/1.6 var(--mono); }
+.list .wrap { white-space: pre-wrap; }
 .letters { display: grid; grid-template-columns: fit-content(10em) minmax(0, 1fr); gap: 6px 24px; max-width: 80ch; margin-top: 10px; padding: 0; }
 .letters li { display: contents; }
 .letters b { font: 14px/24px var(--mono); overflow-wrap: anywhere; }
 @media (min-width: 861px) { .list .options td:first-child { width: 34%; } }
+
+/* how many configs have each line */
+.groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 72px; }
+.groups p { max-width: 62ch; }
+.counts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin-top: 14px; padding: 0; }
+.counts li { display: contents; }
+.counts span { overflow-wrap: anywhere; }
+.counts b { color: var(--muted); font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+.counts code { line-height: 24px; white-space: normal; }
+.counts small { margin-left: 8px; }
+.list > img.wide { max-width: 1060px; }
 
 /* the days of a month */
 .calendar { display: block; width: 100%; max-width: 510px; margin-top: 18px; font-size: 15px; }
@@ -160,6 +172,7 @@ summary { margin: 48px 0 8px; font-size: 18px; font-weight: 600; cursor: pointer
   h1 { font-size: 20px; }
   article h2 { font-size: 23px; }
   .plugin { display: block; padding: 40px 0; }
+  .groups { display: block; }
   .plugin img { margin-top: 24px; }
   dl div { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
   #examples button { padding: 11px 0; }
