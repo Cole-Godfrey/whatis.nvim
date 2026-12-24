@@ -133,6 +133,44 @@ local function signal(text, ctx)
   return { title = 'signal', short = name .. ', ' .. words, rows = rows }
 end
 
+local function mac_signal(text)
+  local name = list('mac_signals')[tonumber(text)]
+  for _, entry in pairs(name and list('signals') or {}) do
+    if entry[1] == name then
+      return { title = 'signal', short = name .. ', ' .. entry[2], rows = { { 'name', name }, { 'means', entry[2] } } }
+    end
+  end
+end
+
+-- what a shell prints when a program gets one: "zsh: killed", "Bus error: 10" or "Segmentation fault (core dumped)"
+local endings = {
+  ['segmentation fault'] = 'sigsegv', ['bus error'] = 'sigbus', abort = 'sigabrt', aborted = 'sigabrt', ['abort trap'] = 'sigabrt', killed = 'sigkill', terminated = 'sigterm', hangup = 'sighup',
+  ['trace trap'] = 'sigtrap', ['trace/bpt trap'] = 'sigtrap', ['trace/breakpoint trap'] = 'sigtrap', ['floating point exception'] = 'sigfpe',
+  ['illegal instruction'] = 'sigill', ['illegal hardware instruction'] = 'sigill', ['bad system call'] = 'sigsys', ['invalid system call'] = 'sigsys',
+}
+local codesigning = {
+  ['1'] = "the program's signature isn't valid",
+  ['2'] = "a part of the program doesn't fit its signature, often because the file was replaced while macos still knew the old one",
+  ['4'] = 'apple only allows other programs to start this one',
+}
+local ending_words = {
+  sigkill = 'the system or somebody ended it at once, often because memory ran out. on macs also because its signature is broken',
+  sigtrap = 'a check in the program failed, like nil behind a ! in swift, or it reached a breakpoint',
+}
+local function ending(text)
+  local words, number = text:lower():match('^(.-):? ?(%d*)$')
+  local name = endings[(words:gsub(' ?%(core dumped%)$', ''))]
+  if not name or number ~= '' and list('mac_signals')[tonumber(number)] ~= name then
+    return
+  end
+  for _, entry in pairs(list('signals')) do
+    if entry[1] == name then
+      local means = ending_words[name] or entry[2]
+      return { title = 'signal', short = name .. ', ' .. means, rows = { { 'name', name }, { 'means', means } } }
+    end
+  end
+end
+
 local function signals(text)
   if #text ~= 16 then
     return
@@ -332,6 +370,15 @@ return {
     { { 'sig=' }, '%f[%w]sig=()%d%d?()%f[%W]', signal },
     { { 'returncode' }, 'returncode%s*[!=]=%s*%-()%d%d?()%f[^%w.]', signal },
     { { 'wtermsig(' }, 'wtermsig%([^)]*%)%s*[!=]=%s*()%d%d?()%f[^%w.]', signal },
+    { { 'fault: 11', 'trap: ', 'killed: 9', 'error: 10', 'instruction: 4', 'terminated: 15', 'exception: 8', 'hangup: 1', 'call: 12' }, '%f[%a]()%l[%l/ ]-: %d%d?()%f[^%w.]', ending },
+    { { 'zsh: ' }, 'zsh: ()%l[%l ]-()%s%s', ending },
+    { { 'zsh: ' }, 'zsh: ()%l[%l ]*%l()%s*$', ending },
+    { { 'zsh: killed' }, 'zsh: ()killed()%s%f[^%s]', ending },
+    { { 'core dumped' }, '%f[%a]()%l[%l/ ]- %(core dumped%)()', ending },
+    { { 'namespace signal' }, 'namespace signal, code ()%d%d?()%f[^%w.]', mac_signal },
+    { { 'namespace codesigning' }, 'namespace codesigning, code 0?x?()%d()%f[^%w.]', function(text)
+      return answer('why macos ended it', codesigning[text])
+    end },
     { { 'sig', 'shdpnd' }, '%f[%w]s[ih][gd][qpbics][ngl][dktgn]:%s*()%x+()%f[%W]', signals },
   }),
   kind('log level', {
@@ -357,4 +404,14 @@ return {
     end },
   }),
   exit,
+  {
+    name = 'signal',
+    rank = 0,
+    find = function(line, _, ctx)
+      if ctx.asked and endings[line:lower()] then
+        return 1, #line
+      end
+    end,
+    explain = ending,
+  },
 }

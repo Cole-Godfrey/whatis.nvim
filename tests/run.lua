@@ -695,7 +695,44 @@ says('NVRM: Xid (PCI:0000:3b:00): 79, pid=1234', '79', 'the gpu is gone from the
 says('npm ERR! code ERESOLVE', 'ERESOLVE', "two packages need versions of a third one that don't go together")
 says('1062', '1062', "there's already a row with this value", asked)
 says('-34018', '-34018', 'an entitlement is missing, often because the app is signed wrong', asked)
-for _, line in ipairs({ '"zip_code": "23505"', 'P2002', 'version 5.7.1', 'EXAMPLE_ENOENT', 'STATE_ERRNO = 5', 'x = -3', 'port 1006', 'err_code = -3', 'the Xid (2): x' }) do
+says('The operation couldn’t be completed. (OSStatus error -10814.)', '-10814', 'no app for that')
+says('an unexpected error occurred (error code -36)', '-36', 'name: ioErr')
+says('-43', '-43', "the file doesn't exist", asked)
+says('-22', '-22', 'name: EINVAL', asked)
+says('-22', '-22', nil)
+says('Error Domain=NSCocoaErrorDomain Code=260 "x"', '260', 'name: NSFileReadNoSuchFileError')
+says('Error Domain=NSCocoaErrorDomain Code=3840 "x"', '3840', "the json or plist isn't valid, often it's html or empty")
+says('(Cocoa error 134100.)', '134100', 'the model has changed since the database was made, so it needs a migration')
+says('Error Domain=NSPOSIXErrorDomain Code=61 "x"', '61', 'name: ECONNREFUSED')
+says('(kCFStreamErrorDomainSSL, -9802)', '-9802', 'the other side stopped the encrypted connection')
+says('IOServiceOpen returned 0xe00002c5', '0xe00002c5', 'signed: -536870203')
+says('ret = -536870203', '-536870203', 'hex: 0xe00002c5')
+says('Failed to verify code signature of x.app : 0xe8008015', '0xe8008015', 'no provisioning profile on the device fits this app')
+says('case errSecItemNotFound:', 'errSecItemNotFound', 'number: -25300')
+says('if (kr == kIOReturnExclusiveAccess)', 'kIOReturnExclusiveAccess', 'another program has the device')
+says('catch NSURLErrorTimedOut', 'NSURLErrorTimedOut', 'took too long')
+says('Exception Type:  EXC_BREAKPOINT (SIGTRAP)', 'EXC_BREAKPOINT', 'a check in the program failed. in swift often nil behind a ! or an index out of range')
+says('KERN_INVALID_ADDRESS at 0x0000000000000010', 'KERN_INVALID_ADDRESS', 'the program used a pointer that is nil or null, so close to zero there is never any memory')
+says('KERN_INVALID_ADDRESS at 0x00000001dead0010', 'KERN_INVALID_ADDRESS', "there's no memory at that address")
+says('bash: line 1: 85114 Bus error: 10           ./app', 'Bus error: 10', 'name: sigbus')
+says('zsh: killed     ./app', 'killed', 'name: sigkill')
+says('[1]    12345 segmentation fault (core dumped)  ./app', 'segmentation fault (core dumped)', 'name: sigsegv')
+says('Segmentation fault', 'Segmentation fault', 'name: sigsegv', asked)
+says('Namespace SIGNAL, Code 10 Bus error: 10', '10', 'name: sigbus')
+says('Hardware Model:      iPhone17,1', 'iPhone17,1', 'iphone 16 pro')
+says('mac15,7', 'mac15,7', 'macbook pro 16 inch, nov 2023', asked)
+says('（com.apple.AuthenticationServices.AuthorizationError错误1000。）', '1000', 'name: ASAuthorizationErrorUnknown')
+says('Error Domain=com.apple.LocalAuthentication Code=-6 "x"', '-6', 'no face id or touch id, or the app may not use it')
+says('（NSURLErrorDomain错误-1200。）', '-1200', "the encrypted connection didn't work")
+says('PKInstallErrorDomain Code=100 because of NSPOSIXErrorDomain Code=30', '30', 'name: EROFS')
+says('Error Domain=NSOSStatusErrorDomain Code=560557684 "x"', '560557684', 'name: AVAudioSessionErrorCodeCannotInterruptOthers')
+says('x509: OSStatus -26276', '-26276', "an error inside of macos' security code. in a sandbox often because the part that checks certificates (trustd) can't be reached")
+says('catch URLError.timedOut {', 'URLError.timedOut', 'number: -1001')
+says('Namespace CODESIGNING, Code 2 Invalid Page', '2', "a part of the program doesn't fit its signature, often because the file was replaced while macos still knew the old one")
+says('zsh: killed ./app', 'killed', 'name: sigkill')
+says('com.apple.quarantine: 0083;5f8c1a3e;Google\\x20Chrome;BA32B1F6-6A0C-4E3C-9B0B-0C9F1C6B9C5D', '0083;5f8c1a3e;Google\\x20Chrome;BA32B1F6-6A0C-4E3C-9B0B-0C9F1C6B9C5D', 'with: Google Chrome')
+says('xattr -d com.apple.quarantine x.app', 'com.apple.quarantine', 'the file was downloaded, so macos asks before opening it for the first time')
+for _, line in ipairs({ '"zip_code": "23505"', 'P2002', 'version 5.7.1', 'EXAMPLE_ENOENT', 'STATE_ERRNO = 5', 'x = -3', 'port 1006', 'err_code = -3', 'the Xid (2): x', 'Unknown error: 10', 'the job was killed: 9 times', 'zsh: command not found: foo', 'draw(mac1,2)', 'com.apple.finder', 'x = 0xe0000fff', 'the keychain (keychain.go:57-58)', 'zsh: permission denied: ./x', 'PKInstallErrorDomain Code=100' }) do
   says(line)
 end
 says('if (e.code === 1006) connect()', '1006', 'the connection broke without a goodbye, often a proxy with a timeout or a server that crashed')
@@ -820,7 +857,10 @@ says('oid 2.5.4.3', '2.5.4.3', 'commonName, the name, often a domain')
 says('version 1.2.3.4.5', nil)
 
 -- the long lists are written by hand, so this looks for slips
-for name, lists in pairs({ errors = require('whatis.errors'), lints = require('whatis.lints') }) do
+local error_lists = vim.tbl_extend('error', {}, require('whatis.errors'))
+error_lists = vim.tbl_extend('error', error_lists, error_lists.domains)
+error_lists.domains = nil
+for name, lists in pairs({ errors = error_lists, lints = require('whatis.lints') }) do
   local wrong = {}
   for list, entries in pairs(lists) do
     for code, entry in pairs(entries) do

@@ -265,13 +265,17 @@ up on |K| and doesn't get a note.
     date format       what %Y-%m-%d, yyyy-MM-dd, YYYY-MM-DD and 2006-01-02 write,
                       for strftime, java, swift, moment, .net, php, go and
                       databases, and what's likely wrong in one
+    device            iPhone17,1 and MacBookPro18,3 in crash reports and logs
+    downloaded file   0081;66b2c3d4;Safari; from com.apple.quarantine on macs
     duration          PT1H30M, 720h, 5 * 60 * 1000, ttl = 604800 and
                       setTimeout(poll, 300000)
     error code        numbers of errors from linux, windows, macs, databases,
                       websockets, grpc, tls, curl, systemd, mail servers and
                       nvidia, when the line says what they are
-    error name        ECONNREFUSED, SQLITE_BUSY, ERR_CERT_DATE_INVALID, 42P01
+    error name        ECONNREFUSED, SQLITE_BUSY, ERR_CERT_DATE_INVALID, 42P01,
+                      errSecItemNotFound, EXC_BAD_ACCESS, URLError.timedOut
     exit code *       137 and other codes with a meaning
+    file attribute    com.apple.quarantine and others that macs keep with files
     file type         the first line of xxd or hexdump -C
     format            what %05.2f, %-10s, {x:>10,.2f}, {:#?} and {0:N2} write,
                       for c, go, python, rust, java, .net and others, and what
@@ -311,7 +315,8 @@ up on |K| and doesn't get a note.
     shell             ${x##*/}, 2>&1, set -euo pipefail, $@, [ -z "$x" ] and
                       {1..5} in shell scripts, dockerfiles and ci files
     sid               users and groups in windows, like S-1-5-32-544
-    signal            SIGTERM, kill -9 and signal 11
+    signal            SIGTERM, kill -9, signal 11 and what a shell prints, like
+                      Segmentation fault: 11
     size *            128Mi and 10GB in bytes, and what 10 * 1024 * 1024 and
                       client_max_body_size 10485760 are
     snowflake         when a discord or x (twitter) id was made

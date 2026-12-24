@@ -1,6 +1,6 @@
 # whatis.nvim
 
-put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
+put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -77,6 +77,11 @@ some of what it knows:
 | `\033]0;title\007` | sets the title of the window |
 | `^[[1;5C` | the key ctrl + right |
 | `CVE-2021-44228` | log4shell, log4j ran code out of what it logged |
+| `EXC_BAD_ACCESS (code=1, address=0x8)` | the program used a pointer that is nil or null, from xcode or a crash report |
+| `Error Domain=NSCocoaErrorDomain Code=3840` | the json or plist isn't valid, often it's html or empty |
+| `0xe8008015` | no provisioning profile on the iphone fits the app |
+| `iPhone17,1` | iphone 16 pro. the same for ipads, watches and macs |
+| `zsh: killed ./app` | something ended it at once, often because memory ran out, or on macs because its signature is broken |
 | `RFC 2616, section 10.3` | http/1.1, replaced by rfc 9110, 9111 and 9112, and a link to that section |
 | `PEP 572` | the walrus, `x := 1`, since python 3.8 |
 | `git diff HEAD^2` | the second parent, so what the merge brought in |
@@ -87,7 +92,7 @@ some of what it knows:
 
 it also reads dates, iso durations, sizes like `128Mi`, signals like `SIGTERM`, log levels, protocol numbers, ssh keys, ulids, mongodb and discord ids, http statuses, hashes, html and unicode escapes, url encoding, user agents and plain hex, binary and octal, and it can tell which service an api key belongs to. the well-known numbers are all [on one page](https://cole-godfrey.github.io/whatis.nvim/numbers.html).
 
-it knows about 1,200 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph. it also knows what 760 rfcs, 380 peps, 210 cwes and the security holes with a name are about, and [what every option in vim and neovim does](https://cole-godfrey.github.io/whatis.nvim/options.html). until when a version gets fixes comes from [endoflife.date](https://endoflife.date).
+it knows about 1,600 error codes from linux, windows, macs, postgres, mysql, sql server, oracle, sqlite, mongodb, prisma, websockets, grpc, curl and others, 2,600 codes from linters and compilers like ruff, pylint, shellcheck, rust, go, typescript and visual c++, and 3,000 uuids that always mean the same, like the roles in azure and the permissions of microsoft graph. it also knows what 760 rfcs, 380 peps, 210 cwes and the security holes with a name are about, and [what every option in vim and neovim does](https://cole-godfrey.github.io/whatis.nvim/options.html). until when a version gets fixes comes from [endoflife.date](https://endoflife.date).
 
 everything runs in lua inside neovim, so nothing you look at gets sent anywhere.
 
@@ -279,6 +284,10 @@ language-servers = ["clangd", "whatis"]
 `space` `k` asks all of them. inlay hints only come from the first one in the list that has any, and only with `display-inlay-hints = true` under `[editor.lsp]` in your `config.toml`.
 
 other editors work the same way if they can run more than one language server for a file.
+
+## on a mac
+
+[whatis-mac](https://github.com/Cole-Godfrey/whatis-mac) is a small app that does the same in every other app. select a value in a log, a mail or a web page, press ⇧⌘E, and a window next to your pointer says what it means.
 
 ## settings
 
