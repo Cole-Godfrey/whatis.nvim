@@ -225,14 +225,24 @@ local function calculate(text)
     at = e or at
     return digits and tonumber(digits)
   end
-  local function product()
+  local function power()
     local n = value()
+    local e = text:match('^%s*%^()', at) or text:match('^%s*%*%*()', at)
+    if not n or not e then
+      return n
+    end
+    at = e
+    local other = power()
+    return other and n ^ other
+  end
+  local function product()
+    local n = power()
     while n do
       local sign = next_is('*/%%')
       if not sign then
         break
       end
-      local other = value()
+      local other = power()
       n = other and (sign == '*' and n * other or other ~= 0 and (sign == '/' and n / other or n % other)) or nil
     end
     return n
@@ -253,6 +263,40 @@ local function calculate(text)
   return n and text:find('^%s*$', at) and n or nil
 end
 
+-- the shortest digits that are this float, like javascript and python write it
+local function float(n)
+  for digits = 15, 17 do
+    local short = ('%.' .. digits .. 'g'):format(n)
+    if tonumber(short) == n then
+      return short
+    end
+  end
+end
+
+---@param text string
+---@return whatis.Answer?
+local function result(text)
+  local plain = text:find('^%d+%s*%*%*%s*%d+$')
+  if #text >= 60 or not text:find('%d%s*[-+*/%%^]%s*[%d(-]') and not plain or not text:find('^[%d%s.()+*/%%^xXa-fA-F-]+$') or text:find('^%d+[-/]%d+[-/][%d-]+$')
+    or text:find('^[%d%s_*]+$') and not plain or text:find('%a%a') then
+    return
+  end
+  local n = calculate(text)
+  if not n or n ~= n or math.abs(n) >= 1e300 then
+    return
+  end
+  local base, power = text:match('^(%d+)%s*[*^]%*?%s*(%d+)$')
+  local exact = math.abs(n) < 2 ^ 53 or base == '2' or base == '10' and tonumber(power) <= 22
+  local words = not exact and ('about %.6g'):format(n) or n == floor(n) and (n < 0 and '-' or '') .. util.commas(math.abs(n)) or ('%.15g'):format(n)
+  local rows = { { 'equals', words } }
+  if n ~= floor(n) and float(n) ~= ('%.15g'):format(n) then
+    rows[2] = { 'in code', float(n) .. ', because floats only come close to most numbers' }
+  elseif base == '2' and tonumber(power) >= 4 then
+    rows[2] = { 'so many', ('values fit into %s bits'):format(power) }
+  end
+  return { title = 'number', short = words, rows = rows }
+end
+
 local zones = {
   utc = { 0, 'the time that all others are counted from' }, gmt = { 0, 'the time in the uk in winter' }, pst = { -8, 'the us and canada, pacific coast in winter' }, pdt = { -7, 'the us and canada, pacific coast in summer' },
   mst = { -7, 'the us and canada, mountains in winter' }, mdt = { -6, 'the us and canada, mountains in summer' }, cst = { -6, 'the us and canada, middle in winter. china also calls its time cst, and that is +08:00' },
@@ -264,14 +308,33 @@ local zones = {
   aedt = { 11, 'eastern australia in summer' }, nzst = { 12, 'new zealand in winter' }, nzdt = { 13, 'new zealand in summer' },
 }
 
+-- utc+5:30, and etc/gmt+5 where the sign is the other way around
+---@param text string
+---@return number?
+---@return string
+local function offset_from(text)
+  local name, sign, hours, minutes = text:match('^(.-)%s*([+-])(%d%d?):?(%d?%d?)$')
+  local around = name == 'etc/gmt'
+  if name ~= 'utc' and name ~= 'gmt' and not around or tonumber(hours) > 14 or #minutes == 1 or tonumber(minutes ~= '' and minutes or 0) > 59 then
+    return nil, ''
+  end
+  local n = tonumber(hours) + (tonumber(minutes) or 0) / 60
+  return (sign == '-') ~= around and -n or n, around and 'the sign is the other way around in names with etc/' or 'all year, without summer time'
+end
+
 local function zone(text, ctx)
-  local row = text:find('^%u+$') and zones[text:lower()]
-  if not row then
-    return
+  local row = text:find('^%u+$') and zones[text:lower()] or { offset_from(text:lower()) } ---@type { [1]: number, [2]: string }
+  if not row[1] then
+    -- EST5EDT and <-03>3, but not UTF-8
+    local name = text:match('^(%u+)[+-]?%d')
+    return (name and zones[name:lower()] or text:find('^<[%w+-]+>')) and require('whatis.calendar').about_zone(text, ctx.now) or nil
   end
   local shift = row[1] * 3600
   local offset = ('%s%02d:%02d'):format(shift < 0 and '-' or '+', floor(math.abs(row[1])), (math.abs(row[1]) % 1) * 60)
-  local rows = { { 'for', row[2] }, { 'offset', offset .. ' from utc' }, { 'now', time.format(ctx.now + shift, { utc = true }):gsub(' UTC$', '') .. ' there' } }
+  local rows = { { zones[text:lower()] and 'for' or row[2]:find('^the') and 'careful' or 'is', row[2] }, { 'offset', offset .. ' from utc' }, { 'now', time.format(ctx.now + shift, { utc = true }):gsub(' UTC$', '') .. ' there' } }
+  if text:find('^%u%u%u[+-]%d') and shift ~= 0 then
+    rows[#rows + 1] = { 'careful', ('in TZ=%s the sign is the other way around'):format(text) }
+  end
   return { title = 'time zone', short = offset .. ', ' .. row[2], rows = rows }
 end
 
@@ -291,10 +354,11 @@ end
 
 -- 1.2.3-beta.1+build5
 local function release(text)
-  local main, test, note = text:match('^v?(%d+%.%d+%.%d+)%-?([%w.-]*)%+?([%w.-]*)$')
-  if not main or test == '' and note == '' then
+  local main, rest = text:match('^v?(%d+%.%d+%.%d+)([-+][%w.+-]+)$')
+  if not main then
     return
   end
+  local test, note = rest:match('^%-([^+]+)') or '', rest:match('%+(.+)$') or ''
   local rows = {}
   rows[#rows + 1] = test ~= '' and { test, 'it comes before ' .. main .. ' is done, so it counts as older' } or nil
   rows[#rows + 1] = note ~= '' and { note, 'only a note about the build. it makes no difference to which one is newer' } or nil
@@ -368,11 +432,9 @@ local function explain(text, ctx)
     end
     return { title = 'ip range', short = util.commas(size) .. ' addresses', rows = { { 'addresses', util.commas(size) }, { 'netmask', table.concat(parts, '.') } } }
   end
-  if #text < 60 and text:find('%d%s*[-+*/%%]%s*[%d(-]') and text:find('^[%d%s.()+*/%%xXa-fA-F-]+$') and not text:find('^%d+[-/]%d+[-/][%d-]+$') and not text:find('^[%d%s_*]+$') and not text:find('%a%a') then
-    local n = calculate(text)
-    if n and math.abs(n) < 2 ^ 53 then
-      return { title = 'number', short = ('%.15g'):format(n), rows = { { 'equals', n == floor(n) and (n < 0 and '-' or '') .. util.commas(math.abs(n)) or ('%.15g'):format(n) } } }
-    end
+  local equals = result(text)
+  if equals then
+    return equals
   end
   local program = text:match('^#!%s*(%S.*)$')
   if program then

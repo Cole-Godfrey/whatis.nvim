@@ -35,7 +35,7 @@ local function steps(text)
       end
       out[#out + 1] = back == 0 and 'the commit itself' or commits(back, 'back')
     else
-      out[#out + 1] = n == 0 and 'the commit itself' or ("the %s parent, so what the merge brought in"):format(nth[n] or n .. 'th')
+      out[#out + 1] = n == 0 and 'the commit itself' or (nth[n] and ('the %s parent'):format(nth[n]) or 'parent number ' .. n) .. ', so what the merge brought in'
     end
     i = e
   end
@@ -122,7 +122,7 @@ local revision = {
       return
     elseif text:find('%.%.') then
       return ctx.asked and text:find('^[%w_./~^@{}-]+$') and text:find('%a') and not text:find('/%.%.') and not text:find('^%.%./') and range(text, ctx) or nil
-    elseif not text:find('[~^@]') and not heads[text] or text:find('^@%w') or text:find('^[%w.]+@[%w.]+$') then
+    elseif not text:find('[~^@]') and not heads[text] or text:find('^@%w') or text:find('^[%w.]+@[%w.]+$') or #text < 8 and text:find('^%d+%^%d+$') then
       return
     end
     return answer(one(text))

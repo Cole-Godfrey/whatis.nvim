@@ -371,5 +371,30 @@ local product = {
   end,
 }
 
+-- 2026-W52 and 2026-W52-4
+local week = {
+  name = 'date',
+  rank = 1,
+  find = util.patterns('%f[%w]%d%d%d%d%-W%d%d%-[1-7]%f[^%w-]', '%f[%w]%d%d%d%d%-?W%d%d%f[^%w-]'),
+  explain = function(text, ctx)
+    local y, n, d = text:match('^(%d%d%d%d)%-?W(%d%d)%-?(%d?)$')
+    y, n = tonumber(y), tonumber(n)
+    local fourth = time.days(y, 1, 4) -- always in the first week
+    local monday = fourth - (time.weekday(fourth) + 6) % 7 + (n - 1) * 7
+    if n < 1 or n > 53 or time.date(monday + 3) ~= y then
+      return
+    elseif d ~= '' then
+      local answer = explain_day(monday + tonumber(d) - 1, ctx)
+      table.insert(answer.rows, 1, { 'is', ('%04d-%02d-%02d'):format(time.date(monday + tonumber(d) - 1)) })
+      answer.short = answer.rows[1][2]
+      return answer
+    end
+    local words = ('%04d-%02d-%02d'):format(time.date(monday)) .. (' to %04d-%02d-%02d'):format(time.date(monday + 6))
+    local away = floor((floor((ctx.now + time.offset(ctx.now)) / 86400) - monday) / 7)
+    local when = away == 0 and 'this week' or away == 1 and 'last week' or away == -1 and 'next week' or time.relative(monday * 86400, ctx.now)
+    return { title = 'week', short = words, rows = { { 'is', 'monday to sunday, ' .. words }, { 'when', when } } }
+  end,
+}
+
 ---@type whatis.Kind[]
-return { date, duration, product, { name = 'duration', find = find_spans, explain = explain_span }, unix }
+return { date, week, duration, product, { name = 'duration', find = find_spans, explain = explain_span }, unix }

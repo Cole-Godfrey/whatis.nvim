@@ -52,7 +52,7 @@ local find_make, explain_make = util.all_at_once(function(ctx)
 end)
 
 -- a value can only be found once by each kind, so there's one for each level: ${a:-${b##*/}} has two
-local kinds, seen = { { name = 'make', find = find_make, explain = explain_make } }, {} ---@type whatis.Kind[], { ctx?: whatis.Context, list?: whatis.Found[] }
+local kinds, seen = {}, {} ---@type whatis.Kind[], { ctx?: whatis.Context, list?: whatis.Found[] }
 for depth = 0, 3 do
   local find, explain = util.all_at_once(function(ctx)
     if seen.ctx ~= ctx then
@@ -64,4 +64,5 @@ for depth = 0, 3 do
   end)
   kinds[#kinds + 1] = { name = 'shell', find = find, explain = explain }
 end
+kinds[#kinds + 1] = { name = 'make', find = find_make, explain = explain_make }
 return kinds

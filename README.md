@@ -65,6 +65,15 @@ some of what it knows:
 | `# vim: ts=8 sw=4 et` | a tab is 8 columns wide, indenting is 4 and the tab key writes spaces |
 | `OBJ = $(SRC:.c=.o)` | SRC, with .c at the end of each name turned into .o, in a makefile |
 | `OnCalendar=Mon..Fri 09:00` | at 09:00, monday to friday, and the next three runs |
+| `RRULE:FREQ=MONTHLY;BYDAY=-1FR` | every month on the last friday |
+| `CET-1CEST,M3.5.0,M10.5.0/3` | +01:00, in summer +02:00, and when the clock changes next |
+| `v=spf1 include:_spf.google.com ~all` | google workspace may send mail for this domain, everybody else looks suspicious |
+| `arn:aws:s3:::logs` | the bucket, but not the files in it |
+| `x86_64-unknown-linux-musl` | linux on 64-bit intel and amd, with musl |
+| `ECDHE-RSA-AES128-SHA` | what each part of this tls cipher does, and that only old clients need it |
+| `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` | the ssh key of github.com, so it's really github |
+| `li:nth-child(3n+2)` | every third one: 2, 5, 8, 11 and so on |
+| `clamp(1rem, 2.5vw, 2rem)` | 16px on screens up to 640px wide, 32px from 1280px on |
 | `\033]0;title\007` | sets the title of the window |
 | `^[[1;5C` | the key ctrl + right |
 | `CVE-2021-44228` | log4shell, log4j ran code out of what it logged |
@@ -283,7 +292,7 @@ require('whatis').setup({
   -- what gets a note
   inline = {
     'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
-    'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'unix time', 'uuid', 'version',
+    'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
   },
   kinds = {},
 })

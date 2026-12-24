@@ -217,7 +217,7 @@ you only need `setup` to change something. these are the defaults: >lua
         'aws id', 'capabilities', 'constant', 'cron', 'duration',
         'error code', 'exit code', 'ip', 'key code', 'linter code', 'mode',
         'oid', 'protocol', 'sid', 'size', 'support', 'system call',
-        'unix time', 'uuid', 'version',
+        'time zone', 'unix time', 'uuid', 'version',
       },
 
       -- false turns something off, a table adds your own
@@ -238,11 +238,16 @@ up on |K| and doesn't get a note.
     api key           which service a key or token belongs to. it isn't checked
     aws id            well-known account numbers, and what AKIA, AROA and the
                       others are. most access keys contain their account
+    aws name          what each part of arn:aws:s3:::logs/* is
     awk               $NF, NR==FNR and !seen[$0]++ in shell scripts
+    bank account      the country, bank and account in an iban, and whether
+                      there's a typo in it
     base64            text in base64, or the type of a file in it
     batch             %~dp0, %%~nxf, %*, %DATE:~0,4% and !x! in batch files
     capabilities      CapEff: 00000000a80425fb in /proc/1/status
     character         \u200b, U+202E, &nbsp; and invisible characters
+    cipher            what's in ECDHE-RSA-AES128-GCM-SHA256 and whether it's
+                      still good, and lists like HIGH:!aNULL:!MD5
     color             #1e1e2e, rgb(), hsl(), oklch(), oklab() and names like
                       papayawhip
     command           tar -xzvf, git commit -am and the flags of many others, in
@@ -252,8 +257,11 @@ up on |K| and doesn't get a note.
                       lua/whatis/decimals.lua and lua/whatis/tables.lua
     cpu               250m in kubernetes
     cron              what a schedule means and when it runs next, also for
-                      OnCalendar in systemd timers
-    date              dates and times, also from http headers and server logs
+                      OnCalendar in systemd timers, rate(5 minutes) on aws and
+                      RRULE:FREQ=WEEKLY;BYDAY=MO in calendars
+    css               :nth-child(3n+2), cubic-bezier() and clamp()
+    date              dates and times, also from http headers and server logs,
+                      and weeks like 2026-W52
     date format       what %Y-%m-%d, yyyy-MM-dd, YYYY-MM-DD and 2006-01-02 write,
                       for strftime, java, swift, moment, .net, php, go and
                       databases, and what's likely wrong in one
@@ -270,7 +278,8 @@ up on |K| and doesn't get a note.
                       they read in scanf
     git               HEAD~3, main@{1}, @{u}, @@ -12,7 +12,9 @@ and the marks of a
                       conflict
-    hash *            which hash it could be. hashes of nothing are certain
+    hash *            which hash it could be. hashes of nothing are certain.
+                      also what sha384-... after integrity= is for
     http status *     404
     ip                addresses and ranges, ipv4 and ipv6
     jwt               what's in a json web token. the signature isn't checked
@@ -282,6 +291,8 @@ up on |K| and doesn't get a note.
                       c++, rust, go and typescript
     log level         <34> in syslog, "level":30 from pino, journalctl -p 3
     mac address       virtual machines, containers, raspberry pis, multicast
+    mail record       who may send mail for a domain, from v=spf1, v=DMARC1
+                      and v=DKIM1
     make              $@, $<, :=, .PHONY and % in makefiles
     mode              0644, drwxr-xr-x, chmod u+x and the modes in git diffs
     number *          other bases, and how much it is in bytes or seconds
@@ -304,14 +315,18 @@ up on |K| and doesn't get a note.
     size *            128Mi and 10GB in bytes, and what 10 * 1024 * 1024 and
                       client_max_body_size 10485760 are
     snowflake         when a discord or x (twitter) id was made
-    ssh key           what sort a public key is
+    ssh key           what sort a public key is, and whether SHA256:... is the
+                      fingerprint of github, gitlab and others
     standard          rfc 2616, pep 572, iso 8601, ieee 802.11ax and others, and
                       security holes like CVE-2021-44228 and CWE-79
     support           whether a version still gets fixes, like node:18,
                       python 3.9, ubuntu-20.04 and debian bookworm
     system call       syscall=59 in the audit log and from seccomp
+    target            what x86_64-unknown-linux-musl and linux/arm64 run on
     terminal code     \033[1;31m, \e[2K, \033]0;title\007, keys like ^[[1;5C and
                       others that start with an escape
+    time zone         CET-1CEST,M3.5.0,M10.5.0/3 and TZ=UTC+8, and when the
+                      clock changes next
     typed             42, ?., 1920x1080, 1h30m, 2 + 2 and what else people type
                       after |:Whatis|. files don't get checked for these
     ulid              when it was made

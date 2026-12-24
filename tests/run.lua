@@ -624,7 +624,7 @@ says('six-1.16.0-py2.py3-none-any.whl', 'six-1.16.0-py2.py3-none-any.whl', 'any 
 local chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 says('"' .. chrome .. '"', chrome, 'chrome 131 on windows 10 or 11')
 says('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'a program, googlebot')
-for _, line in ipairs({ 'android-8.1', 'level = 24', 'darwin-arm64', 'glibc', 'x = 201703', 'cuda_version >= (12, 1)', 'my.dll', 'ecmaVersion: 2020' }) do
+for _, line in ipairs({ 'android-8.1', 'level = 24', 'x-arm64', 'glibc', 'x = 201703', 'cuda_version >= (12, 1)', 'my.dll', 'ecmaVersion: 2020' }) do
   says(line)
 end
 
@@ -1116,6 +1116,112 @@ end
 for _, text in ipairs({ 'utf-16', 'rsa-sha2-512', 'ed25519', 'MIXED', 'IIII', '555-1234-x' }) do
   check(text, whatis.explain(text), {})
 end
+
+for text, title in pairs({ ['8.8.8.8'] = 'ip address', ['137'] = 'exit code', ['1.2.3-beta.1+build5'] = 'version', ['$?'] = 'shell', ['2^10'] = 'number', ['UTC-5'] = 'time zone', ['EST5EDT'] = 'time zone', ['2026-W52'] = 'week' }) do
+  check(text, (whatis.explain(text)[1] or {}).title, title)
+end
+check('2^64', whatis.explain('2^64')[1].short, '18,446,744,073,709,551,616')
+check('2 ** 10', whatis.explain('2 ** 10')[1].short, '1,024')
+check('0.1 + 0.2', whatis.explain('0.1 + 0.2')[1].rows[2][2], '0.30000000000000004, because floats only come close to most numbers')
+
+-- calendar rules and schedules
+says('RRULE:FREQ=MONTHLY;BYDAY=-1FR', 'FREQ=MONTHLY;BYDAY=-1FR', 'every month on the last friday')
+says("rrulestr('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=10')", 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=10', 'every 2 weeks on monday and wednesday, 10 times')
+says('FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=0', 'FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=0', 'every week, monday to friday at 09:00')
+says('RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', 'every month on the last workday')
+says('RRULE:FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=25', 'FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=25', 'every year on december 25')
+says('RRULE:FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13', 'FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13', 'every month on friday, but only on day 13')
+says('RRULE:FREQ=MONTHLY;BYMONTHDAY=31', 'FREQ=MONTHLY;BYMONTHDAY=31', 'careful: months without a day 31 are left out. -1 is always the last day')
+says('RRULE:FREQ=DAILY;UNTIL=20271224T170000Z', 'FREQ=DAILY;UNTIL=20271224T170000Z', 'every day, until 2027-12-24 17:00 UTC')
+says('ScheduleExpression: rate(5 minutes)', 'rate(5 minutes)', 'every 5 minutes')
+says('ScheduleExpression: rate(1 hours)', 'rate(1 hours)', "careful: aws doesn't take this one, it has to be rate(1 hour)")
+for _, line in ipairs({ 'FREQ=NEVER', 'FREQ=DAILY;INTERVAL=0', 'FREQ=DAILY;BYDAY=XX', 'rate(5 lines)', 'the freq= of it' }) do
+  says(line, nil)
+end
+
+-- time zones
+says('setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);', 'CET-1CEST,M3.5.0,M10.5.0/3', '+01:00, in summer +02:00')
+says('setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);', 'CET-1CEST,M3.5.0,M10.5.0/3', 'to: the last sunday in october at 03:00')
+says('AEST-10AEDT,M10.1.0,M4.1.0/3', 'AEST-10AEDT,M10.1.0,M4.1.0/3', 'in summer: +11:00, called AEDT')
+says('IST-1GMT0,M10.5.0,M3.5.0/1', 'IST-1GMT0,M10.5.0,M3.5.0/1', '+01:00, in winter +00:00')
+says('<-02>2<-01>,M3.5.0/-1,M10.5.0/0', '<-02>2<-01>,M3.5.0/-1,M10.5.0/0', 'from: 23:00 on the day before the last sunday in march')
+says('EET-2EEST,M3.4.4/50,M10.4.4/50', 'EET-2EEST,M3.4.4/50,M10.4.4/50', 'from: 02:00, 2 days after the fourth thursday in march')
+says('export TZ=JST-9', 'JST-9', '+09:00')
+says('TZ=UTC+8 date', 'UTC+8', 'careful: the sign is the other way around here. + means behind utc')
+for _, line in ipairs({ 'TZ=Europe/Berlin', 'd="M3.5.0,M10.5.0"', 'UTF-8', 'JST-9' }) do
+  says(line, nil)
+end
+do
+  local calendar = require('whatis.calendar')
+  local berlin = calendar.zone('CET-1CEST,M3.5.0,M10.5.0/3')
+  check('winter', calendar.clock(berlin, 1774745999).name, 'CET') -- 2026-03-29 00:59:59 utc
+  check('summer', calendar.clock(berlin, 1774746000).name, 'CEST')
+  check('still summer', calendar.clock(berlin, 1792889999).name, 'CEST') -- 2026-10-25 00:59:59 utc
+  check('winter again', calendar.clock(berlin, 1792890000).name, 'CET')
+end
+
+-- weeks
+says('week: 2026-W01', '2026-W01', '2025-12-29 to 2026-01-04')
+says('2026-W53-7', '2026-W53-7', '2027-01-03')
+says('2025-W53', nil)
+
+-- who may send mail for a domain
+says('@ IN TXT "v=spf1 include:_spf.google.com ip4:192.0.2.0/24 ~all"', 'v=spf1 include:_spf.google.com ip4:192.0.2.0/24 ~all', 'may send: google workspace (_spf.google.com)')
+says('@ IN TXT "v=spf1 include:_spf.google.com ip4:192.0.2.0/24 ~all"', 'v=spf1 include:_spf.google.com ip4:192.0.2.0/24 ~all', 'everybody else looks suspicious')
+says('"v=spf1 -all"', 'v=spf1 -all', 'nobody may send mail for this domain')
+says('v=spf1 mx +all is bad', 'v=spf1 mx +all', 'everybody may send')
+says('v=spf1 mx -all include:a.com', 'v=spf1 mx -all include:a.com', 'careful: what comes after all gets ignored')
+says('v=spf1 a mx ptr include:a.a include:b.b include:c.c include:d.d include:e.e include:f.f include:g.g include:h.h -all', 'v=spf1 a mx ptr include:a.a include:b.b include:c.c include:d.d include:e.e include:f.f include:g.g include:h.h -all',
+  'careful: it needs 11 dns lookups and only 10 are allowed, so the whole record counts as broken')
+says('"v=DMARC1; p=reject; rua=mailto:a@b.c"', 'v=DMARC1; p=reject; rua=mailto:a@b.c', 'reports: once a day to a@b.c')
+says('v=DMARC1; p=none', 'v=DMARC1; p=none', "careful: without rua= nobody gets a report either, so this doesn't do anything")
+says('v=DKIM1; k=rsa; p=', 'v=DKIM1; k=rsa; p=', 'the key was taken back')
+says('example.com. CAA 0 issue "letsencrypt.org"', '0 issue "letsencrypt.org"', 'only letsencrypt.org may make certificates for this domain')
+
+-- bank accounts
+says('iban = "DE89370400440532013000"', 'DE89370400440532013000', 'in germany')
+says('GB82 WEST 1234 5698 7654 32', 'GB82 WEST 1234 5698 7654 32', 'branch: 123456')
+says('iban = "DE88370400440532013000"', 'DE88370400440532013000', "check digits: don't fit, so there's a typo in it")
+says('id = "DE88370400440532013000"', nil)
+
+-- aws names
+says('"arn:aws:s3:::logs"', 'arn:aws:s3:::logs', 'the bucket logs, but not the files in it. those need logs/*')
+says('"arn:aws:s3:::logs/*"', 'arn:aws:s3:::logs/*', 'every file in the bucket logs, but not the bucket itself')
+says('arn:aws:iam::123456789012:root', 'arn:aws:iam::123456789012:root', "the whole account, so everybody in it who is allowed to. it's not only the root user")
+says('!Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:a', 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:a', 'account: ${AWS::AccountId}')
+
+-- hashes and fingerprints
+says('SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU.', 'SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU', 'the key that github.com has, so this is really github.com')
+says("script-src 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='", 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=', 'in hex: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+
+-- what programs get built for
+says('rustup target add x86_64-unknown-linux-musl', 'x86_64-unknown-linux-musl', 'linux on 64-bit intel and amd, with musl')
+says('target: aarch64-apple-darwin', 'aarch64-apple-darwin', 'macs with apple chips')
+says('rg-14.1.0-x86_64-pc-windows-msvc.zip', 'x86_64-pc-windows-msvc', "windows on 64-bit intel and amd, with microsoft's tools")
+says('thumbv8m.main-none-eabihf', 'thumbv8m.main-none-eabihf', 'small arm chips like the cortex-m33 (rp2350, nrf91), without a system')
+says('aarch64-linux-android', 'aarch64-linux-android', 'android on 64-bit arm')
+says('wasm32-unknown-unknown', 'wasm32-unknown-unknown', 'webassembly without a system, like in browsers')
+says('arm-none-eabi-gcc -c a.c', 'arm-none-eabi', '32-bit arm, without a system')
+says('platforms: linux/amd64,linux/arm/v7', 'linux/arm/v7', 'linux on 32-bit arm, version 7')
+says('"@esbuild/darwin-arm64"', 'darwin-arm64', 'macs with apple chips')
+for _, line in ipairs({ 'wasm-pack', 'arm-trusted-firmware', 'usr/arm64', 'x86-specific', 'linux-headers' }) do
+  says(line, nil)
+end
+
+-- tls ciphers
+says('TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256', 'TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256', 'good, in tls 1.2')
+says('ssl_ciphers ECDHE-RSA-AES128-SHA:DES-CBC3-SHA;', 'ECDHE-RSA-AES128-SHA', 'only for old clients (cbc)')
+says('ssl_ciphers ECDHE-RSA-AES128-SHA:DES-CBC3-SHA;', 'DES-CBC3-SHA', "don't use it, 3des is too weak")
+says('TLS_AES_128_GCM_SHA256', 'TLS_AES_128_GCM_SHA256', 'good, and only in tls 1.3')
+says('ssl_ciphers HIGH:!aNULL:!MD5;', '!aNULL', 'never ciphers where nobody proves who they are')
+says('CipherString = DEFAULT@SECLEVEL=1', 'SECLEVEL=1', 'rsa and dh keys with 1,024 bits are allowed, which are too short today')
+
+-- css
+says('li:nth-child(3n+2) {', ':nth-child(3n+2)', 'every third one: 2, 5, 8, 11 and so on')
+says('li:nth-child(-n + 3)', ':nth-child(-n + 3)', 'the first 3')
+says('li:nth-last-child(n+2)', ':nth-last-child(n+2)', 'all but the last 1')
+says('transition: all .2s cubic-bezier(0.34, 1.56, 0.64, 1)', 'cubic-bezier(0.34, 1.56, 0.64, 1)', 'bounces: it goes 10% too far and comes back')
+says('font-size: clamp(1rem, 2.5vw, 2rem)', 'clamp(1rem, 2.5vw, 2rem)', '16px on screens up to 640px wide, 32px from 1280px on, and it grows in between')
 
 -- git
 says('git reset --hard HEAD~2', 'HEAD~2', '2 commits back')
