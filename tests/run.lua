@@ -1023,6 +1023,45 @@ if vim.lsp.enable then
   end)
   check('which go away', vim.diagnostic.get(0), {})
   vim.cmd.bwipeout({ bang = true })
+
+  -- a neovim config, where some lines do nothing
+  local folder = vim.fn.tempname() .. '/nvim'
+  vim.fn.mkdir(folder .. '/lua', 'p')
+  vim.fn.writefile({ 'vim.o.hlsearch = false', "require('options')" }, folder .. '/init.lua')
+  vim.fn.writefile({ 'vim.o.number = true', 'vim.o.hidden = true', 'vim.o.hlsearch = true', "vim.cmd('set wrap list')" }, folder .. '/lua/options.lua')
+  vim.cmd.edit(folder .. '/lua/options.lua')
+  vim.bo.filetype = 'lua'
+  check('hints in a neovim config', warnings(), {
+    { 1, 0, 19, vim.diagnostic.severity.HINT, 'neovim does this anyway' },
+    { 3, 13, 17, vim.diagnostic.severity.HINT, 'neovim does this anyway' },
+  })
+  check('which are for code that does nothing', vim.diagnostic.get(0)[1]._tags, { unnecessary = true })
+  vim.api.nvim_win_set_cursor(0, { 2, 0 })
+  vim.lsp.buf.code_action({ apply = true, filter = function(action) return action.title:find('all 2') ~= nil end })
+  vim.wait(2000, function()
+    return vim.fn.line('$') == 3
+  end)
+  check('and can be deleted', vim.api.nvim_buf_get_lines(0, 0, -1, false), { 'vim.o.number = true', 'vim.o.hlsearch = true', "vim.cmd('set list')" })
+  for line, want in pairs({
+    ['vim.cmd [[set formatoptions-=cro]] -- a comment'] = 'vim.cmd [[autocmd FileType * setlocal formatoptions-=c formatoptions-=r formatoptions-=o]] -- a comment',
+    ["vim.opt.formatoptions:remove('r')"] = 'vim.api.nvim_create_autocmd("FileType", {\n  callback = function()\n    vim.opt_local.formatoptions:remove({ "r" })\n  end,\n})',
+    ["vim.keymap.set('n', 'x', 'y', { noremap = false })"] = "vim.keymap.set('n', 'x', 'y', { remap = true })",
+    ["vim.keymap.set('n', 'x', 'y', { noremap = false, remap = true })"] = "vim.keymap.set('n', 'x', 'y', { remap = true })",
+    ["vim.keymap.set('n', 'x', 'y', { noremap = true })"] = "vim.keymap.set('n', 'x', 'y')",
+    ["vim.keymap.set('n', 'x', 'y', { silent = true, noremap = true })"] = "vim.keymap.set('n', 'x', 'y', { silent = true })",
+    ["vim.keymap.set('n', 'x', 'y', { noremap = true, silent = true })"] = "vim.keymap.set('n', 'x', 'y', { silent = true })",
+  }) do
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { line })
+    local changes = vim.b.changedtick
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    vim.lsp.buf.code_action({ apply = true })
+    vim.wait(2000, function()
+      return vim.b.changedtick > changes
+    end)
+    check('or done right: ' .. line, table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n'), want)
+  end
+  vim.cmd.bwipeout({ bang = true })
+  vim.fn.delete(vim.fs.dirname(folder), 'rf')
 end
 
 vim.bo.filetype = ''
@@ -1693,6 +1732,80 @@ if not vim.env.WAT then
   vim.cmd.cclose()
 end
 vim.fn.delete(folder, 'rf')
+
+-- lines in a neovim config that do nothing
+local config = require('whatis.config')
+local function idle(text, want, path)
+  path = path or 'init.lua'
+  local lines = vim.split(text, '\n')
+  local got = vim.tbl_map(function(find)
+    return find.row .. ' ' .. lines[find.row]:sub(find.s, find.e) .. ': ' .. find.text
+  end, config.check({ { path = path, lines = lines } })[path])
+  check('idle: ' .. text:sub(1, 60), got, want)
+end
+local anyway = 'neovim does this anyway'
+idle('vim.opt.hlsearch = true\nvim.o.number = true', { '1 vim.opt.hlsearch = true: ' .. anyway })
+idle('vim.o.hidden = true; vim.o.number = true', { '1 vim.o.hidden = true: ' .. anyway })
+idle('vim.o.ts = 8 -- a comment', { '1 vim.o.ts = 8: ' .. anyway })
+idle("vim.opt.backspace = { 'start', 'eol', 'indent' }", { "1 vim.opt.backspace = { 'start', 'eol', 'indent' }: " .. anyway })
+idle("local g, opt = vim.g, vim.opt\nopt.wrap = true\ng.loaded_python_provider = 0", {
+  '2 opt.wrap = true: ' .. anyway, '3 g.loaded_python_provider = 0: python 2 is gone, so neovim never reads this',
+})
+idle('vim.o.number = true\nvim.o.nu = true', { '2 vim.o.nu = true: line 1 does this already' })
+idle('vim.o.wrap = false\nvim.o.wrap = true', {})
+idle('vim.bo.expandtab = true\nvim.o.expandtab = true', {})
+idle('local function f()\n  vim.o.wrap = true\nend\nvim.o.wrap = x and true', {})
+idle("vim.opt.shortmess:append('F')", { "1 vim.opt.shortmess:append('F'): it's in there anyway" })
+idle("vim.opt.shortmess:append({ 'F', 'I' })", {})
+local later = 'file types add r and o later, so this takes an autocommand'
+idle('vim.cmd [[set formatoptions-=cro]] -- it does nothing', { '1 set formatoptions-=cro: ' .. later })
+idle("vim.opt.formatoptions:remove({ 'c', 'r', 'o' })", { "1 vim.opt.formatoptions:remove({ 'c', 'r', 'o' }): " .. later })
+idle("vim.opt.formatoptions:remove('o')\nvim.cmd('autocmd FileType * setlocal formatoptions-=o')", { "1 vim.opt.formatoptions:remove('o'): it isn't in there anyway" })
+idle('for k, v in pairs({\n  backup = false,\n  number = true,\n}) do vim.opt[k] = v end', { '2 backup = false: ' .. anyway })
+idle('local options = {\n  wrap = true, -- long lines\n}\nfor k, v in pairs(options) do\n  vim.opt[k] = v\nend', { '2 wrap = true: ' .. anyway })
+idle('vim.cmd([[\n  syntax on\n  set ruler nu\n  " set wrap\n]])', { '2 syntax on: neovim turns this on by itself', '3 ruler: ' .. anyway })
+idle('--[[\nvim.o.wrap = true\n]]\nlocal text = [[\nvim.o.wrap = true\n]]', {})
+idle("vim.keymap.set('n', 'x', 'y', { noremap = true })\nlocal opts = { noremap = true, silent = true }\nvim.keymap.set('n', 'x', 'y', opts)", {
+  '1 noremap = true: vim.keymap.set ignores noremap (2 times in this file)',
+})
+idle("vim.keymap.set('n', 'x', 'y', { noremap = false })", { '1 noremap = false: vim.keymap.set ignores noremap, only remap = true does this' })
+idle("local opts = { noremap = true }\nvim.api.nvim_set_keymap('n', 'x', 'y', opts)\nvim.keymap.set('n', 'x', 'y', opts)", {})
+idle('vim.diagnostic.config({\n  underline = true,\n  virtual_text = { signs = true },\n  signs = false,\n})', { '2 underline = true: ' .. anyway })
+idle('set nocompatible\nset hidden ts=4 | set ruler\nfiletype plugin indent on', {
+  '1 set nocompatible: neovim ignores this option', '2 hidden: ' .. anyway, '2 set ruler: ' .. anyway, '3 filetype plugin indent on: neovim turns this on by itself',
+}, 'init.vim')
+idle("if !has('nvim')\n  set hidden\nelse\n  set wildmenu\nendif\nfiletype off\nfiletype on", { '4 set wildmenu: ' .. anyway }, 'init.vim')
+idle('function! s:f()\n  set hidden\nendfunction\nlet &t_Co = 256', { '4 let &t_Co = 256: neovim ignores this option' }, 'init.vim')
+idle("require('lazy').setup({ 'LazyVim/LazyVim' })\nvim.o.wrap = true\nvim.o.hidden = true", { '3 vim.o.hidden = true: ' .. anyway })
+check('and what other files say', config.check({ { path = 'a.lua', lines = { 'vim.o.wrap = true' } }, { path = 'b.lua', lines = { 'vim.o.wrap = false' } } }), { ['a.lua'] = {}, ['b.lua'] = {} })
+
+-- the defaults have to be the ones of this neovim
+for name, default in pairs(require('whatis.defaults')) do
+  local ok, info = pcall(vim.api.nvim_get_option_info2, name, {})
+  if ok then
+    check('default of ' .. name, info.default, default)
+  end
+end
+
+local home = vim.fn.tempname()
+vim.fn.mkdir(home .. '/nvim/lua/tests', 'p')
+vim.fn.writefile({ 'vim.o.hidden = true' }, home .. '/nvim/init.lua')
+vim.fn.writefile({ 'vim.o.hidden = true' }, home .. '/nvim/lua/tests/a.lua')
+vim.env.XDG_CONFIG_HOME = home
+check('wat --config', wat({ '--config' }), { home .. '/nvim/init.lua:1:1: vim.o.hidden = true  neovim does this anyway\n', 1 })
+check('and with a file', wat({ '--config', home .. '/nvim/init.lua' }), { home .. '/nvim/init.lua:1:1: vim.o.hidden = true  neovim does this anyway\n', 1 })
+check('and without one', wat({ '--config', home .. '/x' }), { '', 2 })
+if not vim.env.WAT then
+  vim.cmd.Whatis({ 'config', home .. '/nvim' })
+  vim.wait(5000, function()
+    return vim.fn.getqflist({ title = 0 }).title == 'whatis config'
+  end)
+  check(':Whatis config', vim.tbl_map(function(item) return { item.lnum, item.col, item.text } end, vim.fn.getqflist()), {
+    { 1, 1, 'vim.o.hidden = true  neovim does this anyway' },
+  })
+  vim.cmd.cclose()
+end
+vim.fn.delete(home, 'rf')
 
 -- notes only exist on a real screen, so this needs a second nvim with one
 local child = vim.fn.jobstart({ vim.v.progpath, '--clean', '-n', '--embed', '--cmd', 'set rtp^=.' }, { rpc = true })

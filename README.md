@@ -1,6 +1,6 @@
 # whatis.nvim
 
-put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments).
+put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux) and [in helix](#in-helix-and-other-editors), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -184,6 +184,14 @@ in a github workflow, these steps fail when there's a wrong one, and show it nex
 - uses: actions/checkout@v7
 - uses: Cole-Godfrey/whatis.nvim@v0.12.0
 ```
+
+## lines that do nothing
+
+many lines in a neovim config do nothing, because neovim does the same without them, or because it ignores them. with `vim.lsp.enable('whatis')` they turn gray while you edit your config, and `gra` on one deletes it or writes what works:
+
+![options.lua in neovim. five lines are gray, like opt.hlsearch = true with the note "neovim does this anyway", and so is a noremap = true. gra deletes all of these at once, and turns set formatoptions-=cro into an autocommand](.github/config.gif)
+
+`:Whatis config` puts all of them into the quickfix list, and `wat --config` prints them. it reads your whole config, so it knows when another file changes an option first, and it stays quiet about the options that lazyvim, astronvim or nvchad change. it never runs any of it.
 
 ## in vs code
 

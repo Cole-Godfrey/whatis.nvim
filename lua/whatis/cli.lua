@@ -151,6 +151,39 @@ local function check(paths)
   os.exit(wrong > 0 and 1 or 0)
 end
 
+-- where neovim looks for its config
+local function config_folder()
+  if vim.fn.stdpath then
+    return vim.fn.stdpath('config')
+  end
+  local base = vim.env.XDG_CONFIG_HOME or vim.env.LOCALAPPDATA or (vim.env.HOME or '~') .. '/.config'
+  return base .. '/' .. (vim.env.NVIM_APPNAME or 'nvim')
+end
+
+-- lists the lines of a neovim config that do nothing
+local function idle(folder)
+  folder = (folder or config_folder()):gsub('([^/\\])[/\\]+$', '%1')
+  local config = require('whatis.config')
+  local stat = vim.uv.fs_stat(folder)
+  if not stat then
+    io.stderr:write('wat: there is no ', folder, '\n')
+    os.exit(2)
+  end
+  local files = stat.type == 'directory' and config.files(folder) or { { path = folder, lines = config.lines(folder) or {} } }
+  local found, count = config.check(files), 0
+  for _, file in ipairs(files) do
+    for _, find in ipairs(found[file.path]) do
+      count = count + 1
+      local place = ('%s:%d:%d:'):format(file.path, find.row, find.s)
+      io.stdout:write(paint(place, { bold = true }), ' ', vim.trim(file.lines[find.row]:sub(find.s, find.e)), '  ', dim(find.text), '\n')
+    end
+  end
+  if colorful then
+    io.stderr:write(dim(('%d files, %d lines do nothing'):format(#files, count)), '\n')
+  end
+  os.exit(count > 0 and 1 or 0)
+end
+
 return function(args)
   if args[1] == '--' then -- wat -- -1640531527
     explain(table.concat(args, ' ', 2))
@@ -163,6 +196,8 @@ return function(args)
     require('whatis.look')(io.read('*a'), args[2], explained)
   elseif args[1] == '--check' then
     check({ unpack(args, 2) })
+  elseif args[1] == '--config' then
+    idle(args[2])
   elseif args[1] == '--lsp' then
     require('whatis.stdio').run()
   elseif args[1] == '--version' or args[1] == '-V' then
@@ -176,6 +211,7 @@ crontab -l | wat    writes a note after every line that has something to explain
 dmesg | wat --look  shows the text and lets you go from value to value
 wat --check src     finds comments that say something else than the value in front of them,
                     and date formats with a wrong letter, like YYYY-MM-dd in java
+wat --config        finds lines in your neovim config that do nothing
 wat --lsp           is a language server for editors
 ]])
   else

@@ -11,6 +11,7 @@ needs neovim 0.10 or newer. nothing leaves your machine.
     in kitty ............................................... |whatis-kitty|
     in tmux ................................................ |whatis-tmux|
     wrong comments ......................................... |whatis-check|
+    lines in your config that do nothing ................... |whatis-config|
     settings ............................................... |whatis-setup|
     what it knows .......................................... |whatis-kinds|
     your own values ........................................ |whatis-custom|
@@ -34,6 +35,10 @@ commands                                       *whatis-commands* *:Whatis*
                                                             *:Whatis-check*
 :Whatis check [path]    look for wrong comments in a file or folder, or in the
                         current folder without {path}. see |whatis-check|.
+
+                                                            *:Whatis-config*
+:Whatis config [path]   look for lines that do nothing in your neovim config,
+                        or in the one at {path}. see |whatis-config|.
 
 ==============================================================================
 keys                                             *whatis-keys* *<Plug>(whatis)*
@@ -168,6 +173,28 @@ the number is, so it misses some. write `wat-ignore` into a comment on a line
 that it should leave alone.
 
 ==============================================================================
+lines in your config that do nothing                           *whatis-config*
+
+many settings are what neovim does anyway, and a few are for something that
+neovim doesn't have anymore: >lua
+
+    vim.opt.hlsearch = true
+    vim.g.loaded_python_provider = 0
+    vim.keymap.set('n', 'x', 'y', { noremap = true })
+    vim.cmd('set formatoptions-=cro')
+<
+|:Whatis-config| puts all of these into the |quickfix| list, and
+`wat --config` prints them. with `vim.lsp.enable('whatis')` they turn gray in
+the files of a config, and |gra| on one of them deletes it. the last line is
+meant to do something, but |ftplugin|s add the `r` and the `o` later. there it's
+a warning, and |gra| writes an autocommand that takes them out.
+
+this only reads the files and never runs them. it's about neovim 0.10 to 0.13,
+where these defaults are the same. a line only counts if no other line and no
+other file sets the option to something else. in a config with lazyvim,
+astronvim, nvchad or mini.basics, the options that these change don't count.
+
+==============================================================================
 settings                                       *whatis-setup* *whatis.setup()*
 
 you only need `setup` to change something. these are the defaults: >lua
@@ -180,8 +207,9 @@ you only need `setup` to change something. these are the defaults: >lua
       -- show the times in notes in utc instead of your time zone
       utc = false,
 
-      -- warn about wrong comments, date formats and schedules, with
-      -- vim.lsp.enable('whatis')
+      -- with vim.lsp.enable('whatis'), warn about wrong comments, date
+      -- formats and schedules, and about lines in a neovim config that do
+      -- nothing
       check = true,
 
       -- what gets a note with :Whatis inline
@@ -355,6 +383,10 @@ whatis.inline({on}, {buf})                                   *whatis.inline()*
 whatis.check({paths})                                         *whatis.check()*
     look for wrong comments in a list of files and folders, and put them into
     the quickfix list. without {paths} it's the current folder.
+
+whatis.config({path})                                        *whatis.config()*
+    look for lines that do nothing in a neovim config, and put them into the
+    quickfix list. without {path} it's yours.
 
 whatis.explain({text}, {col})                               *whatis.explain()*
     returns a list of everything {text} could be, each with a `title` and

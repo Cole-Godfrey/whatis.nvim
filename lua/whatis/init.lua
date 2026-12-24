@@ -9,7 +9,7 @@ local inline_marks = vim.api.nvim_create_namespace('whatis.inline')
 ---@class whatis.Config
 ---@field border? string|string[] border of the popup, 'winborder' is used without it
 ---@field utc? boolean show inline times in utc instead of this machine's time
----@field check? boolean whether the language server warns about comments that say something else than their value
+---@field check? boolean whether the language server warns about comments that say something else than their value, and about lines in a neovim config that do nothing
 ---@field inline? string[] kinds that `:Whatis inline` shows
 ---@field kinds? table<string, false|whatis.CustomKind> turn a kind off with false, or add your own
 
@@ -406,21 +406,66 @@ function M.wrong(buf)
   return (require('whatis.check').lines(lines, vim.api.nvim_buf_get_name(buf), vim.bo[buf].filetype))
 end
 
--- puts those of a whole project into the quickfix list
----@param paths? string[] files and folders, the current one by default
-function M.check(paths)
+-- what bin/wat finds, as a quickfix list
+---@param args string[]
+---@param nothing string what to say without any
+local function list(args, nothing)
   local wat = vim.api.nvim_get_runtime_file('bin/wat', false)[1]
-  vim.system(vim.list_extend({ vim.v.progpath, '-l', wat, '--check' }, paths or {}), { text = true }, vim.schedule_wrap(function(out)
+  vim.system(vim.list_extend({ vim.v.progpath, '-l', wat }, args), { text = true }, vim.schedule_wrap(function(out)
     if out.code > 1 then
       return vim.notify('whatis: ' .. vim.trim(out.stderr), vim.log.levels.ERROR)
     end
-    vim.fn.setqflist({}, ' ', { title = 'whatis check', lines = vim.split(vim.trim(out.stdout), '\n'), efm = '%f:%l:%c: %m' })
+    vim.fn.setqflist({}, ' ', { title = 'whatis ' .. args[1]:sub(3), lines = vim.split(vim.trim(out.stdout), '\n'), efm = '%f:%l:%c: %m' })
     if out.code == 0 then
-      vim.notify('whatis: no comment says something else than its value')
+      vim.notify('whatis: ' .. nothing)
     else
       vim.cmd.copen()
     end
   end))
+end
+
+-- puts those of a whole project into the quickfix list
+---@param paths? string[] files and folders, the current one by default
+function M.check(paths)
+  list(vim.list_extend({ '--check' }, paths or {}), 'no comment says something else than its value')
+end
+
+-- puts the lines of a neovim config that do nothing into the quickfix list
+---@param path? string a folder or a file, your config by default
+function M.config(path)
+  list({ '--config', path or vim.fn.stdpath('config') }, 'every line does something')
+end
+
+local around = {} ---@type table<string, { at: integer, files: whatis.Facts[] }>
+
+-- the lines in a buffer that do nothing, if it's part of a neovim config
+---@param buf integer
+---@return whatis.Idle[]
+function M.idle(buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  if not config.check or not name:find('%.lua$') and not name:find('vim$') then
+    return {}
+  end
+  local function real(path)
+    return vim.fs.normalize(vim.uv.fs_realpath(path) or path)
+  end
+  local checker = require('whatis.config')
+  local path = real(name)
+  local root = checker.root(path, real(vim.fn.stdpath('config') --[[@as string]]))
+  if not root then
+    return {}
+  end
+  -- the other files get read again after a while
+  if not around[root] or vim.uv.now() - around[root].at > 10000 then
+    around[root] = { at = vim.uv.now(), files = vim.tbl_map(function(file)
+      return checker.read(file.path, file.lines)
+    end, checker.files(root)) }
+  end
+  local file = checker.read(path, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+  local files = vim.tbl_filter(function(other)
+    return other.path ~= path
+  end, around[root].files)
+  return checker.idle(file, vim.list_extend({ file }, files))
 end
 
 local shown = {} ---@type table<integer, true>

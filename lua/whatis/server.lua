@@ -50,16 +50,20 @@ return function(dispatchers)
   local closed, id = false, 0
   help_noice()
 
+  -- a comment that's wrong, or something in a neovim config that does nothing
+  ---@param find whatis.Find|whatis.Idle
   local function diagnostic(buf, find)
     local line, row = vim.api.nvim_buf_get_lines(buf, find.row - 1, find.row, false)[1], find.row - 1
+    local place, warning = find.lie or find, find.lie or find.fix
     return {
       range = {
-        start = { line = row, character = vim.str_utfindex(line, encoding, find.lie.s - 1, false) },
-        ['end'] = { line = row, character = vim.str_utfindex(line, encoding, find.lie.e, false) },
+        start = { line = row, character = vim.str_utfindex(line, encoding, place.s - 1, false) },
+        ['end'] = { line = row, character = vim.str_utfindex(line, encoding, place.e, false) },
       },
-      severity = vim.diagnostic.severity.WARN,
+      severity = vim.diagnostic.severity[warning and 'WARN' or 'HINT'],
+      tags = not warning and { vim.lsp.protocol.DiagnosticTag.Unnecessary } or nil,
       source = 'whatis',
-      message = require('whatis.check').message(find.lie),
+      message = find.lie and require('whatis.check').message(find.lie) or find.text,
     }
   end
 
@@ -74,7 +78,13 @@ return function(dispatchers)
     end,
     ['textDocument/codeAction'] = function(params)
       local buf = to_buf(params.textDocument.uri)
-      return require('whatis.check').actions(require('whatis').wrong(buf), params, function(find) return diagnostic(buf, find) end)
+      local function as_diagnostic(find) return diagnostic(buf, find) end
+      local actions = require('whatis.check').actions(require('whatis').wrong(buf), params, as_diagnostic)
+      local idle = require('whatis').idle(buf)
+      return vim.list_extend(actions, #idle == 0 and {} or require('whatis.config').actions(
+        idle, params, vim.api.nvim_buf_get_lines(buf, 0, -1, false), as_diagnostic,
+        function(line) return vim.str_utfindex(line, encoding, #line, false) end
+      ))
     end,
     ['textDocument/hover'] = function(params)
       local uri, row = params.textDocument.uri, params.position.line
@@ -95,13 +105,14 @@ return function(dispatchers)
   }
   local warned = {} ---@type table<string, boolean>
 
-  -- warnings for comments that say something else than the value in front of them
+  -- warnings for comments that say something else than the value in front of them, and hints in a neovim config
   local function warn(uri)
     local buf = not closed and uri ~= 'file://' and to_buf(uri) -- that's a buffer without a name
     if not buf or not vim.api.nvim_buf_is_loaded(buf) then
       return
     end
-    local found = vim.tbl_map(function(find) return diagnostic(buf, find) end, require('whatis').wrong(buf))
+    local finds = vim.list_extend(require('whatis').wrong(buf), require('whatis').idle(buf))
+    local found = vim.tbl_map(function(find) return diagnostic(buf, find) end, finds)
     if #found > 0 or warned[uri] then
       warned[uri] = #found > 0 or nil
       dispatchers.notification('textDocument/publishDiagnostics', { uri = uri, diagnostics = found })
