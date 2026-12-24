@@ -370,17 +370,36 @@ local function swift_name(text)
   return swift[(swift_types[class] .. name):lower()]
 end
 
+-- "EXC_BAD_ACCESS (SIGSEGV)" says the same twice, and in "EXC_CRASH (SIGABRT)" only the signal says something
+local function exception(text)
+  local name, signal, rest = text:match('^(EXC_[%u_]+) %((SIG%u+)(.*)$')
+  if not list('crash')[name] then
+    return
+  elseif name ~= 'EXC_CRASH' then
+    return answer('crash report', list('crash')[name])
+  elseif rest:find('Code Signature Invalid') then
+    return answer('crash report', "macos or ios ended the program, because its signature isn't valid")
+  elseif signal == 'SIGKILL' then
+    return answer('crash report', 'the system ended the program, and the termination reason below says why')
+  end
+  for _, entry in pairs(require('whatis.codes').signals) do
+    if entry[1] == signal:lower() then
+      return answer('crash report', entry[2])
+    end
+  end
+end
+
 local prisma_words = { 'prisma', 'err', '["\']p%d%d%d%d["\']' }
 
 local name = {
   name = 'error name',
   find = util.patterns('%f[%w_]%u[%u%d_]+%f[^%w_]', '%f[%w_]%d%d%u%d%d%f[^%w_]', '%f[%w_]%d%u%d%d%d%f[^%w_]', '%f[%w_]err%u%w+%f[^%w_]', '%f[%w_]kIOReturn%u%w+%f[^%w_]',
-    '%f[%w_]%l*%u%w*Err%w*%f[^%w_]', '%f[%w_]%l+Err%f[^%w_]', '%f[%w_]%u%a+Error%.%l%w+%f[^%w_]'),
+    '%f[%w_]%l*%u%w*Err%w*%f[^%w_]', '%f[%w_]%l+Err%f[^%w_]', '%f[%w_]%u%a+Error%.%l%w+%f[^%w_]', '%f[%w_]EXC_[%u_]+ %(SIG%u+[^)]*%)'),
   explain = function(text, ctx)
     if #text < 4 then
       return
     end
-    local found = all_names()[text] or text:find('.', 1, true) and swift_name(text)
+    local found = all_names()[text] or text:find('.', 1, true) and swift_name(text) or text:find('^EXC_') and exception(text)
     if found and found.title == 'prisma error' and not util.mentions(ctx, prisma_words) then
       return -- cars have codes like that too
     elseif text == 'KERN_INVALID_ADDRESS' or text == 'EXC_BAD_ACCESS' then
