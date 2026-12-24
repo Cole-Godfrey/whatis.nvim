@@ -2,7 +2,7 @@
   "name": "whatis",
   "displayName": "whatis",
   "description": "hover over a magic number, unix time, cron schedule or token and see what it means. warns when a comment says something else than the number next to it.",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "publisher": "cole-godfrey",
   "license": "MIT",
   "repository": {

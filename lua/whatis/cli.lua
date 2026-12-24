@@ -1,7 +1,7 @@
 -- what bin/wat does
 local whatis = require('whatis')
 
-local version = '0.13.0' -- the same as in cli/Cargo.toml
+local version = '0.14.0' -- the same as in cli/Cargo.toml
 
 local colorful = vim.uv.guess_handle(1) == 'tty' and (vim.env.NO_COLOR or '') == ''
 local codes = { bold = 1, italic = 3, underline = 4, reverse = 7, strikethrough = 9 }
