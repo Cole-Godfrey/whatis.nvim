@@ -266,6 +266,7 @@ up on |K| and doesn't get a note.
                       for strftime, java, swift, moment, .net, php, go and
                       databases, and what's likely wrong in one
     device            iPhone17,1 and MacBookPro18,3 in crash reports and logs
+    dns answer        NXDOMAIN, SERVFAIL and DNS_PROBE_FINISHED_NO_INTERNET
     downloaded file   0081;66b2c3d4;Safari; from com.apple.quarantine on macs
     duration          PT1H30M, 720h, 5 * 60 * 1000, ttl = 604800 and
                       setTimeout(poll, 300000)
@@ -293,6 +294,8 @@ up on |K| and doesn't get a note.
     linter code       SC2086, # noqa: E501, CS8602 and others from shellcheck,
                       ruff, flake8, pylint, hadolint, markdownlint, c#, visual
                       c++, rust, go and typescript
+    locale            de-CH, zh-Hant-TW, pt_BR.UTF-8 and LC_ALL=C, and how each
+                      one writes numbers and dates
     log level         <34> in syslog, "level":30 from pino, journalctl -p 3
     mac address       virtual machines, containers, raspberry pis, multicast
     mail record       who may send mail for a domain, from v=spf1, v=DMARC1
@@ -330,8 +333,8 @@ up on |K| and doesn't get a note.
     target            what x86_64-unknown-linux-musl and linux/arm64 run on
     terminal code     \033[1;31m, \e[2K, \033]0;title\007, keys like ^[[1;5C and
                       others that start with an escape
-    time zone         CET-1CEST,M3.5.0,M10.5.0/3 and TZ=UTC+8, and when the
-                      clock changes next
+    time zone         Europe/Berlin, CET-1CEST,M3.5.0,M10.5.0/3 and TZ=UTC+8,
+                      what time it is there and when the clock changes next
     typed             42, ?., 1920x1080, 1h30m, 2 + 2 and what else people type
                       after |:Whatis|. files don't get checked for these
     ulid              when it was made
@@ -345,6 +348,9 @@ up on |K| and doesn't get a note.
     version           which release a number stands for, like minSdk 24, java
                       class version 61, __cplusplus, _MSC_VER or GLIBC_2.34
     version range     ^1.2.3, ~1.2 and ~> 1.2
+    word              licenses like GPL-3.0-only, encodings and collations like
+                      utf8mb4_0900_ai_ci, algorithms of tokens and ssh like
+                      RS256 and aes256-gcm@openssh.com, xterm-256color, k8s
 
 cron schedules are read in your time zone, except in github workflows without
 a `timezone`, aws cron(...) expressions, vercel.json and wrangler files, which

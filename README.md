@@ -66,7 +66,13 @@ some of what it knows:
 | `OBJ = $(SRC:.c=.o)` | SRC, with .c at the end of each name turned into .o, in a makefile |
 | `OnCalendar=Mon..Fri 09:00` | at 09:00, monday to friday, and the next three runs |
 | `RRULE:FREQ=MONTHLY;BYDAY=-1FR` | every month on the last friday |
-| `CET-1CEST,M3.5.0,M10.5.0/3` | +01:00, in summer +02:00, and when the clock changes next |
+| `TZ=Europe/Berlin` | what time it is there now, +01:00, in summer +02:00, and when the clock changes next |
+| `CET-1CEST,M3.5.0,M10.5.0/3` | the same, from the rule |
+| `de-CH` | german in switzerland, with numbers like `1’234’567.89` and dates like `24.12.2026` |
+| `status: NXDOMAIN` | the dns server says this name doesn't exist |
+| `"license": "MPL-2.0"` | the files with this code stay open when you change them. the rest of your program can have any license |
+| `COLLATE utf8mb4_0900_ai_ci` | mysql treats a and A as the same, and also e and é |
+| `alg: -7` | ES256 in passkeys, so ecdsa on the curve p-256 |
 | `v=spf1 include:_spf.google.com ~all` | google workspace may send mail for this domain, everybody else looks suspicious |
 | `arn:aws:s3:::logs` | the bucket, but not the files in it |
 | `x86_64-unknown-linux-musl` | linux on 64-bit intel and amd, with musl |

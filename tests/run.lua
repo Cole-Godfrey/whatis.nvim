@@ -1159,7 +1159,7 @@ for _, row in ipairs({
 }) do
   check(row[1], (whatis.explain(row[1])[row[3] or 1] or {}).short, row[2])
 end
-for _, text in ipairs({ 'utf-16', 'rsa-sha2-512', 'ed25519', 'MIXED', 'IIII', '555-1234-x' }) do
+for _, text in ipairs({ 'ed25519', 'MIXED', 'IIII', '555-1234-x' }) do
   check(text, whatis.explain(text), {})
 end
 
@@ -1185,6 +1185,60 @@ for _, line in ipairs({ 'FREQ=NEVER', 'FREQ=DAILY;INTERVAL=0', 'FREQ=DAILY;BYDAY
   says(line, nil)
 end
 
+-- names that stand for something
+says(';; opcode: QUERY, status: NXDOMAIN, id: 4711', 'NXDOMAIN', "this name doesn't exist")
+says('status: REFUSED, flags: qr rd', 'REFUSED', 'number: 5')
+says('"rcode": 2', '2', 'name: SERVFAIL')
+says('DNS_PROBE_FINISHED_NO_INTERNET', 'DNS_PROBE_FINISHED_NO_INTERNET', "your dns servers don't answer, so you're probably offline")
+says('license = "MIT OR Apache-2.0"', 'MIT OR Apache-2.0', 'you can pick one: MIT or Apache-2.0')
+says('(MIT OR CC0-1.0)', 'MIT OR CC0-1.0', 'you can pick one: MIT or CC0-1.0')
+says('"license": "MIT",', 'MIT', 'do what you want, but keep the license text and the name of the author')
+says('license: apache-2.0', 'apache-2.0', 'do what you want, but keep the license and the notices, and mark the files you changed. you also get the patents of the authors')
+says('// SPDX-License-Identifier: GPL-2.0-only WITH Linux-syscall-note', 'GPL-2.0-only WITH Linux-syscall-note', 'with: programs that only call the kernel can have any license')
+says('"license": "UNLICENSED"', 'UNLICENSED', 'nobody else may use it')
+says('License: GPL-3.0', 'GPL-3.0', "careful: an old name. it doesn't say if newer versions are fine too, so there's GPL-3.0-only and GPL-3.0-or-later now")
+says('released under the GPLv3', 'GPLv3', 'in files: GPL-3.0-only or GPL-3.0-or-later')
+says('{"alg":"RS256","typ":"JWT"}', 'RS256', 'the private key signs and the public one checks, with rsa and sha-256')
+says('jwt.sign(data, secret, { algorithm: "HS256" })', 'HS256', 'the same secret signs and checks (hmac with sha-256), so whoever can check a token can also make one')
+says('{ type: "public-key", alg: -7 }', '-7', 'name: ES256')
+says('{ type: "public-key", alg: -257 }', '-257', 'name: RS256')
+says('KexAlgorithms +diffie-hellman-group1-sha1', 'diffie-hellman-group1-sha1', 'agrees on a key with only 1,024 bits, which is too weak. off since openssh 7.0')
+says('MACs hmac-sha2-256-etm@openssh.com,umac-128@openssh.com', 'hmac-sha2-256-etm@openssh.com', 'notices changes, with sha-256. it checks the encrypted data, which is safer')
+says('MACs hmac-sha2-256-etm@openssh.com,umac-128@openssh.com', 'umac-128@openssh.com', "notices changes with 128 bits, and it's fast")
+says('open(path, encoding="latin1")', 'latin1', 'same as: iso-8859-1')
+says('chcp 65001 & type a.txt', '65001', 'name: utf-8')
+says('codepage=850', '850', 'western europe in the console of windows')
+says('Content-Type: text/html; charset=windows-1252', 'windows-1252', 'western europe in old windows programs, with one byte for each letter. iso-8859-1 plus €, curly quotes and dashes')
+says('COLLATE utf8mb4_0900_ai_ci', 'utf8mb4_0900_ai_ci', 'a = A, e = é')
+says('utf8mb4_ja_0900_as_cs_ks', 'utf8mb4_ja_0900_as_cs_ks', 'sorts by: the rules of unicode 9.0 with changes for japanese')
+says('DEFAULT COLLATE latin1_swedish_ci', 'latin1_swedish_ci', 'sorts by: swedish rules')
+says('COLLATE SQL_Latin1_General_CP1_CI_AS', 'SQL_Latin1_General_CP1_CI_AS', 'a = A, e ≠ é')
+says('export TERM=xterm-kitty', 'xterm-kitty', [[kitty. other machines often don't know it, so use "kitten ssh" instead of ssh]])
+says('TERM=dumb make', 'dumb', "a terminal that can't do anything, so programs only print plain text")
+says('# a11y and i18n', 'a11y', 'accessibility, so people with disabilities can use it too')
+for _, line in ipairs({ 'the vim and curl json files', 'MIT and Harvard', "os === 'linux'", 'Mozilla/5.0 (Macintosh)', 'xterm', 'he refused, REFUSED', 'ascii art', 'dumb luck', '{"a": 2}' }) do
+  says(line, nil)
+end
+
+-- locales
+says('"lang": "de-CH"', 'de-CH', 'german, switzerland')
+says('"lang": "de-CH"', 'de-CH', 'numbers: 1’234’567.89')
+says('LANG=pt_BR.UTF-8', 'pt_BR.UTF-8', 'dates: 24/12/2026')
+says('Accept-Language: es-419, es;q=0.9', 'es-419', 'spanish, latin america')
+says('locales/zh-Hant-TW.json', 'zh-Hant-TW', 'chinese, traditional chinese, taiwan')
+says("n.toLocaleString('fr-FR')", 'fr-FR', "careful: the spaces in its numbers are narrow (U+202F), so they aren't equal to normal ones")
+says("d.toLocaleDateString('th-TH')", 'th-TH', 'careful: the date above is december 24, 2026. dates get the year of the calendar used there')
+says('learn.microsoft.com/en-us/windows', 'en-us', 'english, united states')
+says('LC_ALL=C sort names.txt', 'LC_ALL=C', 'no language: english messages, B sorted before a, and 1234.5 without other signs')
+says('ENV LANG=C.UTF-8', 'C.UTF-8', 'no language, but utf-8 letters')
+says('{"country": "CH"}', 'CH', 'switzerland')
+says('<html lang="jp">', 'jp', 'no language, japanese is ja')
+says("module.Language = 'kr'", 'kr', 'kanuri, korean is ko')
+says('<html lang="cs">', 'cs', 'czech')
+for _, line in ipairs({ '<script setup lang="ts">', 'to-do list', 'is-it-worth-it', 'a no-no', 'as-in', 'var lang = mi.Text;', 'my_var = a_b', 'the country = us', 'de_dup', 'in-memory', 'Seq("-no-java-comments")' }) do
+  says(line, nil)
+end
+
 -- time zones
 says('setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);', 'CET-1CEST,M3.5.0,M10.5.0/3', '+01:00, in summer +02:00')
 says('setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);', 'CET-1CEST,M3.5.0,M10.5.0/3', 'to: the last sunday in october at 03:00')
@@ -1194,7 +1248,12 @@ says('<-02>2<-01>,M3.5.0/-1,M10.5.0/0', '<-02>2<-01>,M3.5.0/-1,M10.5.0/0', 'from
 says('EET-2EEST,M3.4.4/50,M10.4.4/50', 'EET-2EEST,M3.4.4/50,M10.4.4/50', 'from: 02:00, 2 days after the fourth thursday in march')
 says('export TZ=JST-9', 'JST-9', '+09:00')
 says('TZ=UTC+8 date', 'UTC+8', 'careful: the sign is the other way around here. + means behind utc')
-for _, line in ipairs({ 'TZ=Europe/Berlin', 'd="M3.5.0,M10.5.0"', 'UTF-8', 'JST-9' }) do
+says('CRON_TZ=Australia/Sydney 0 9 * * 1', 'Australia/Sydney', '+10:00, in summer +11:00')
+says('/usr/share/zoneinfo/America/Argentina/Buenos_Aires', 'America/Argentina/Buenos_Aires', '-03:00')
+says('timezone: "US/Pacific"', 'US/Pacific', 'careful: an old name for America/Los_Angeles. debian 13 and ubuntu 24.04 only have it in the package tzdata-legacy')
+says('TZ=Asia/Tel_Aviv', 'Asia/Tel_Aviv', 'newer name: Asia/Jerusalem')
+says('TZ=Etc/GMT-5', 'Etc/GMT-5', 'careful: the sign is the wrong way around in these names, this is 5 hours ahead of utc')
+for _, line in ipairs({ 'Asia/Pacific region', 'US/Canada', 'europe/berlin', 'd="M3.5.0,M10.5.0"', 'UTF-8', 'JST-9' }) do
   says(line, nil)
 end
 do
@@ -1304,7 +1363,7 @@ says('GHSA-JFH8-c2jp-5v3q', 'GHSA-JFH8-c2jp-5v3q', 'more: https://github.com/adv
 says('RUSTSEC-2021-0124', 'RUSTSEC-2021-0124', 'more: https://rustsec.org/advisories/RUSTSEC-2021-0124.html')
 says('tags: external/cwe/cwe-079', 'cwe-079', 'cross-site scripting (xss), input ends up as code in a web page')
 says('an ISO 8601 date', 'ISO 8601', 'dates like 2026-12-23T12:00:00Z and durations like P1DT2H')
-says('charset=ISO-8859-15', 'ISO-8859-15', 'latin 9, latin 1 with the euro sign')
+says('charset=ISO-8859-15', 'ISO-8859-15', 'latin 9, western europe with one byte for each letter and with €')
 says('char *iso_8859_1_to_utf_8', 'iso_8859_1', 'latin 1, letters for western europe')
 says('ISO/IEC 14882:2020', 'ISO/IEC 14882:2020', 'version: c++20')
 says('IEEE Std 1003.1-2017', 'IEEE Std 1003.1', 'posix')
