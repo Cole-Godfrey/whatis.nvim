@@ -1,7 +1,7 @@
 {
   "name": "whatis",
-  "displayName": "whatis",
-  "description": "hover over a magic number, unix time, cron schedule or token and see what it means. warns when a comment says something else than the number next to it.",
+  "displayName": "whatis: magic numbers, cron and error codes",
+  "description": "hover over a magic number, unix time, cron schedule, error code, regex or token and see what it means. warns when a comment says something else than the number next to it.",
   "version": "0.15.0",
   "publisher": "cole-godfrey",
   "license": "MIT",
@@ -10,11 +10,14 @@
     "url": "https://github.com/Cole-Godfrey/whatis.nvim"
   },
   "homepage": "https://cole-godfrey.github.io/whatis.nvim/",
+  "bugs": {
+    "url": "https://github.com/Cole-Godfrey/whatis.nvim/issues"
+  },
   "engines": {
     "vscode": "^1.80.0"
   },
   "categories": ["Linters", "Other"],
-  "keywords": ["magic number", "cron", "crontab", "unix timestamp", "epoch", "jwt", "base64", "chmod", "exit code", "comments"],
+  "keywords": ["magic number", "cron", "crontab", "unix timestamp", "epoch", "jwt", "base64", "chmod", "exit code", "error code", "hresult", "event id", "regex", "cidr", "uuid", "time zone", "date format", "log", "comments"],
   "icon": "icon.png",
   "type": "commonjs",
   "main": "./dist/node.js",

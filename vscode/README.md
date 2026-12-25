@@ -1,6 +1,6 @@
 # whatis
 
-hover over a magic number, a unix time, a cron schedule or a token and see what it means.
+hover over a magic number, a unix time, a cron schedule, an error code, a regex or a token and see what it means.
 
 ![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment next to 60 * 60 * 1000 says 30 minutes, and a quick fix writes 1 hour](https://github.com/Cole-Godfrey/whatis.nvim/raw/main/.github/vscode.gif)
 
@@ -21,6 +21,9 @@ some of what it knows:
 | `10.0.3.7/22` | 10.0.0.0 to 10.0.3.255, 1,024 addresses, private |
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
+| `0x80070005`, `-1073741819` | no permission, and a crash from memory the program should not touch. it knows about 1,600 [codes of windows](https://cole-godfrey.github.io/whatis.nvim/windows.html) and 900 [of macs and iphones](https://cole-godfrey.github.io/whatis.nvim/apple.html) |
+| `EventCode=4625 Logon_Type=3` | a failed logon on windows, over the network |
+| `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
 | `FROM node:18-alpine` | node 18, no fixes since 2025-04-30, and which version gets them for longest |
