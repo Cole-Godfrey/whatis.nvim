@@ -33,4 +33,7 @@ says 'a click explains plain numbers too' '0x1267'
 t send-keys q
 says 'q closes it' 'bye'
 t kill-server
+t new-session -d -x 80 -y 20 "printf '0 9 * * 1 /usr/bin/backup\nset -e; took 1 KB\nchmod 0640 x\n' | $wat --look; echo bye; sleep 9"
+says 'it knows schedules and commands without a file around them' 'read, write'
+t kill-server
 exit $failed

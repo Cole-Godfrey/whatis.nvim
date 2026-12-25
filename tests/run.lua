@@ -24,10 +24,13 @@ local function hits(line, opts)
   return scan(kinds, vim.tbl_extend('force', ctx, opts or {}))
 end
 
+local said = {} -- every line that got looked at
+
 -- what the best answer for a piece of a line says
 ---@param text? string nil means nothing should be found, apart from plain numbers
 ---@param want? string either the short answer, or "label: value"
 local function says(line, text, want, opts)
+  said[#said + 1] = not line:find('\n') and line or nil
   local found
   for _, hit in ipairs(hits(line, opts)) do
     if hit.text == text or (not text and hit.rank < 3) then
@@ -131,6 +134,8 @@ says('id = 1541815603606036480', '1541815603606036480', 'hex: 0x1565a11f6217a000
 says('18446744073709551614', '18446744073709551614', 'hex: 0xfffffffffffffffe')
 says('memory: 128Mi', '128Mi', '134,217,728 bytes')
 says('~1.5 gb', '1.5 gb', 'is: 1,500,000,000 bytes, the same as 1.40 GiB')
+says('took 1 KB', '1 KB', 'is: 1,000 bytes')
+says('took 0.0 MB', '0.0 MB', 'is: 0 bytes')
 for _, line in ipairs({ '3.7', 'v1.2.3', '100px', 'foo_12', '.5' }) do
   check(line .. ' is not a whole number', #hits(line), 0)
 end
@@ -1983,6 +1988,17 @@ end
 check('wat with a value', wat({ '0x3dcccccd' }), { 'number\n  decimal     1,036,831,949\n  as a float  0.1\n  binary      0011 1101 1100 1100 1100 1100 1100 1101\n', 0 })
 check('wat with a value after two dashes', wat({ '--', '-1073741819' })[1]:match('hex +(%S+)'), '0xc0000005')
 check('wat without an answer', wat({ 'hello' }), { '', 1 })
+check('wat with a small size', wat({ '1 KB' }), { 'size\n  is  1,000 bytes\n  or  1,024 bytes, for programs that count in 1024s\n', 0 })
+if vim.env.WAT then -- the program says the same as the plugin does in neovim
+  local function lines(command)
+    return vim.split(vim.system(command, { stdin = table.concat(said, '\n') .. '\n' }):wait().stdout, '\r?\n')
+  end
+  local here, there = lines({ vim.v.progpath, '-l', 'bin/wat' }), lines({ vim.env.WAT })
+  check('as many lines', #there, #here)
+  for i, line in ipairs(here) do
+    check('without neovim: ' .. line, there[i], line)
+  end
+end
 check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {
   '0 9 * * 1 ~/a  at 09:00 every monday\n\nh = 0x5f3759df  the fast inverse square root from quake iii\n', 0,
 })
