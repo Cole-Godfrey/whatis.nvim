@@ -207,7 +207,7 @@ in a github workflow, these steps fail when there's a wrong one, and show it nex
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: Cole-Godfrey/whatis.nvim@v0.14.0
+- uses: Cole-Godfrey/whatis.nvim@v0.15.0
 ```
 
 ## lines that do nothing
