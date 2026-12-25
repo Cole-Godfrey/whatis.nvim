@@ -224,7 +224,9 @@ many lines in a neovim config do nothing, because neovim does the same without t
 
 ![hovering over a cron schedule shows its next runs, and hovering over 0x811c9dc5 says it's where the 32-bit fnv hash starts. a comment next to 60 * 60 * 1000 says 30 minutes, and a quick fix writes 1 hour](.github/vscode.gif)
 
-get [whatis.vsix](https://github.com/Cole-Godfrey/whatis.nvim/releases/latest/download/whatis.vsix) and install it with `code --install-extension whatis.vsix`, or with "install from vsix" in the menu of the extensions. it needs nothing else and also works in editors made from vs code, like cursor.
+get it [from the marketplace](https://marketplace.visualstudio.com/items?itemName=cole-godfrey.whatis), or with `code --install-extension cole-godfrey.whatis`. it needs nothing else.
+
+cursor and other editors made from vs code have a different store. for these, download [whatis.vsix](https://github.com/Cole-Godfrey/whatis.nvim/releases/latest/download/whatis.vsix) and pick "install from vsix" in the menu of the extensions.
 
 ## in kitty
 
