@@ -1,9 +1,10 @@
 -- what bin/wat does
 local whatis = require('whatis')
 
-local version = '0.19.0' -- the same as in cli/Cargo.toml
+local version = '0.20.0' -- the same as in cli/Cargo.toml
 
-local colorful = vim.uv.guess_handle(1) == 'tty' and (vim.env.NO_COLOR or '') == ''
+local terminal = vim.uv.guess_handle(1) == 'tty' or (vim.env.CLICOLOR_FORCE or '0') ~= '0' -- the second is for less -R
+local colorful = terminal and (vim.env.NO_COLOR or '') == ''
 local codes = { bold = 1, italic = 3, underline = 4, reverse = 7, strikethrough = 9 }
 
 local function paint(text, look)
@@ -226,7 +227,7 @@ return function(args, name)
       bad = function(text)
         return colorful and '\27[31m' .. text .. '\27[0m' or text
       end,
-      terminal = vim.uv.guess_handle(1) == 'tty',
+      terminal = terminal,
     })
   elseif args[1] == '--' then -- wat -- -1640531527
     explain(table.concat(args, ' ', 2))

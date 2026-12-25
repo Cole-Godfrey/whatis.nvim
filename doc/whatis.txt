@@ -150,17 +150,20 @@ get a line, and with `all` in it there are none.
 in kubectl                                                    *whatis-kubectl*
 
 `kubectl whatis wrong` finds everything that's wrong in a namespace and says
-why. -n picks another namespace, -A looks at all of them, -l only at things
-with some labels, and a word only at things with that in their name. it ends
+why. -n picks another namespace, -A looks at all of them, and -l only at
+things with some labels. with a kind and a name it's about one thing and what
+belongs to it, like its pods and their nodes, volumes and services. it ends
 with 1 if it found something: >sh
 
     kubectl whatis wrong -n shop
+    kubectl whatis wrong deploy web
     kubectl whatis get pods
     kubectl whatis CrashLoopBackOff
 <
-the second one prints what `kubectl get pods` does, with a note behind each
+the third one prints what `kubectl get pods` does, with a note behind each
 line that needs one. it works with describe, logs, events and all others too.
-the third one explains a word, number or message.
+the last one explains a word, number or message. the colors go away when the
+output isn't a terminal, but CLICOLOR_FORCE=1 keeps them for `less -R`.
 
 for this, `wat` needs a link with the name kubectl-whatis in your $PATH: >sh
 

@@ -2130,6 +2130,11 @@ local function job(name, status, at)
 end
 check('a job', problems(job('backup-1', 'Failed', 200), pod('backup-1-x', { phase = 'Failed', containerStatuses = { container('b', { terminated = { exitCode = 127, reason = 'Error', finishedAt = ago(200) } }) } }, { metadata = { ownerReferences = of('Job', 'backup-1') } })),
   { 'job backup-1 Failed: it gave up 3 minutes ago: its pods failed more often than backoffLimit allows, which is 6 times if nothing is set. exit code 127: command not found' })
+local strict = job('sync', 'Failed', 200)
+strict.spec = { backoffLimit = 0 }
+check('a job with one try', problems(strict), { 'job sync Failed: it gave up 3 minutes ago: its pod failed, and backoffLimit: 0 means that it only gets one try' })
+strict.spec.backoffLimit = 2
+check('a job with a few tries', problems(strict), { 'job sync Failed: it gave up 3 minutes ago: its pods failed more often than backoffLimit allows, which is 2 times here' })
 check('a job that went well later', problems(job('backup-1', 'Failed', 200), job('backup-2', 'Complete', 100)), {})
 check('labels, ports and names that nobody has', problems(
   pod('api-0', fine, { metadata = { labels = { app = 'api' } }, spec = { containers = { { name = 'api', ports = { { containerPort = 3000, name = 'web' } } } } } }),
@@ -2174,6 +2179,37 @@ check('wat with a value after two dashes', wat({ '--', '-1073741819' })[1]:match
 check('wat without an answer', wat({ 'hello' }), { '', 1 })
 check('wat with a small size', wat({ '1 KB' }), { 'size\n  is  1,000 bytes\n  or  1,024 bytes, for programs that count in 1024s\n', 0 })
 
+-- one thing and what belongs to it
+local shop = {
+  thing('Ingress', 'shop', { spec = { rules = { { http = { paths = { { backend = { service = { name = 'front', port = { number = 80 } } } } } } } } } }),
+  thing('Service', 'front', { spec = { selector = { app = 'web' }, ports = { { port = 80, targetPort = 3000 } } } }),
+  thing('Service', 'db', { spec = { selector = { app = 'postgres' }, ports = { { port = 5432 } } } }),
+  thing('Deployment', 'web'),
+  thing('Job', 'backup-29700000', { metadata = { ownerReferences = of('CronJob', 'backup') } }),
+  pod('web-7c5ddbdf54-9jx2v', crash(1, 'Error'), { metadata = { labels = { app = 'web', ['pod-template-hash'] = '7c5ddbdf54' }, ownerReferences = of('ReplicaSet', 'web-7c5ddbdf54') }, spec = { nodeName = 'node-1' } }),
+  pod('web-7c5ddbdf54-hwktp', crash(1, 'Error'), { metadata = { labels = { app = 'web', ['pod-template-hash'] = '7c5ddbdf54' }, ownerReferences = of('ReplicaSet', 'web-7c5ddbdf54') }, spec = { nodeName = 'node-1' } }),
+  pod('web-admin-0', crash(2, 'Error'), { metadata = { ownerReferences = of('StatefulSet', 'web-admin') } }),
+  pod('backup-29700000-x7k2p', crash(3, 'Error'), { metadata = { ownerReferences = of('Job', 'backup-29700000') } }),
+  thing('Node', 'node-1', { status = { conditions = { { type = 'Ready', status = 'True' }, { type = 'DiskPressure', status = 'True' } } } }),
+}
+for _, one in ipairs({
+  { { name = 'web-7c5ddbdf54-hwktp' }, { 'node node-1', 'pod web-7c5ddbdf54-hwktp' }, 'one of two pods with the same problem, and its node' },
+  { { name = 'web' }, { 'node node-1', 'pod web-7c5ddbdf54-9jx2v' }, 'a deployment, but not another one with a longer name' },
+  { { name = 'web-' }, { 'node node-1', 'pod web-7c5ddbdf54-9jx2v', 'pod web-admin-0' }, 'the start of a name' },
+  { { kind = 'Ingress', name = 'shop' }, { 'node node-1', 'pod web-7c5ddbdf54-9jx2v' }, 'an ingress' },
+  { { kind = 'CronJob', name = 'backup' }, { 'pod backup-29700000-x7k2p' }, 'a cronjob' },
+  { { name = 'db' }, { 'service db' }, 'a service' },
+  { { kind = 'Service' }, { 'service db' }, 'all services' },
+  { { name = 'cart' }, {}, 'something that is not there' },
+}) do
+  check(one[3], vim.tbl_map(function(problem)
+    return problem.what .. ' ' .. problem.name
+  end, (cluster(shop, now, one[1]))), one[2])
+end
+shop[#shop].spec = { unschedulable = true }
+check('a node that gets no new pods', #cluster(shop, now, { name = 'web' }) .. ' ' .. #cluster(shop, now, { kind = 'Node' }), '2 2')
+check('what belongs to it', select(2, cluster(shop, now, { name = 'web' })), { Deployment = 1, Pod = 2, Service = 1, Node = 1 })
+
 -- kubectl whatis, with a stand-in for kubectl
 if vim.fn.has('win32') == 0 then
   local bin = vim.fn.tempname()
@@ -2193,9 +2229,10 @@ if vim.fn.has('win32') == 0 then
   vim.uv.fs_chmod(bin .. '/kubectl', 493)
   local plugin = bin .. '/kubectl-whatis'
   vim.uv.fs_symlink(vim.fn.fnamemodify(vim.env.WAT or 'bin/wat', ':p'), plugin)
+  local env = { PATH = bin .. ':' .. vim.env.PATH }
   local function kubectl(...)
     local command = vim.env.WAT and { plugin } or { vim.v.progpath, '-l', plugin }
-    local out = vim.system(vim.list_extend(command, { ... }), { env = { PATH = bin .. ':' .. vim.env.PATH } }):wait()
+    local out = vim.system(vim.list_extend(command, { ... }), { env = env }):wait()
     return { out.stdout, out.stderr, out.code }
   end
   check('kubectl whatis get pods', kubectl('get', 'pods', '-n', 'shop'), {
@@ -2223,7 +2260,13 @@ if vim.fn.has('win32') == 0 then
     'get pods,persistentvolumeclaims,services,deployments.apps,statefulsets.apps,daemonsets.apps,jobs.batch,horizontalpodautoscalers.autoscaling,ingresses.networking.k8s.io,events,nodes -o json -n shop --context=dev',
     'logs api-0 --tail=50 -n shop --context=dev',
   })
-  check('kubectl whatis wrong for one pod', kubectl('wrong', '-n', 'shop', 'web'), { 'nothing i know of is wrong in the namespace shop (2 pods)\n', '', 0 })
+  check('kubectl whatis wrong for one pod', kubectl('wrong', '-n', 'shop', 'web'), { 'nothing i know of is wrong with web in the namespace shop (1 pod)\n', '', 0 })
+  check('kubectl whatis wrong for another', kubectl('wrong', '-n', 'shop', 'pod/api-0')[1]:match('^[^\n]+'), 'pod api-0  CrashLoopBackOff')
+  check('kubectl whatis wrong for a kind', kubectl('wrong', '-n', 'shop', 'pods')[1]:match('^[^\n]+'), 'pod api-0  CrashLoopBackOff')
+  check('kubectl whatis wrong for something else', kubectl('wrong', '-n', 'shop', 'deploy', 'cart'), { "there's nothing with the name cart in the namespace shop\n", '', 1 })
+  env.CLICOLOR_FORCE = '1'
+  check('colors for a pager', kubectl('wrong')[1]:match('^[^\n]+'), 'pod \27[1mapi-0\27[0m  \27[31mCrashLoopBackOff\27[0m')
+  env.CLICOLOR_FORCE = nil
   local hidden = "you may not look at these here, so they aren't checked: services, jobs\n"
   check('a namespace that is empty', kubectl('wrong', '-n', 'empty'), { "there's nothing in the namespace empty\n", hidden, 0 })
   check('a namespace that is not there', kubectl('wrong', '-n', 'nope'), { "there's no namespace with the name nope\n", '', 1 })

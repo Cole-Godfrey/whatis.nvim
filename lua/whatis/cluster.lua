@@ -72,6 +72,18 @@ local function fits(selector, given)
   return true
 end
 
+-- the services an ingress sends people to
+local function backends(ingress)
+  local spec = object(ingress.spec)
+  local list = { object(spec.defaultBackend).service }
+  for _, rule in ipairs(object(spec.rules)) do
+    for _, path in ipairs(object(object(rule.http).paths)) do
+      list[#list + 1] = object(object(path.backend).service)
+    end
+  end
+  return list
+end
+
 -- whether one name is probably a mistake for the other, like cart and carts
 local function near(a, b)
   if #a < 3 or #b < 3 then
@@ -104,9 +116,10 @@ end
 
 ---@param items table[]
 ---@param now integer
+---@param want? { kind?: string, name?: string } only this, and what belongs to it
 ---@return whatis.Problem[]
 ---@return table<string, integer> looked how many of each kind there are
-return function(items, now)
+return function(items, now, want)
   local by = setmetatable({}, { __index = function() return {} end })
   local looked, events = {}, {}
   for _, item in ipairs(items) do
@@ -128,6 +141,83 @@ return function(items, now)
     table.sort(list, function(a, b)
       return a.at > b.at
     end)
+  end
+
+  local chosen = {} ---@type table<table, boolean>
+  local asked ---@type fun(kind: string?, name: string?): boolean
+  if want then
+    local function each(kind, test)
+      for _, item in ipairs(by[kind]) do
+        chosen[item] = chosen[item] or test(item) or nil
+      end
+    end
+    -- the pods of a deployment and the jobs of a cronjob have its name too
+    local function pick(test)
+      asked = function(kind, name)
+        return name ~= nil and (not want.kind or kind == want.kind) and test(name)
+      end
+      for kind in vim.spairs(looked) do
+        each(kind, function(item)
+          local from = owner(item)
+          return asked(kind, item.metadata.name) or asked(from.kind, from.name) or kind == 'Pod' and asked('Deployment', deployment(item))
+        end)
+      end
+    end
+    pick(function(name)
+      return not want.name or name == want.name
+    end)
+    if want.name and not next(chosen) then
+      pick(function(name)
+        return name:find(want.name, 1, true) ~= nil
+      end)
+    end
+    if want.name then
+      -- what an ingress sends to, the pods of services and jobs, and then what those pods need
+      for _, ingress in ipairs(by.Ingress) do
+        for _, backend in ipairs(chosen[ingress] and backends(ingress) or {}) do
+          each('Service', function(service)
+            return service.metadata.namespace == ingress.metadata.namespace and service.metadata.name == backend.name
+          end)
+        end
+      end
+      local function leads(service, pod)
+        local selector = object(object(service.spec).selector)
+        return next(selector) ~= nil and service.metadata.namespace == pod.metadata.namespace and fits(selector, labels(pod))
+      end
+      local ids = {}
+      for item in pairs(chosen) do
+        ids[item.metadata.uid or ''] = true
+      end
+      each('Pod', function(pod)
+        local yes = ids[owner(pod).uid or false]
+        for _, service in ipairs(yes and {} or by.Service) do
+          yes = yes or chosen[service] and leads(service, pod)
+        end
+        return yes
+      end)
+      for _, pod in ipairs(vim.tbl_filter(function(pod) return chosen[pod] end, by.Pod)) do
+        local uses = {}
+        for _, volume in ipairs(object(object(pod.spec).volumes)) do
+          uses[object(volume.persistentVolumeClaim).claimName or ''] = true
+        end
+        each('PersistentVolumeClaim', function(claim)
+          return uses[claim.metadata.name] and claim.metadata.namespace == pod.metadata.namespace
+        end)
+        each('Node', function(node)
+          return node.metadata.name == object(pod.spec).nodeName
+        end)
+        each('Service', function(service)
+          return leads(service, pod)
+        end)
+      end
+    end
+    for kind in pairs(looked) do
+      local count = 0
+      for _, item in ipairs(by[kind]) do
+        count = count + (chosen[item] and 1 or 0)
+      end
+      looked[kind] = count > 0 and count or nil
+    end
   end
 
   -- the newest thing that happened to something in the last hour. events don't last longer
@@ -164,8 +254,9 @@ return function(items, now)
     end
     table.insert(group.pods, item)
     local old = what == 'pod' and lost[object(item.spec).nodeName or '']
-    if not group.name or group.old and not old then -- what a node said before it stopped answering counts less
-      group.message, group.log, group.next, group.old = nil, nil, nil, old
+    local rank = (chosen[item] and 2 or 0) + (old and 0 or 1) -- what a node said before it stopped answering counts less
+    if not group.name or rank > group.rank then
+      group.message, group.log, group.next, group.old, group.rank = nil, nil, nil, old, rank
       for name, value in pairs(vim.tbl_extend('force', { what = what, name = meta.name, space = text(meta.namespace), status = status, says = says }, more or {})) do
         group[name] = value
       end
@@ -384,7 +475,11 @@ return function(items, now)
   for _, job in ipairs(by.Job) do
     local one = jobs[job.metadata.uid or job.metadata.name]
     if one.failed and one.at >= (newest[owner(job).uid or ''] or 0) then
-      local reason = terms[one.over.reason]
+      local reason, tries = terms[one.over.reason], tonumber(object(job.spec).backoffLimit)
+      if one.over.reason == 'BackoffLimitExceeded' and tries then
+        reason = tries == 0 and 'its pod failed, and backoffLimit: 0 means that it only gets one try'
+          or ('its pods failed more often than backoffLimit allows, which is %s here'):format(time.plural(tries, 'time'))
+      end
       add('job', job, 'Failed', { ('it gave up %s%s'):format(time.relative(one.at, now), reason and ': ' .. reason or ''), one.pod and one.pod.says or nil },
         { message = not reason and text(one.over.message) or nil, log = one.pod and one.pod.log, next = 'describe job ' .. job.metadata.name })
     end
@@ -520,14 +615,8 @@ return function(items, now)
 
   -- ingresses that send people to services which aren't there
   for _, ingress in ipairs(by.Service[1] and by.Ingress or {}) do
-    local spec, space = object(ingress.spec), ingress.metadata.namespace
-    local backends = { object(spec.defaultBackend).service }
-    for _, rule in ipairs(object(spec.rules)) do
-      for _, path in ipairs(object(object(rule.http).paths)) do
-        backends[#backends + 1] = object(object(path.backend).service)
-      end
-    end
-    for _, backend in ipairs(backends) do
+    local space = ingress.metadata.namespace
+    for _, backend in ipairs(backends(ingress)) do
       local port = object(backend.port)
       local service = services[('%s/%s'):format(space, backend.name)]
       local known = port.name == 'use-annotation' or not backend.name -- aws has made-up services for redirects
@@ -577,10 +666,20 @@ return function(items, now)
       local name, space = one.about.name, text(one.about.namespace)
       if kind ~= 'Service' or services[('%s/%s'):format(space, name)] then
         local short, message = meaning(one)
-        found[#found + 1] = { what = kind:lower(), name = name, space = space, status = one.reason, says = { short }, message = message, next = ('describe %s %s'):format(kind:lower(), name) }
+        local item = services[('%s/%s'):format(space, name)]
+        found[#found + 1] = { what = kind:lower(), name = name, space = space, status = one.reason, says = { short }, message = message, next = ('describe %s %s'):format(kind:lower(), name), pods = { kind == 'Service' and item or nil } }
       end
     end
   end
+
+  found = not want and found or vim.tbl_filter(function(problem)
+    for _, item in ipairs(problem.pods) do
+      if chosen[item] then -- a node that gets no new pods doesn't matter for those that are there
+        return problem.status ~= 'SchedulingDisabled' or asked('Node', problem.name)
+      end
+    end
+    return not problem.pods[1] and asked(problem.what:gsub('^%l', string.upper), problem.name)
+  end, found)
 
   -- how bad it is: how many pods have it, and whether anybody still answers
   for _, problem in ipairs(found) do

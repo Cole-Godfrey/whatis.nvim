@@ -211,7 +211,7 @@ in a github workflow, these steps fail when there's a wrong one, and show it nex
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: Cole-Godfrey/whatis.nvim@v0.19.0
+- uses: Cole-Godfrey/whatis.nvim@v0.20.0
 ```
 
 ## lines that do nothing
@@ -303,6 +303,8 @@ $env.WHATIS_QUIET = [1 126 127 130 141 146 148 git make ls]
 
 it looks at pods, nodes, jobs, volumes, services, ingresses and autoscalers. all it runs is `kubectl get` and `kubectl logs`, so it changes nothing, sees only what you may see, and the cluster doesn't need anything new. it doesn't ask an ai either. it ends with 1 if it found something, so a script can use it after a deployment.
 
+`kubectl whatis wrong deploy web` only looks at one thing and what belongs to it, like its pods and their nodes, volumes and services.
+
 you can also put `whatis` in front of other commands. you get what kubectl always prints, with a note behind each line that needs one:
 
 ```
@@ -328,6 +330,20 @@ chmod +x ~/.local/bin/kubectl-whatis
 ```
 
 that's the same program as [`wat`](#in-a-terminal), so if you have that already, a link with the name `kubectl-whatis` is enough.
+
+in [k9s](https://k9scli.io), shift+w can show what's wrong with the thing you're on. `k9s info` says where its plugins file is, and this goes into it:
+
+```yaml
+plugins:
+  whatis:
+    shortCut: Shift-W
+    description: What's wrong
+    scopes: [pods, deployments, statefulsets, daemonsets, jobs, cronjobs, services, ingresses, pvc, hpa]
+    command: sh
+    args:
+      - -c
+      - KUBECONFIG="$KUBECONFIG" CLICOLOR_FORCE=1 kubectl whatis wrong $RESOURCE_NAME $NAME -n $NAMESPACE --context $CONTEXT | less -R
+```
 
 ## in kitty
 

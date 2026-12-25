@@ -115,7 +115,7 @@ end
 
 ---@param say { bold: (fun(text: string): string), dim: (fun(text: string): string), terminal: boolean }
 local function columns(say)
-  local size = say.terminal and io.popen('stty size </dev/tty 2>/dev/null')
+  local size = say.terminal and io.popen('{ stty size </dev/tty; } 2>/dev/null')
   local width = size and size:read('*a'):match('%d+ (%d+)')
   if size then
     size:close()
@@ -200,6 +200,18 @@ local function says_goodbye(line)
   end
 end
 
+-- the names kubectl has for the kinds of things that get looked at, and for those that make pods
+local kinds = {}
+for kind, names in pairs({
+  Pod = 'pod pods po', Deployment = 'deployment deployments deploy', ReplicaSet = 'replicaset replicasets rs', StatefulSet = 'statefulset statefulsets sts', DaemonSet = 'daemonset daemonsets ds', Job = 'job jobs',
+  CronJob = 'cronjob cronjobs cj', Service = 'service services svc', Ingress = 'ingress ingresses ing', PersistentVolumeClaim = 'persistentvolumeclaim persistentvolumeclaims pvc',
+  HorizontalPodAutoscaler = 'horizontalpodautoscaler horizontalpodautoscalers hpa', Node = 'node nodes no',
+}) do
+  for name in names:gmatch('%S+') do
+    kinds[name] = kind
+  end
+end
+
 local plurals = {
   { 'Pod', 'pod' }, { 'Deployment', 'deployment' }, { 'StatefulSet', 'statefulset' }, { 'DaemonSet', 'daemonset' }, { 'Job', 'job' }, { 'Service', 'service' }, { 'Ingress', 'ingress', 'ingresses' },
   { 'PersistentVolumeClaim', 'claim' }, { 'HorizontalPodAutoscaler', 'autoscaler' }, { 'Node', 'node' },
@@ -250,10 +262,10 @@ local function wrong(args, say)
     i = i + 1
   end
 
-  local kinds = { 'pods', 'persistentvolumeclaims', 'services', 'deployments.apps', 'statefulsets.apps', 'daemonsets.apps', 'jobs.batch', 'horizontalpodautoscalers.autoscaling', 'ingresses.networking.k8s.io' }
+  local which = { 'pods', 'persistentvolumeclaims', 'services', 'deployments.apps', 'statefulsets.apps', 'daemonsets.apps', 'jobs.batch', 'horizontalpodautoscalers.autoscaling', 'ingresses.networking.k8s.io' }
   local others = vim.list_extend({ 'events', 'nodes' }, everywhere and { 'namespaces', 'apiservices.apiregistration.k8s.io' } or {})
   local where = vim.list_extend(everywhere and { '-A' } or space and { '-n', space } or {}, rest)
-  local items, out = get(chosen and kinds or vim.list_extend(kinds, others), vim.list_extend(chosen and { '-l', chosen } or {}, where))
+  local items, out = get(chosen and which or vim.list_extend(which, others), vim.list_extend(chosen and { '-l', chosen } or {}, where))
   if not items then
     io.stderr:write(out.stderr)
     local about = note((out.stderr:gsub('\n.*', '')))
@@ -263,12 +275,11 @@ local function wrong(args, say)
     vim.list_extend(items, (get({ 'events' }, where)) or {})
   end
 
-  local found, looked = cluster(items, os.time())
-  if words[1] then
-    found = vim.tbl_filter(function(problem)
-      return problem.name:find(words[1], 1, true) ~= nil
-    end, found)
-  end
+  -- wrong api-0, wrong pod api-0, wrong pod/api-0 or wrong pods
+  local first, second = (words[1] or ''):match('^(.-)/(.+)$')
+  local kind = kinds[(first or words[1] or ''):lower():match('^[^.]*')]
+  local name = second or words[kind and 2 or #words]
+  local found, looked = cluster(items, os.time(), (kind or name) and { kind = kind, name = name } or nil)
   local wide, logs = columns(say), 0
   local width = math.min(wide, 160)
   for n, problem in ipairs(found) do
@@ -309,15 +320,19 @@ local function wrong(args, say)
     counts[#counts + 1] = count and ('%d %s'):format(count, count == 1 and kind[2] or kind[3] or kind[2] .. 's') or nil
   end
   local all = table.concat(counts, ', ')
-  looked.Node = nil
+  if not (kind or name) then
+    looked.Node = nil -- these are always there
+  end
   local empty = not next(looked)
+  local place = everywhere and 'the cluster' or space and 'the namespace ' .. space or 'this namespace'
   if empty and space and run({ 'kubectl', 'get', 'namespace', space, unpack(rest) }).stderr:find('NotFound', 1, true) then
     io.stdout:write(#found > 0 and '\n' or '', ("there's no namespace with the name %s\n"):format(space))
     os.exit(1)
   elseif empty then
-    io.stdout:write(#found > 0 and '\n' or '', ("there's nothing in %s%s\n"):format(space and 'the namespace ' .. space or 'this namespace', chosen and ' with these labels' or ''))
+    local more = (name and ' with the name ' .. name or kind and ' of this kind' or '') .. (chosen and ' with these labels' or '')
+    io.stdout:write(#found > 0 and '\n' or '', ("there's nothing%s in %s\n"):format(more, place))
   elseif #found == 0 then
-    io.stdout:write(('nothing i know of is wrong in %s '):format(everywhere and 'the cluster' or space and 'the namespace ' .. space or 'this namespace'), say.dim('(' .. all .. ')'), '\n')
+    io.stdout:write(('nothing i know of is wrong %s%s '):format(name and 'with ' .. name .. ' ' or '', 'in ' .. place), say.dim('(' .. all .. ')'), '\n')
   elseif say.terminal then
     io.stdout:write('\n', say.dim('looked at ' .. all), '\n')
   end
@@ -327,7 +342,7 @@ local function wrong(args, say)
   end
   io.stdout:flush()
   io.stderr:write(hidden[1] and say.dim("you may not look at these here, so they aren't checked: " .. table.concat(hidden, ', ')) .. '\n' or '')
-  os.exit(#found > 0 and 1 or 0)
+  os.exit((#found > 0 or empty and name) and 1 or 0)
 end
 
 -- the same completion as kubectl's own, because everything goes there anyway
@@ -337,6 +352,7 @@ end
 
 local usage = [[
 kubectl whatis wrong              looks for everything that's wrong, and says why. -A for all namespaces
+kubectl whatis wrong deploy web   the same for one thing and what belongs to it
 kubectl whatis get pods           what kubectl get pods prints, with a note behind each problem.
                                   the same for describe, logs, events, top and all others
 kubectl whatis CrashLoopBackOff   explains one word, number or message
