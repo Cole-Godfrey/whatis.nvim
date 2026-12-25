@@ -446,7 +446,7 @@ other editors work the same way if they can run more than one language server fo
 
 [whatis-mac](https://github.com/Cole-Godfrey/whatis-mac) is a small app that does the same in every other app. select a value in a log, a mail or a web page, press ⇧⌘E, and a window next to your pointer says what it means.
 
-if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html), [the ones from windows](https://cole-godfrey.github.io/whatis.nvim/windows.html) [the exit codes](https://cole-godfrey.github.io/whatis.nvim/exits.html) and [what kubernetes says](https://cole-godfrey.github.io/whatis.nvim/kubernetes.html).
+if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html), [the ones from windows](https://cole-godfrey.github.io/whatis.nvim/windows.html), [the exit codes](https://cole-godfrey.github.io/whatis.nvim/exits.html) and [what kubernetes says](https://cole-godfrey.github.io/whatis.nvim/kubernetes.html).
 
 ## settings
 
