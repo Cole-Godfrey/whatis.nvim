@@ -21,7 +21,7 @@ some of what it knows:
 | `10.0.3.7/22` | 10.0.0.0 to 10.0.3.255, 1,024 addresses, private |
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
-| `rsync error: ... (code 23)` | some files weren't copied, the errors above say which. it knows the exit codes of about 120 programs, like `git`, `ffmpeg`, `pytest` and `xcodebuild` |
+| `rsync error: ... (code 23)` | some files weren't copied, the errors above say which. it knows the exit codes of [about 120 programs](https://cole-godfrey.github.io/whatis.nvim/exits.html), like `git`, `ffmpeg`, `pytest` and `xcodebuild` |
 | `0x80070005`, `-1073741819` | no permission, and a crash from memory the program should not touch. it knows about 1,600 [codes of windows](https://cole-godfrey.github.io/whatis.nvim/windows.html) and 900 [of macs and iphones](https://cole-godfrey.github.io/whatis.nvim/apple.html) |
 | `EventCode=4625 Logon_Type=3` | a failed logon on windows, over the network |
 | `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |

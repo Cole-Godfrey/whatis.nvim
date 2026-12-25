@@ -1396,6 +1396,9 @@ for _, case in ipairs({
   { 'npm ERR! errno 1', '1', 'the script failed, its own message is above' },
   { 'npm ERR! errno -2', '-2', "the file or folder doesn't exist" },
   { 'exit 130', '130', 'stopped by signal 2: sigint, ctrl+c' },
+  { 'terminated with an error exit status (140)', '140', "stopped by signal 12: sigusr2, which clusters can send when the time for a job is nearly up. on macs it's sigsys" },
+  { 'Process finished with exit code 138 (interrupted by signal 10:SIGBUS)', '138', "stopped by signal 10: sigusr1. on macs it's sigbus, for memory that isn't there" },
+  { 'exit 148', '148', 'paused with ctrl+z on linux, fg goes on with it' },
   { 'curl exit code 28', '28', 'took too long' },
 }) do
   says(unpack(case))

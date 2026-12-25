@@ -9,7 +9,7 @@ await rm('site', { recursive: true, force: true })
 await mkdir('site')
 const read = (file) => readFile(file, 'utf8')
 
-const code = await bundle(/(cli|graph|look|server|stdio)\.lua$/) + await read('ask.lua')
+const code = await bundle(/(cli|ended|graph|look|server|stdio)\.lua$/) + await read('ask.lua')
 await writeFile('site/whatis.txt', code)
 
 await build({
@@ -111,9 +111,9 @@ const apple = new Map([
   ['installing an app on a device', byNumber(errors.install).map(([n, text]) => [signed(n), '', text])],
   ['device names', Object.entries(devices).map(([text, names]) => [names.split(' ').join('<br>'), '', text])],
 ])
-const codePage = async (file, sections) => {
-  const count = [...sections.values()].flat().reduce((sum, [first]) => sum + String(first).split('<br>').length, 0)
-  await writeFile(`site/${file}`, (await read(file)).replaceAll('COUNT', count.toLocaleString('en'))
+const codePage = async (file, sections, others = 0) => {
+  const count = [...sections.values()].flat().filter(([first]) => first !== 'others').reduce((sum, [first]) => sum + String(first).split('<br>').length, 0)
+  await writeFile(`site/${file}`, (await read(file)).replaceAll('COUNT', count.toLocaleString('en')).replace('OTHERS', others)
     .replace('LINKS', () => [...sections.keys()].map((name) => `<a href="#${id(name)}">${name}</a>`).join('\n'))
     .replace('TABLES', () => [...sections].map(([name, rows]) => `<h2 id="${id(name)}">${name}</h2>
 <table>
@@ -183,6 +183,39 @@ await codePage('windows.html', new Map([
   ['registry', [...lines('roots').map(([key, rest]) => [key, ...rest.match(/^(\S+) (.*)$/).slice(1)]), ...plain('values')]],
   ['when a service starts, Start in the registry', plain('start')],
 ]))
+
+// what programs end with. first what's the same nearly everywhere, then program by program
+const ask = async (list) => JSON.parse(await lua.doString(`local exits, out = require('whatis.exits'), {}
+  for i, one in ipairs({ ${list.map(([name, n]) => `{ ${name ? `'${name}'` : 'false'}, ${n} }`).join(', ')} }) do
+    out[i] = one[1] and exits.meaning(one[1], one[2]) or not one[1] and (exits.common(one[2])) or 'nothing'
+  end
+  return vim.json.encode(out)`))
+const answers = async (name, numbers, show = (n) => n) => (await ask(numbers.map((n) => [name, n]))).map((text, i) => [show(numbers[i]), '', text])
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+const programs = (await read('../lua/whatis/exits.lua')).match(/M\.programs = \[\[\n(.*?)\]\]/s)[1].trimEnd().split('\n\n').map((block) => {
+  const [names, ...rows] = block.split('\n')
+  return [names.replace(' +', '').split(', ').map((name) => name.replace(/^~|\?$/g, '')), rows.map((row) => row.match(/^(\S+) (.*)$/).slice(1)), names.endsWith(' +')]
+})
+const exitPage = new Map([
+  ['nearly everywhere', await answers('', [0, 1, 2, 101, 124, 125, 126, 127, 128, 255])],
+  ['ended by a signal, which is 128 and its number', await answers('', [...range(129, 143), 146, 148, 152, 153, 159])],
+  ['from sysexits.h, for programs that use it', await answers('', range(64, 78))],
+  ['on windows', [...await answers('', [9009, 4294967295, 4294901760]), ...(await lua.doString(`local out = {}
+    for i, n in ipairs({ 3221225477, 3221225725, 3221225781, 3221225786, 3221226505, 3762504530 }) do out[i] = { n, require('whatis').explain('exited with code ' .. n)[1].short } end
+    return vim.json.encode(out)`).then(JSON.parse)).map(([n, text]) => [n, hex(n), text])]],
+])
+for (const [names, rows, sum] of programs.sort(([[a]], [[b]]) => a < b ? -1 : 1)) {
+  const list = names[0] === 'curl' ? byNumber(errors.curl).map(([n, text]) => [n, '', text])
+    : rows.map(([n, text]) => [n, '', text])
+  if (names[0] === 'ffmpeg') {
+    const windows = (n) => `${n} <small>${2 ** 32 - 256 + n} on windows</small>`
+    list.push(['8', '', (await ask([['ffmpeg', 8]]))[0]], ...await answers('ffmpeg', [183]), ...await answers('ffmpeg', [218, 228, 234, 243, 244, 251, 254], windows))
+  }
+  list.sort(([a], [b]) => parseInt(a) - parseInt(b))
+  if (sum) list.push(['others', '', 'these numbers added up, so 5 means 1 and 4'])
+  exitPage.set(names.join(', '), list)
+}
+await codePage('exits.html', exitPage, programs.length - 5) // the title names five of them
 
 // vim's options, with the letters and words that each one can have
 const options = []

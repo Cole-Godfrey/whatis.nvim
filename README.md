@@ -26,7 +26,7 @@ some of what it knows:
 | `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
 | `oklch(0.637 0.237 25.331)` | red, `#fb2c36`, shown in that color |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
-| `rsync error: ... (code 23)` | some files weren't copied, the errors above say which. it knows the exit codes of about 120 programs, like `git`, `ffmpeg`, `pytest` and `xcodebuild` |
+| `rsync error: ... (code 23)` | some files weren't copied, the errors above say which. it knows the exit codes of [about 120 programs](https://cole-godfrey.github.io/whatis.nvim/exits.html), like `git`, `ffmpeg`, `pytest` and `xcodebuild` |
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
 | `e.keyCode === 13` | enter, and what new code writes instead |
@@ -338,7 +338,7 @@ other editors work the same way if they can run more than one language server fo
 
 [whatis-mac](https://github.com/Cole-Godfrey/whatis-mac) is a small app that does the same in every other app. select a value in a log, a mail or a web page, press ⇧⌘E, and a window next to your pointer says what it means.
 
-if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html), and [the ones from windows](https://cole-godfrey.github.io/whatis.nvim/windows.html).
+if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html), [the ones from windows](https://cole-godfrey.github.io/whatis.nvim/windows.html) and [the exit codes](https://cole-godfrey.github.io/whatis.nvim/exits.html).
 
 ## settings
 

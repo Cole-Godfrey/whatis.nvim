@@ -43,6 +43,12 @@ const logon = event.map(([, note]) => note).join('\n') === "a logon failed, the 
   && (await read('site/windows.html')).includes("<td>0xc0000064 <small>-1073741724</small> <small>STATUS_NO_SUCH_USER</small></td><td>there's no user with that name</td>")
 if (!logon) console.log('FAIL event of windows', event)
 
+// and for programs
+const { answers: [ended] } = JSON.parse(ask('rsync 23'))
+const exits = await read('site/exits.html')
+const exit = ended.short === "some files weren't copied, the errors above say which" && exits.includes(`<tr><td>23</td><td>${ended.short}</td></tr>`) && !/>nothing<|undefined|COUNT|OTHERS/.test(exits)
+if (!exit) console.log('FAIL exit codes', ended)
+
 // a neovim config, with all files at once
 const files = [
   { path: 'init.lua', text: "vim.opt.hlsearch = true\nvim.opt.number = true\nvim.cmd [[set formatoptions-=cro]] -- TODO: this doesn't seem to work\nvim.opt.wrap = true\n" },
@@ -52,4 +58,4 @@ const finds = JSON.parse(lua.global.get('idle')(JSON.stringify(files))).map(({ p
 const idle = finds.join('\n') === "init.lua 1 |vim.opt.hlsearch = true| false\ninit.lua 3 vim.cmd [[|set formatoptions-=cro|]] -- TODO: this doesn't seem to work true"
 if (!idle) console.log('FAIL neovim config', finds)
 
-process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && report && logon && idle ? 0 : 1
+process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && report && logon && exit && idle ? 0 : 1

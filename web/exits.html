@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>what exit codes mean, for rsync, ffmpeg, git, docker, curl and OTHERS other programs</title>
+<meta name="description" content="COUNT exit codes and what they mean, like 137, 127, rsync 23, ffmpeg 254, docker 125, curl 28 and pytest 5.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+<meta property="og:title" content="what exit codes mean, program by program">
+<meta property="og:description" content="COUNT exit codes and what they mean, like 137, 127, rsync 23, ffmpeg 254, docker 125, curl 28 and pytest 5.">
+<meta property="og:image" content="https://cole-godfrey.github.io/whatis.nvim/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cole-godfrey.github.io/whatis.nvim/exits.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="list.js"></script>
+</head>
+<body>
+<header>
+  <a href="./">whatis</a>
+  <a class="action" href="https://github.com/Cole-Godfrey/whatis.nvim#in-zsh">get it for zsh</a>
+</header>
+<main class="list">
+<h1>what exit codes mean</h1>
+<p>when a program ends, it leaves a number from 0 to 255 behind, and 0 means that it worked. a few others mean the same nearly everywhere, and these come first. for the rest, each program has a list of its own.</p>
+<p>in a shell, <code>echo $?</code> right after a command shows its exit code. you can also <a href="./">paste the line with the error</a> to get a note under it, or let <a href="https://github.com/Cole-Godfrey/whatis.nvim#in-zsh">zsh say it</a> after every command that fails.</p>
+<p>these COUNT codes come from the docs and the source code of each program. if one is missing or wrong, <a href="https://github.com/Cole-Godfrey/whatis.nvim/issues">open an issue</a>.</p>
+<label for="find">find a program, a number or a word</label>
+<input id="find" type="search" spellcheck="false" autocapitalize="off" autocomplete="off">
+<p id="nothing" hidden>that's not in the list. <a href="./">see what else it could be</a>.</p>
+<nav>
+LINKS
+</nav>
+TABLES
+</main>
+</body>
+</html>

@@ -20,7 +20,7 @@
 | `10.0.3.7/22` | 10.0.0.0 到 10.0.3.255，1,024 个地址，私有网段 |
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | JWT 里的内容，以及有没有过期 |
 | `exit status 137` | 被 9 号信号 SIGKILL 结束，多半是内存不够 |
-| `rsync error: ... (code 23)` | 有些文件没有复制成功，具体是哪些看上面的报错。认识约 120 个程序的退出码，比如 `git`、`ffmpeg`、`pytest`、`xcodebuild` |
+| `rsync error: ... (code 23)` | 有些文件没有复制成功，具体是哪些看上面的报错。认识[约 120 个程序](https://cole-godfrey.github.io/whatis.nvim/exits.html)的退出码，比如 `git`、`ffmpeg`、`pytest`、`xcodebuild` |
 | `-1073741819`、`0x80070005` | Windows 的错误码：访问了不该访问的内存，没有权限。这里有[约 1,600 个](https://cole-godfrey.github.io/whatis.nvim/windows.html) |
 | `EventCode=4625 Logon_Type=3` | 有人通过网络登录 Windows 失败 |
 | `0x8badf00d`、`-1009` | iOS 应用太久没有响应，被系统结束；没有网络连接。这里有[约 900 个](https://cole-godfrey.github.io/whatis.nvim/apple.html) |
