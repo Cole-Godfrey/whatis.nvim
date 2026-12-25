@@ -750,7 +750,7 @@ says('if ($e->errorInfo[1] == 1062) {', '1062', "there's already a row with this
 says('if err.raw_os_error() == Some(98) {', '98', 'another program uses the port already')
 says('if (err as NSError).code == -1009 {', '-1009', 'no internet')
 says('return HRESULT_FROM_WIN32(5);', '5', 'no permission, or another program uses the file')
-says('if proc.returncode == -9:', '9', 'name: sigkill')
+says('if proc.returncode == -9:', '-9', 'stopped by signal 9: sigkill, often because memory ran out')
 says('if (issue.number == 1205)', nil)
 
 -- linter codes
@@ -1366,6 +1366,60 @@ end
 says('4625', '4625', 'a logon failed, the status says why', asked)
 says('0x0000007e', '0x0000007e', 'name: SYSTEM_THREAD_EXCEPTION_NOT_HANDLED', asked)
 says('0x1F01FF', '0x1F01FF', 'everything', asked)
+
+-- what programs end with
+for _, case in ipairs({
+  { 'rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(1338) [sender=3.2.7]', '23', "some files weren't copied, the errors above say which" },
+  { "The command '/bin/sh -c apt-get update && apt-get install -y curl git' returned a non-zero code: 100", '100', "it couldn't find, get or install something, the lines with E: say what" },
+  { 'process "/bin/sh -c npm ci" did not complete successfully: exit code: 254', '254', "a file doesn't exist, often package.json" },
+  { "The process '/usr/bin/git' failed with exit code 128", '128', 'it gave up, the line with fatal: says why' },
+  { "Command '['git', 'checkout', 'main']' returned non-zero exit status 128.", '128', 'it gave up, the line with fatal: says why' },
+  { 'make: *** [Makefile:12: test] Error 2', '2', 'the command for test failed, its own message is above' },
+  { 'make[3]: *** [apps/a/b.vsimc] Error 127', '127', 'command not found' },
+  { 'collect2: error: ld returned 1 exit status', '1', "the linker failed, the lines above say why, like for a function or a library that it can't find" },
+  { 'mount failed: exit status 32', '32', "it couldn't be mounted, the message next to it or dmesg says why" },
+  { 'systemd-fsck[359]: fsck failed with exit status 5.', '5', 'it fixed errors, there are still errors' },
+  { 'x.service: Main process exited, code=killed, status=9/KILL', '9', 'stopped by signal 9: sigkill, often because memory ran out' },
+  { 'x.service: Main process exited, code=exited, status=203/EXEC', '203/EXEC', "the program in ExecStart= can't be run: wrong path, not executable, or no #! line" },
+  { 'Final app status: FAILED, exitCode: 15, (reason: User class threw exception', '15', 'the code of the app threw an error, the reason next to it says which' },
+  { 'Exit status: -100. Diagnostics: Container released on a *lost* node', '-100', 'yarn gave it up, often because its machine went away' },
+  { 'ffmpeg exited with code 4294967274', '4294967274', "an option or a value doesn't work here, the lines above say which" },
+  { 'ffmpeg exited with code 2880417800', '2880417800', "there's no option with that name" },
+  { 'Error: ffmpeg exited with code 254: Conversion failed!', '254', "the file or folder doesn't exist" },
+  { 'The command "npm run build" exited with code 9009.', '9009', "windows doesn't know that command or program" },
+  { 'python -m pytest exited with code 5', '5', 'it found no tests' },
+  { 'xcodebuild: Command failed with exit code 65', '65', 'the build or the tests failed, the real error is further up' },
+  { 'cargo nextest run failed with exit code 100', '100', 'some tests failed' },
+  { '"rc": 100, "cmd": "apt-get install foo"', '100', "it couldn't find, get or install something, the lines with E: say what" },
+  { 'check_http exited with status 2', '2', 'critical' },
+  { 'Exited (255) 5 minutes ago', '255', "docker doesn't know how it ended, often because docker or the computer was restarted" },
+  { 'npm ERR! errno 1', '1', 'the script failed, its own message is above' },
+  { 'npm ERR! errno -2', '-2', "the file or folder doesn't exist" },
+  { 'exit 130', '130', 'stopped by signal 2: sigint, ctrl+c' },
+  { 'curl exit code 28', '28', 'took too long' },
+}) do
+  says(unpack(case))
+end
+for _, line in ipairs({ 'exit code 23', 'code 23', 'the game ended (code 7)', 'rsync 3.2.7', 'node 12', 'make it 2', 'they returned 23 files', 'rsync -a a b || exit 23', 'status 23', 'exit status of 40 jobs', 'failed 23 times' }) do
+  check(line, vim.tbl_filter(function(hit)
+    return hit.rank < 3 and hit.answer.title:find('exit code') ~= nil
+  end, hits(line)), {})
+end
+for text, want in pairs({
+  ['rsync 23'] = "some files weren't copied, the errors above say which",
+  ['grep 1'] = 'nothing found',
+  ['robocopy 9'] = "some files couldn't be copied, files were copied",
+  ['node 134'] = 'often out of memory, the lines above say "heap out of memory" then',
+  ['unzip exited with 9'] = "the zip file doesn't exist",
+  ['smartctl exit status 64'] = 'there are errors in the log of the disk',
+}) do
+  check(text, (whatis.explain(text)[1] or {}).short, want)
+end
+check('a code that many use', vim.tbl_map(function(row)
+  return row[1]
+end, whatis.explain('exit code 23')[1].rows), { 'rsync', 'bundle', 'curl', 'aria2c', 'pandoc', 'others' })
+check('what the script does itself', #whatis.explain('if grep -q a b; then exit 1; fi')[1].rows > 0, true)
+check('no date in ${f%.jpg}', titles('mv "$f" "${f%.jpg}.png"', 12), { 'shell' })
 
 -- what programs get built for
 says('rustup target add x86_64-unknown-linux-musl', 'x86_64-unknown-linux-musl', 'linux on 64-bit intel and amd, with musl')

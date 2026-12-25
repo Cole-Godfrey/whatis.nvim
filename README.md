@@ -26,6 +26,7 @@ some of what it knows:
 | `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
 | `oklch(0.637 0.237 25.331)` | red, `#fb2c36`, shown in that color |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
+| `rsync error: ... (code 23)` | some files weren't copied, the errors above say which. it knows the exit codes of about 120 programs, like `git`, `ffmpeg`, `pytest` and `xcodebuild` |
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
 | `e.keyCode === 13` | enter, and what new code writes instead |
