@@ -2,9 +2,13 @@
 
 [中文](README.zh-CN.md)
 
-put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in zsh](#in-zsh), [in nushell](#in-nushell), [in kubectl](#in-kubectl), [in kitty](#in-kitty), [in wezterm](#in-wezterm), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
+put your cursor on a magic number, a unix time, a cron schedule or an exit code and see what it means. you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first.
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
+
+it works in neovim, [vs code](#in-vs-code), [zsh](#in-zsh), [nushell](#in-nushell), [kubectl](#in-kubectl), [tmux](#in-tmux), [kitty](#in-kitty), [wezterm](#in-wezterm), [helix](#in-helix-and-other-editors), [other terminals](#in-a-terminal) and [every mac app](#on-a-mac).
+
+it also finds [comments and dates that are wrong](#wrong-comments), [lines in a neovim config that do nothing](#lines-that-do-nothing) and [what's broken in a kubernetes cluster](#in-kubectl).
 
 some of what it knows:
 
@@ -15,26 +19,17 @@ some of what it knows:
 | `1767225600` | thu 2026-01-01 00:00:00 UTC, the same in your time zone, and how long ago that is |
 | `0640` | rw-r-----, and who can do what |
 | `tar -xzvf backup.tar.gz` | `x` takes the files out, `z` is for gzip, `v` prints each name and `f` says which archive. the same for `git`, `docker`, `curl` and about 400 others |
-| `printf("%08.3f", x)` | a number with 3 digits after the point, at least 8 wide, zeros in front, so `0003.142`. also `{:>10,}` in python, `{:#?}` in rust and `{0:N2}` in .net |
-| `set formatoptions-=cro` | new lines after a comment don't start with `//` anymore, and [why that often doesn't work](https://cole-godfrey.github.io/whatis.nvim/vim-opt.html#comments) |
-| `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
-| `name=${path##*/}` | the name at the end of the path, without the folders. `/home/ada/cat.jpg` turns into `cat.jpg` |
 | `SimpleDateFormat("YYYY-MM-dd")` | what each part is and what it writes, and that `YYYY` is wrong around new year |
 | `10.0.3.7/22` | 10.0.0.0 to 10.0.3.255, 1,024 addresses, private |
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
 | `cGFzc3dvcmQxMjM=` | password123 |
 | `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
-| `oklch(0.637 0.237 25.331)` | red, `#fb2c36`, shown in that color |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
 | `CrashLoopBackOff` | it keeps ending, so kubernetes waits longer before each new start, up to 5 minutes. it knows [about 550 statuses, messages, settings and labels of kubernetes](https://cole-godfrey.github.io/whatis.nvim/kubernetes.html) |
 | `rsync error: ... (code 23)` | some files weren't copied, the errors above say which. it knows the exit codes of [about 120 programs](https://cole-godfrey.github.io/whatis.nvim/exits.html), like `git`, `ffmpeg`, `pytest` and `xcodebuild` |
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
-| `e.keyCode === 13` | enter, and what new code writes instead |
 | `FROM node:18-alpine` | node 18, no fixes since 2025-04-30, and which version gets them for longest |
-| `minSdk = 24` | android 7.0 (nougat), from 2016 |
-| `owners = ["099720109477"]` | canonical, ubuntu's images on aws |
-| `arch=c000003e syscall=435` | clone3 on x86-64, starts a process or thread |
 | `0xcccccccd` | compilers multiply by this instead of dividing by 10 |
 
 <details>
@@ -42,6 +37,15 @@ some of what it knows:
 
 | value | what it says |
 | --- | --- |
+| `printf("%08.3f", x)` | a number with 3 digits after the point, at least 8 wide, zeros in front, so `0003.142`. also `{:>10,}` in python, `{:#?}` in rust and `{0:N2}` in .net |
+| `set formatoptions-=cro` | new lines after a comment don't start with `//` anymore, and [why that often doesn't work](https://cole-godfrey.github.io/whatis.nvim/vim-opt.html#comments) |
+| `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
+| `name=${path##*/}` | the name at the end of the path, without the folders. `/home/ada/cat.jpg` turns into `cat.jpg` |
+| `oklch(0.637 0.237 25.331)` | red, `#fb2c36`, shown in that color |
+| `e.keyCode === 13` | enter, and what new code writes instead |
+| `minSdk = 24` | android 7.0 (nougat), from 2016 |
+| `owners = ["099720109477"]` | canonical, ubuntu's images on aws |
+| `arch=c000003e syscall=435` | clone3 on x86-64, starts a process or thread |
 | `"^0.2.3"` | 0.2.3 and up, below 0.3.0 |
 | `017f22e2-79b0-7cc3-98c4-dc0c0c07398f` | a version 7 uuid, made on 2022-02-22 at 19:22:22 UTC |
 | `b24988ac-6180-42a0-ab88-20f7382dd24c` | the role contributor in azure |
@@ -211,7 +215,7 @@ in a github workflow, these steps fail when there's a wrong one, and show it nex
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: Cole-Godfrey/whatis.nvim@v0.20.0
+- uses: Cole-Godfrey/whatis.nvim@v0.21.0
 ```
 
 ## lines that do nothing
