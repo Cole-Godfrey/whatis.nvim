@@ -2,7 +2,7 @@
 
 [中文](README.zh-CN.md)
 
-put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in zsh](#in-zsh), [in nushell](#in-nushell), [in kitty](#in-kitty), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
+put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in zsh](#in-zsh), [in nushell](#in-nushell), [in kitty](#in-kitty), [in wezterm](#in-wezterm), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -310,6 +310,29 @@ then add these two lines to `kitty.conf`:
 map f1 kitten whatis.py
 mouse_map alt+left press grabbed,ungrabbed kitten whatis.py click
 ```
+
+## in wezterm
+
+press ctrl+shift+e, and a list says what each value on the screen means. or hold alt and click on one:
+
+![docker ps, docker logs and crontab -l in wezterm. a list says that 137 is "stopped by signal 9: sigkill, often because memory ran out", 536870912 is 512 MiB, and what the error 40P01 and the schedule mean. then alt and a click on a unix time show when that was](.github/wezterm.gif)
+
+it needs wezterm 20240203 or newer and nothing else. put this in your `wezterm.lua`, right before `return config`:
+
+```lua
+local whatis = wezterm.plugin.require('https://github.com/Cole-Godfrey/whatis.nvim')
+whatis.apply_to_config(config)
+```
+
+in the list, enter says more about a value. if something is selected, ctrl+shift+e explains only that. in programs that use the mouse, like vim, hold shift too when you click.
+
+this changes the key or the click, and `false` turns one of them off:
+
+```lua
+whatis.apply_to_config(config, { key = 'E', mods = 'CTRL|SHIFT', click = 'ALT' })
+```
+
+to update it, press ctrl+shift+l and run `wezterm.plugin.update_all()`.
 
 ## in tmux
 

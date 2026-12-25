@@ -11,6 +11,7 @@ needs neovim 0.10 or newer. nothing leaves your machine.
     in zsh ................................................. |whatis-zsh|
     in nushell .............................................. |whatis-nu|
     in kitty ............................................... |whatis-kitty|
+    in wezterm ............................................. |whatis-wezterm|
     in tmux ................................................ |whatis-tmux|
     wrong comments ......................................... |whatis-check|
     lines in your config that do nothing ................... |whatis-config|
@@ -154,6 +155,25 @@ folder next to your kitty.conf, and add this to kitty.conf: >
     map f1 kitten whatis.py
     mouse_map alt+left press grabbed,ungrabbed kitten whatis.py click
 <
+
+==============================================================================
+in wezterm                                                    *whatis-wezterm*
+
+ctrl+shift+e lists what the values on the screen mean, and a click with alt
+explains one. in the list, enter says more about a value. if something is
+selected, the key explains only that. in programs that use the mouse, hold
+shift too when you click. this needs wezterm 20240203 or newer and these lines
+in your wezterm.lua, right before `return config`: >lua
+
+    local whatis = wezterm.plugin.require('https://github.com/Cole-Godfrey/whatis.nvim')
+    whatis.apply_to_config(config)
+<
+this changes the key or the click, and `false` turns one of them off: >lua
+
+    whatis.apply_to_config(config, { key = 'E', mods = 'CTRL|SHIFT', click = 'ALT' })
+<
+to update it, press ctrl+shift+l and run `wezterm.plugin.update_all()`.
+
 ==============================================================================
 in tmux                                                          *whatis-tmux*
 

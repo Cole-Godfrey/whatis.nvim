@@ -76,10 +76,10 @@ function vim.startswith(text, start)
   return text:sub(1, #start) == start
 end
 
-function vim.split(text, sep)
+function vim.split(text, sep, opts)
   local out, at = {}, 1
   while true do
-    local s, e = text:find(sep, at)
+    local s, e = text:find(sep, at, opts and opts.plain)
     if not s then
       out[#out + 1] = text:sub(at)
       return out

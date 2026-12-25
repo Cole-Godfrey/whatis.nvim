@@ -933,6 +933,7 @@ end
 -- the plugin itself
 local whatis = require('whatis')
 vim.cmd.source('plugin/whatis.lua')
+check('the file for wezterm does nothing in neovim', { assert(loadfile('plugin/init.lua'))() }, {})
 
 local function popup()
   for _, win in ipairs(vim.api.nvim_list_wins()) do
@@ -1122,6 +1123,11 @@ end
 check('explain at a column', titles('h = 0x5f3759df, t = 1767225600', 4), { 'well-known number' })
 check('and at its end', titles('h = 0x5f3759df, t = 1767225600', 29), { 'unix time in seconds' })
 check('and next to it', titles('h = 0x5f3759df, t = 1767225600', 3), {})
+
+-- without a word about time, a number that's years ahead can be anything, like the memory that ps lists
+local far = os.time() + 8 * 365 * 86400 + 1
+check('a number years ahead', whatis.notes('ada 412 ' .. far), nil)
+check('and one with a name', whatis.notes('exp=' .. far) ~= nil, true)
 
 for line, note in pairs({
   ['worker exited with exit code 137'] = 'stopped by signal 9: sigkill, often because memory ran out',
@@ -1989,14 +1995,19 @@ check('wat with a value', wat({ '0x3dcccccd' }), { 'number\n  decimal     1,036,
 check('wat with a value after two dashes', wat({ '--', '-1073741819' })[1]:match('hex +(%S+)'), '0xc0000005')
 check('wat without an answer', wat({ 'hello' }), { '', 1 })
 check('wat with a small size', wat({ '1 KB' }), { 'size\n  is  1,000 bytes\n  or  1,024 bytes, for programs that count in 1024s\n', 0 })
-if vim.env.WAT then -- the program says the same as the plugin does in neovim
-  local function lines(command)
-    return vim.split(vim.system(command, { stdin = table.concat(said, '\n') .. '\n' }):wait().stdout, '\r?\n')
-  end
-  local here, there = lines({ vim.v.progpath, '-l', 'bin/wat' }), lines({ vim.env.WAT })
-  check('as many lines', #there, #here)
+
+-- the program and the plugin for wezterm use another lua, but they have to say the same
+local function notes_of(command)
+  return vim.split(vim.system(command, { stdin = table.concat(said, '\n') .. '\n' }):wait().stdout, '\r?\n')
+end
+for name, command in pairs({
+  ['the program'] = vim.env.WAT and { vim.env.WAT } or nil,
+  ['wezterm'] = vim.fn.executable('lua5.4') == 1 and { 'lua5.4', 'tests/wezterm.lua', '-' } or nil,
+}) do
+  local here, there = notes_of({ vim.v.progpath, '-l', 'bin/wat' }), notes_of(command)
+  check('as many lines in ' .. name, #there, #here)
   for i, line in ipairs(here) do
-    check('without neovim: ' .. line, there[i], line)
+    check(name .. ' about ' .. line, there[i], line)
   end
 end
 check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {

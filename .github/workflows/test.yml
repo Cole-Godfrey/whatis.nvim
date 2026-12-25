@@ -42,6 +42,9 @@ jobs:
         with:
           neovim: true
           version: stable
+      - name: get the lua that's in wezterm
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
       - name: test
         shell: bash
         run: |
@@ -59,6 +62,9 @@ jobs:
           command -v zsh || sudo apt-get install -y zsh
           zsh -f tests/zsh.zsh
           PATH=$PWD/cli/target/release:$PATH zsh -f tests/zsh.zsh
+      - name: test the plugin for wezterm
+        if: runner.os == 'Linux'
+        run: lua5.4 tests/wezterm.lua
       - uses: hustcer/setup-nu@v3
         with:
           version: ${{ runner.os == 'Linux' && '0.116.0' || '*' }} # the oldest one that works, and the newest
