@@ -39,11 +39,11 @@ says 'the list follows what you type' '-f a.tar  which archive'
 t send-keys Enter
 says 'enter closes it and leaves the line alone' 'here> ls -l | first 3; tar -xf a.tar'
 t send-keys C-u
-t send-keys -l 'timeout 0.1 sleep 5'
+t send-keys -l 'curl -sf http://localhost:9 | from json'
 t send-keys Enter
-says 'a line says what the exit code means' 'timeout 124: the time was up'
+says 'a line says what the exit code means' "curl 7: couldn't connect"
 t send-keys M-k
-says 'on an empty line it explains the last exit code' 'exit code 124  the time was up'
+says 'on an empty line it explains the last exit code' "exit code 7  couldn't connect"
 t send-keys Escape
 sleep 0.7
 t send-keys -l 'print (1 + 2)'
