@@ -45,6 +45,20 @@ local function explain(text)
   io.stdout:write(table.concat(explained(list), '\n'), '\n')
 end
 
+-- the same for other programs. rows are pairs of a label and a value, and a row without a label goes on with the one before
+local function json(text)
+  local list = {}
+  for i, answer in ipairs(whatis.explain(text)) do
+    local rows = {}
+    for j, row in ipairs(answer.rows or {}) do
+      rows[j] = { row[1], row[2] }
+    end
+    list[i] = { title = answer.title, text = answer.text, rows = rows[1] and rows or nil }
+  end
+  io.stdout:write(list[1] and vim.json.encode(list) or '[]', '\n')
+  os.exit(list[1] and 0 or 1)
+end
+
 local function annotate()
   io.stdout:setvbuf('line')
   for line in io.lines() do
@@ -184,9 +198,14 @@ local function idle(folder)
   os.exit(count > 0 and 1 or 0)
 end
 
--- one line about the exit code of a command, or nothing. whatis.plugin.zsh shows it
+-- one line about the exit code of a command, or nothing. whatis.plugin.zsh and whatis.nu show it
 local function ended(code, line)
-  local words, name = require('whatis.ended').explain(line or '', tonumber(code) or 0)
+  local n = tonumber(code) or 0
+  local words, name = require('whatis.ended').explain(line or '', n)
+  if not words and (n > 255 or n < -255) then -- only windows has these
+    local answer = whatis.explain('exited with code ' .. code)[1]
+    words = answer and answer.title ~= 'number' and answer.short or nil
+  end
   if not words then
     os.exit(1)
   end
@@ -205,6 +224,8 @@ return function(args)
     require('whatis.look')(io.read('*a'), args[2], explained)
   elseif args[1] == '--exit' then
     ended(args[2], args[3])
+  elseif args[1] == '--json' then
+    json(table.concat(args, ' ', args[2] == '--' and 3 or 2))
   elseif args[1] == '--check' then
     check({ unpack(args, 2) })
   elseif args[1] == '--config' then
@@ -222,6 +243,7 @@ crontab -l | wat    writes a note after every line that has something to explain
 dmesg | wat --look  shows the text and lets you go from value to value
 wat --exit 23 'rsync -a a b'
                     says what rsync means with the exit code 23
+wat --json 137      explains a value for other programs
 wat --check src     finds comments that say something else than the value in front of them,
                     and date formats with a wrong letter, like YYYY-MM-dd in java
 wat --config        finds lines in your neovim config that do nothing

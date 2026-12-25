@@ -9,6 +9,7 @@ needs neovim 0.10 or newer. nothing leaves your machine.
     keys ................................................... |whatis-keys|
     in a terminal .......................................... |whatis-terminal|
     in zsh ................................................. |whatis-zsh|
+    in nushell .............................................. |whatis-nu|
     in kitty ............................................... |whatis-kitty|
     in tmux ................................................ |whatis-tmux|
     wrong comments ......................................... |whatis-check|
@@ -122,6 +123,26 @@ these can go in front of it: >sh
 the first one is the key. the second one has the codes and programs that don't
 get a line, because they say it themselves. `WHATIS_QUIET=all` turns all of the
 lines off.
+
+==============================================================================
+in nushell                                                         *whatis-nu*
+
+alt+k lists what each part of the line you're typing does, for nushell's own
+commands and for other programs. on an empty line it says what the last exit
+code meant. and when a program fails, a line says what its exit code means. this
+needs nushell 0.116 or newer and this line in your config.nu: >nu
+
+    use ~/.local/share/nvim/lazy/whatis.nvim/whatis.nu
+<
+`whatis 1767225600` explains a value and gives it back as a record.
+
+these can go in front of `use`: >nu
+
+    $env.WHATIS_KEY = { modifier: alt, keycode: char_k }
+    $env.WHATIS_QUIET = [1 126 127 130 141 146 148 git make ls]
+<
+the first one is the key. the second one has the codes and programs that don't
+get a line, and with `all` in it there are none.
 
 ==============================================================================
 in kitty                                                        *whatis-kitty*

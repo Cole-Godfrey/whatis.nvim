@@ -1,4 +1,4 @@
--- which program of a command line ended it, and what its exit code means. whatis.plugin.zsh asks for that
+-- which program of a command line ended it, and what its exit code means. whatis.plugin.zsh and whatis.nu ask for that
 local exits = require('whatis.exits')
 
 local M = {}

@@ -2,7 +2,7 @@
 
 [中文](README.zh-CN.md)
 
-put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in zsh](#in-zsh), [in kitty](#in-kitty), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
+put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in zsh](#in-zsh), [in nushell](#in-nushell), [in kitty](#in-kitty), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -262,6 +262,36 @@ to change the key, or which codes and programs don't get a line, set these befor
 ```sh
 WHATIS_KEY='^[k'
 WHATIS_QUIET=(1 126 127 130 141 146 148 git make ls)
+```
+
+## in nushell
+
+press alt+k while you type, and a list says what each part of the line does. it explains nushell's own commands and yours with the texts from their help, and about 400 other programs. when one of those fails, a line says what its exit code means:
+
+![alt+k on tar -tzvf old.tar.gz | lines | where $it ends-with .log | first 3 lists what tar, its flags, lines, where and first do. then curl -sf fails without a word, and the line below says "curl 7: couldn't connect, nothing listens there or something blocks it"](.github/nu.gif)
+
+it needs nushell 0.116 or newer, and either `nvim` or [the program](#in-a-terminal) in your `$PATH`. with the program, this gets [whatis.nu](whatis.nu) and adds it to your config:
+
+```nu
+let scripts = $nu.default-config-dir | path join scripts
+mkdir $scripts
+http get https://raw.githubusercontent.com/Cole-Godfrey/whatis.nvim/main/whatis.nu | save -f ($scripts | path join whatis.nu)
+"use whatis.nu\n" | save --append $nu.config-path
+```
+
+with `nvim`, the file has to stay in the plugin's folder. if you use lazy.nvim, add this to your `config.nu` instead:
+
+```nu
+use ~/.local/share/nvim/lazy/whatis.nvim/whatis.nu
+```
+
+`whatis 1767225600` explains a value and gives it back as a record, so `whatis 1767225600 | get utc` works too.
+
+to change the key, or which codes and programs don't get a line, set these in front of `use`. with `all` in the list, none of them get one:
+
+```nu
+$env.WHATIS_KEY = { modifier: alt, keycode: char_k }
+$env.WHATIS_QUIET = [1 126 127 130 141 146 148 git make ls]
 ```
 
 ## in kitty
