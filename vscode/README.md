@@ -27,6 +27,7 @@ some of what it knows:
 | `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
+| `postgres://ada:p%40ss@db/shop?sslmode=require` | the database shop on db, as ada with the password p@ss. always encrypted, but psql doesn't check who answers. the same for mysql, redis, mongodb, rabbitmq, sqlite, jdbc and .net |
 | `FROM node:18-alpine` | node 18, no fixes since 2025-04-30, and which version gets them for longest |
 
 there's [a longer list on github](https://github.com/Cole-Godfrey/whatis.nvim#readme), where it also comes for neovim, helix, tmux, kitty and terminals. if it should know something and doesn't, [tell me](https://github.com/Cole-Godfrey/whatis.nvim/issues).

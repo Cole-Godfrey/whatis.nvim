@@ -283,7 +283,7 @@ says('fd00::/8', 'fd00::/8', 'kind: private (unique local)')
 says('2001:db8:abcd:12::/56', '2001:db8:abcd:12::/56', 'networks: 256 of size /64')
 says('::ffff:10.0.0.1', '::ffff:10.0.0.1', 'ipv4: 10.0.0.1, private')
 says('listen [::]:80', '::', 'every address of this machine, when listening')
-says('postgres://localhost:5432/x', '5432', 'postgres')
+says('tcp://localhost:5432/x', '5432', 'postgres')
 says('DB_PORT=6379', '6379', 'redis and valkey')
 says('"GET / HTTP/1.1" 499 0', '499', 'the client hung up before the answer (nginx)')
 says('ports: "5432:5432"', '5432', 'postgres')
@@ -1364,6 +1364,64 @@ says('"v=DMARC1; p=reject; rua=mailto:a@b.c"', 'v=DMARC1; p=reject; rua=mailto:a
 says('v=DMARC1; p=none', 'v=DMARC1; p=none', "careful: without rua= nobody gets a report either, so this doesn't do anything")
 says('v=DKIM1; k=rsa; p=', 'v=DKIM1; k=rsa; p=', 'the key was taken back')
 says('example.com. CAA 0 issue "letsencrypt.org"', '0 issue "letsencrypt.org"', 'only letsencrypt.org may make certificates for this domain')
+
+-- addresses of databases and queues. the value, then the rows it should have
+for _, one in ipairs({
+  { 'postgres://ada:secret@db.example.com:5433/shop?sslmode=require', 'postgres, the database shop on db.example.com:5433, as ada', 'server: db.example.com', 'port: 5433, postgres when 5432 is taken, and yugabytedb', 'user: ada', 'password: secret',
+    "sslmode: require: always encrypted, but psql and most others don't check who answers. only verify-full does" },
+  { 'postgres://ada@db', nil, 'port: 5432, because none is given', 'database: none given, so it takes the one that has the name of the user' },
+  { 'postgres://ada:p%40ss%23@db/shop', nil, 'password: p@ss# (%40 is @, %23 is #)' },
+  { 'postgres://ada:p@ss@db/shop', nil, 'server: db, a name without a dot, so it only works in a network like the one of docker compose', 'password: p@ss. psql and others end it at the first @, so that has to be written as %40', 'database: shop' },
+  { 'postgres://ada:p/ss@db:5432/shop', nil, 'password: p/ss. it ends at the /, so that has to be written as %2F', 'port: 5432, the usual one' },
+  { 'postgres://ada:100%@db/shop', nil, 'password: 100%. a % in it has to be written as %25' },
+  { 'postgres://db:5432/shop?user=ada@example.com', nil, 'user: ada@example.com', 'port: 5432, the usual one' },
+  { 'postgres://${DB_USER:-ada}:${DB_PASS:?no password}@db:5432/shop', nil, 'user: ${DB_USER:-ada}', 'password: ${DB_PASS:?no password}', 'database: shop' },
+  { 'postgres:///shop', nil, 'server: none given, so it takes the socket on this machine' },
+  { 'postgres://ada:pw@/shop?host=/cloudsql/a:b:c', nil, "server: /cloudsql/a:b:c, the socket of google's cloud sql" },
+  { 'postgres://db1,db2:5433/shop?target_session_attrs=read-write', nil, 'server: db2', 'order: it tries them one after the other', 'target_session_attrs: read-write: takes the first server that lets it write' },
+  { 'postgres://ada:pw@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1', nil, "port: 6543. the pool only lends a connection for one transaction, so prepared statements don't work", 'connection_limit: at most 1 connection at once' },
+  { 'postgresql+asyncpg://ada:pw@shop.cluster-c7tj4example.eu-west-1.rds.amazonaws.com/shop', nil, 'server: shop.cluster-c7tj4example.eu-west-1.rds.amazonaws.com, the main server of a cluster on rds in eu-west-1', 'driver: asyncpg, which is what python talks to the database with' },
+  { 'postgres://ada:pw@db.prod.svc.cluster.local/shop', nil, 'server: db.prod.svc.cluster.local, the service db in the namespace prod of a kubernetes cluster' },
+  { 'redis://:hunter2@cache:6379/1', 'redis on cache', 'user: none, so it takes the one called default', 'password: hunter2', 'database: 1, by number. there are 16, unless somebody changed that' },
+  { 'redis://hunter2@cache', nil, 'password: none. if hunter2 is the password, it needs a : in front of it', 'database: 0, because none is given' },
+  { 'rediss://localhost:6380', nil, 'server: localhost, this machine. in a container, that is the container itself', 'port: 6380, redis with tls, like in azure', 'encrypted: yes, the s at the end is for that' },
+  { 'mongodb://root:pw@mongo/shop', nil, 'database: shop. it also looks for the user there. authSource=admin changes that' },
+  { 'mongodb://a:27017,b:27017/shop?replicaSet=rs0&w=majority&serverSelectionTimeoutMS=5000', nil, 'replicaSet: rs0, the name of the group of servers that have the same data', 'w: a write counts once most of the servers have it', 'serverSelectionTimeoutMS: waits 5 seconds for a server that it can use' },
+  { 'mongodb+srv://ada:pw@shop.ab1cd.mongodb.net:27017/?retryWrites=true', nil, 'servers: it asks the dns for them, under _mongodb._tcp.shop.ab1cd.mongodb.net, which is mongodb atlas', "mistake: with +srv the address can't have a port, because the dns says it" },
+  { 'amqp://guest:guest@rabbit.example.com:5672/%2F', 'rabbitmq on rabbit.example.com, as guest', 'user: guest. rabbitmq only lets guest in from the same machine, unless somebody changed that', 'virtual host: /, the one that is there from the start (vhost)' },
+  { 'amqp://guest:guest@rabbit/', nil, 'user: guest', 'virtual host: one without a name. the usual one is called /, which is written as %2F here' },
+  { 'mysql2://root@db/shop?pool=5', nil, 'pool: at most 5 connections for each process' },
+  { 'jdbc:mysql://db/shop?useSSL=false&amp;serverTimezone=UTC', nil, 'useSSL: nothing is encrypted', 'serverTimezone: takes the times in the database as times in UTC' },
+  { 'jdbc:sqlserver://db:1433;databaseName=shop;user=sa;password=pw;trustServerCertificate=true', 'sql server, the database shop on db, as sa', 'user: sa', 'trustServerCertificate: encrypted, but nobody checks who answers' },
+  { 'jdbc:oracle:thin:@db.example.com:1521:orcl', nil, 'database: orcl, by its old name (sid). a / in front would make it the name of a service' },
+  { 'jdbc:oracle:thin:@//db.example.com:1521/shop', nil, 'service: shop' },
+  { 'jdbc:h2:mem:test', nil, "database: test, only in memory. it's gone once the last connection closes" },
+  { 'jdbc:h2:mem:test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL', nil, "database: test, only in memory. it's gone when the program ends", 'MODE: acts like postgresql, as well as it can' },
+  { 'jdbc:sqlite:shop.db', nil, 'file: shop.db in the folder where the program runs' },
+  { 'sqlite:///shop.db', nil, 'file: shop.db in the folder where the program runs, in python. sqlx in rust takes /shop.db' },
+  { 'sqlite:////var/shop.db', nil, 'file: /var/shop.db' },
+  { 'sqlite://shop.db?mode=rwc', nil, "mode: rwc: makes the file if it isn't there" },
+  { 'sqlite::memory:', nil, "database: only in memory, so it's gone when the program ends" },
+  { 'root:p@ss@tcp(127.0.0.1:3306)/shop?charset=utf8mb4&parseTime=True&loc=Local', 'mysql, the database shop on 127.0.0.1:3306', 'password: p@ss', 'charset: every letter, emojis too', 'parseTime: dates come back as time.Time in go', 'loc: dates get the time zone of this machine' },
+  { 'Server=tcp:shop.database.windows.net,1433;Initial Catalog=shop;User ID=ada;Password=pw;Encrypt=True;Connection Timeout=30;', nil, 'server: shop.database.windows.net, azure sql', 'port: 1433, the usual one', 'database: shop', 'Connection Timeout: waits 30 seconds to connect' },
+  { 'Server=.\\SQLEXPRESS;Database=shop;Trusted_Connection=True', nil, 'instance: SQLEXPRESS, one of several sql servers on that machine', 'Trusted_Connection: signs in as the windows user who runs the program' },
+  { 'Host=db;Port=5432;Database=shop;Username=ada;Password=pw', 'postgres, the database shop on db', 'user: ada' },
+  { 'Server=db;Database=shop;Uid=root;Pwd=pw', 'mysql or sql server, the database shop on db', 'password: pw' },
+  { 'host=db user=ada password=pw dbname=shop port=5432 sslmode=disable TimeZone=UTC', 'postgres, the database shop on db', 'sslmode: disable: nothing is encrypted', 'TimeZone: times come in the time zone UTC' },
+}) do
+  local text = one[1]
+  says('"' .. text .. '"', text, one[2] or one[3])
+  for i = 3, #one do
+    says('"' .. text .. '"', text, one[i])
+  end
+end
+says('{ url: "redis://db:6379/1" }', 'redis://db:6379/1', 'redis on db')
+says('see redis://db.', 'redis://db', 'redis on db')
+says('run: psql postgres://ada:${{ secrets.PW }}@db/shop', 'postgres://ada:${{ secrets.PW }}@db/shop', 'password: ${{ secrets.PW }}')
+says('url = "postgres://" + host', nil)
+says('masked as mongodb+srv://ada:****@...', nil)
+says('the server=x; and host=y; belong together', nil)
+says('const server = http.createServer(app); server.listen(port)', nil)
 
 -- bank accounts
 says('iban = "DE89370400440532013000"', 'DE89370400440532013000', 'in germany')

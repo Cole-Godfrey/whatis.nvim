@@ -25,6 +25,7 @@
 | `EventCode=4625 Logon_Type=3` | 有人通过网络登录 Windows 失败 |
 | `0x8badf00d`、`-1009` | iOS 应用太久没有响应，被系统结束；没有网络连接。这里有[约 900 个](https://cole-godfrey.github.io/whatis.nvim/apple.html) |
 | `error.code === '23505'` | 表里已经有这个值了（postgres） |
+| `postgres://ada:p%40ss@db/shop?sslmode=require` | 用户 ada 用密码 p@ss 连接 db 上的数据库 shop。连接总是加密的，但 psql 不会检查对方是谁。MySQL、Redis、MongoDB、RabbitMQ、SQLite、JDBC 和 .NET 的写法也认识 |
 | `FROM node:18-alpine` | Node 18，2025-04-30 之后不再有修复，以及哪个版本支持得最久 |
 | `minSdk = 24` | Android 7.0，2016 年发布 |
 

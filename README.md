@@ -23,6 +23,7 @@ some of what it knows:
 | `10.0.3.7/22` | 10.0.0.0 to 10.0.3.255, 1,024 addresses, private |
 | `eyJhbGciOiJIUzI1NiJ9.eyJleHAi...` | what's in the token and whether it expired |
 | `cGFzc3dvcmQxMjM=` | password123 |
+| `postgres://ada:p%40ss@db/shop?sslmode=require` | the database shop on db, as ada with the password p@ss. always encrypted, but psql doesn't check who answers. the same for mysql, redis, mongodb, rabbitmq, sqlite, jdbc and .net |
 | `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
 | `CrashLoopBackOff` | it keeps ending, so kubernetes waits longer before each new start, up to 5 minutes. it knows [about 600 statuses, messages, settings and labels of kubernetes and helm](https://cole-godfrey.github.io/whatis.nvim/kubernetes.html) |
@@ -30,13 +31,13 @@ some of what it knows:
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
 | `FROM node:18-alpine` | node 18, no fixes since 2025-04-30, and which version gets them for longest |
-| `0xcccccccd` | compilers multiply by this instead of dividing by 10 |
 
 <details>
 <summary>more of them</summary>
 
 | value | what it says |
 | --- | --- |
+| `0xcccccccd` | compilers multiply by this instead of dividing by 10 |
 | `printf("%08.3f", x)` | a number with 3 digits after the point, at least 8 wide, zeros in front, so `0003.142`. also `{:>10,}` in python, `{:#?}` in rust and `{0:N2}` in .net |
 | `set formatoptions-=cro` | new lines after a comment don't start with `//` anymore, and [why that often doesn't work](https://cole-godfrey.github.io/whatis.nvim/vim-opt.html#comments) |
 | `/^#([0-9a-f]{3}){1,2}$/i` | what each piece of the regex matches, and a text that fits, like `#3f9` |
@@ -215,7 +216,7 @@ in a github workflow, these steps fail when there's a wrong one, and show it nex
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: Cole-Godfrey/whatis.nvim@v0.22.0
+- uses: Cole-Godfrey/whatis.nvim@v0.23.0
 ```
 
 ## lines that do nothing
