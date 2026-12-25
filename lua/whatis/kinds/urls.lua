@@ -496,15 +496,35 @@ local function finish(line, s, stop)
   return e
 end
 
+-- goes back from a sign in the middle, because a pattern that starts with [%w+]* takes forever on long lines
+local function before(line, at, init, letters, most)
+  local s = at
+  while s > init and at - s < most and line:find('^' .. letters, s - 1) do
+    s = s - 1
+  end
+  return s
+end
+
 local stop = '[%s"\'`<>|]'
-local first = util.patterns('%f[%w]%a[%w+]*://', '%f[%w]jdbc:%w+:', '%f[%w]r2dbc:%w+:', '%f[%w]sqlite::memory:')
+local starts = util.patterns('%f[%w]jdbc:%w+:', '%f[%w]r2dbc:%w+:', '%f[%w]sqlite::memory:')
+local function first(line, init)
+  local s, e = starts(line, init)
+  local at = line:find('://', init, true)
+  if at and (not s or at < s) then
+    local from = before(line, at, init, '[%w+]', 40)
+    if from < at then
+      return from, at + 2
+    end
+  end
+  return s, e
+end
 
 local url = {
   name = 'database url',
   rank = 0,
   find = function(line, init)
     local s, e = first(line, init)
-    if s and line:sub(s, e) ~= 'sqlite::memory:' then
+    if s and not line:find('^sqlite::memory:', s) then
       e = finish(line, s, stop)
     end
     return s, e
@@ -538,15 +558,22 @@ local url = {
   end,
 }
 
+local pairs_start = util.patterns(
+  '%f[%a][Ss]erver%s*=', '%f[%a][Dd]ata [Ss]ource%s*=', '%f[%a][Hh]ost=', '%f[%a][Uu]ser [Ii][Dd]=', '%f[%a][Uu]id=', '%f[%a]Database=', '%f[%a]Initial Catalog=', '%f[%a]user=', '%f[%a]dbname='
+)
+
 local line_of_pairs = {
   name = 'connection string',
   rank = 0,
-  find = util.patterns(
-    '%f[%a][Ss]erver%s*=[^"\'`<>]+;[^"\'`<>]*', '%f[%a][Dd]ata [Ss]ource%s*=[^"\'`<>]+', '%f[%a][Hh]ost=[^"\'`<>]+;[^"\'`<>]*',
-    '%f[%a][Uu]ser [Ii][Dd]=[^"\'`<>]+;[^"\'`<>]*', '%f[%a][Uu]id=[^"\'`<>]+;[^"\'`<>]*', '%f[%a]Database=[^"\'`<>]+;[^"\'`<>]*', '%f[%a]Initial Catalog=[^"\'`<>]+;[^"\'`<>]*',
-    '%f[%a]host=%S+ [^"\'`<>]*dbname=[^"\'`<>]*', '%f[%a]user=%S+ [^"\'`<>]*dbname=[^"\'`<>]*', '%f[%a]dbname=%S+ [^"\'`<>]*host=[^"\'`<>]*',
-    '[^%s"\'`=]+@tcp%([^)]*%)/[^%s"\'`<>]*', '[^%s"\'`=]+@unix%([^)]*%)/[^%s"\'`<>]*'
-  ),
+  find = function(line, init)
+    local s = pairs_start(line, init)
+    local at = line:find('@tcp(', init, true) or line:find('@unix(', init, true)
+    if at and (not s or at < s) then
+      local from = before(line, at, init, '[^%s"\'`=]', 200)
+      return from, (line:find('[%s"\'`<>]', at) or #line + 1) - 1
+    end
+    return s, s and (line:find('["\'`<>]', s) or #line + 1) - 1 or nil
+  end,
   explain = function(text)
     text = hold(text)
     if text:find('@%a+%([^)]*%)/') then
