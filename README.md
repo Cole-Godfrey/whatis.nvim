@@ -86,6 +86,11 @@ some of what it knows:
 | `EXC_BAD_ACCESS (code=1, address=0x8)` | the program used a pointer that is nil or null, from xcode or a crash report |
 | `Error Domain=NSCocoaErrorDomain Code=3840` | the json or plist isn't valid, often it's html or empty |
 | `0xe8008015` | no provisioning profile on the iphone fits the app |
+| `Exception code: 0xc0000005` | a program on windows touched memory it should not. the same for blue screens and about 1,600 [other codes](https://cole-godfrey.github.io/whatis.nvim/windows.html) |
+| `0x800f0922` | the last steps of a windows update failed, often because the system reserved partition is full or a vpn is on |
+| `EventCode=4625 Logon_Type=3` | a failed logon on windows, over the network |
+| `userAccountControl: 66048` | a normal user in active directory, whose password never gets too old |
+| `BUILTIN\Users:(OI)(CI)(RX)` | users may read and run what's in the folder, from `icacls`. it also reads sddl, like `D:(A;;FA;;;BA)` |
 | `iPhone17,1` | iphone 16 pro. the same for ipads, watches and macs |
 | `zsh: killed ./app` | something ended it at once, often because memory ran out, or on macs because its signature is broken |
 | `RFC 2616, section 10.3` | http/1.1, replaced by rfc 9110, 9111 and 9112, and a link to that section |
@@ -295,7 +300,7 @@ other editors work the same way if they can run more than one language server fo
 
 [whatis-mac](https://github.com/Cole-Godfrey/whatis-mac) is a small app that does the same in every other app. select a value in a log, a mail or a web page, press ⇧⌘E, and a window next to your pointer says what it means.
 
-if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html).
+if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html), and [the ones from windows](https://cole-godfrey.github.io/whatis.nvim/windows.html).
 
 ## settings
 
@@ -310,6 +315,7 @@ require('whatis').setup({
   inline = {
     'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
     'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
+    'windows',
   },
   kinds = {},
 })

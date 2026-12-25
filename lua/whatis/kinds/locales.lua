@@ -95,7 +95,7 @@ local function explain(text, ctx)
   local script = found.script or found.language == 'zh' and ((found.region == 'TW' or found.region == 'HK' or found.region == 'MO') and 'Hant' or found.region and 'Hans') or nil
   local letters = script and all.scripts[script]
   local rows = { { 'language', language } }
-  if letters then
+  if script and letters then
     rows[#rows + 1] = { 'written in', letters .. (script:find('^Han[st]') and ' chinese' or '') .. (script == 'Zyyy' and '' or script:find('^Han[st]') and '' or ' letters') }
   end
   rows[#rows + 1] = region and { #found.region == 3 and 'region' or 'country', region } or nil

@@ -217,7 +217,7 @@ you only need `setup` to change something. these are the defaults: >lua
         'aws id', 'capabilities', 'constant', 'cron', 'duration',
         'error code', 'exit code', 'ip', 'key code', 'linter code', 'mode',
         'oid', 'protocol', 'sid', 'size', 'support', 'system call',
-        'time zone', 'unix time', 'uuid', 'version',
+        'time zone', 'unix time', 'uuid', 'version', 'windows',
       },
 
       -- false turns something off, a table adds your own
@@ -315,6 +315,7 @@ up on |K| and doesn't get a note.
     python package    where a wheel (.whl) works
     regex             what each piece of a regular expression or lua pattern
                       matches, and a text that fits
+    registry          HKLM, REG_DWORD and the others from windows
     shell             ${x##*/}, 2>&1, set -euo pipefail, $@, [ -z "$x" ] and
                       {1..5} in shell scripts, dockerfiles and ci files
     sid               users and groups in windows, like S-1-5-32-544
@@ -348,6 +349,10 @@ up on |K| and doesn't get a note.
     version           which release a number stands for, like minSdk 24, java
                       class version 61, __cplusplus, _MSC_VER or GLIBC_2.34
     version range     ^1.2.3, ~1.2 and ~> 1.2
+    windows           what windows writes into its logs, like 0xc0000005,
+                      -2147024891, event 4625, logon type 3, blue screens,
+                      userAccountControl, kerberos errors, exit codes of
+                      installers, and permissions from icacls and in sddl
     word              licenses like GPL-3.0-only, encodings and collations like
                       utf8mb4_0900_ai_ci, algorithms of tokens and ssh like
                       RS256 and aes256-gcm@openssh.com, xterm-256color, k8s

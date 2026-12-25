@@ -6,6 +6,7 @@ local config = require('whatis.config')
 whatis.setup({ inline = {
   'aws id', 'capabilities', 'constant', 'cron', 'device', 'dns answer', 'downloaded file', 'duration', 'error code', 'error name', 'exit code', 'file attribute',
   'http status', 'ip', 'key code', 'linter code', 'mode', 'oid', 'protocol', 'sid', 'signal', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
+  'windows',
 } })
 
 -- what the page calls. one line gets answers, and several lines get a note each

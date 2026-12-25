@@ -37,6 +37,12 @@ const { lines } = JSON.parse(ask('Hardware Model: iPhone17,1\nTermination Reason
 const report = lines.map(([, note]) => note).join() === 'iphone 16 pro,a library is missing' && (await read('site/apple.html')).includes('<td>DYLD 1</td><td>a library is missing</td>')
 if (!report) console.log('FAIL crash report', lines)
 
+// the same for windows
+const { lines: event } = JSON.parse(ask('Event ID:      4625\nLogon Type:\t\t3\n\tSub Status:\t\t0xC0000064\n'))
+const logon = event.map(([, note]) => note).join('\n') === "a logon failed, the status says why\nover the network, like for a shared folder\nthere's no user with that name"
+  && (await read('site/windows.html')).includes("<td>0xc0000064 <small>-1073741724</small> <small>STATUS_NO_SUCH_USER</small></td><td>there's no user with that name</td>")
+if (!logon) console.log('FAIL event of windows', event)
+
 // a neovim config, with all files at once
 const files = [
   { path: 'init.lua', text: "vim.opt.hlsearch = true\nvim.opt.number = true\nvim.cmd [[set formatoptions-=cro]] -- TODO: this doesn't seem to work\nvim.opt.wrap = true\n" },
@@ -46,4 +52,4 @@ const finds = JSON.parse(lua.global.get('idle')(JSON.stringify(files))).map(({ p
 const idle = finds.join('\n') === "init.lua 1 |vim.opt.hlsearch = true| false\ninit.lua 3 vim.cmd [[|set formatoptions-=cro|]] -- TODO: this doesn't seem to work true"
 if (!idle) console.log('FAIL neovim config', finds)
 
-process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && report && idle ? 0 : 1
+process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && report && logon && idle ? 0 : 1

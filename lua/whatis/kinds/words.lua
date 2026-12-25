@@ -317,7 +317,7 @@ local find_rcode, explain_rcode = util.after({
 local find_number, explain_number = util.after({
   { { 'chcp', 'codepage', 'code_page', 'code page' }, '%f[%w]c[ho][cd]e?[_ ]?pa?g?e?["\']?%s*[:=]?%s*["\']?()%d+()%f[^%w.]', function(text)
     local meaning, same = encoding('cp' .. text)
-    return meaning and answer('encoding', meaning, 1, { 'name', same or 'cp' .. text }) or nil
+    return meaning and answer('encoding', meaning, 1, { 'name', same or ('cp' .. text) }) or nil
   end },
   { { 'alg' }, '%f[%w]alg%w*["\']?%s*[:=]+%s*["\']?()%-%d+()%f[%D]', function(text)
     local name = cose[text]

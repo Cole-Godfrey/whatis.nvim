@@ -55,7 +55,7 @@ says('h = 1597463007', '1597463007', 'the fast inverse square root from quake ii
 says('x ^= 0x9E3779B97F4A7C15ULL;', '0x9E3779B97F4A7C15ULL', 'decimal: 11,400,714,819,323,198,485')
 says("0x9e37'79b9", "0x9e37'79b9", '2^32 divided by the golden ratio, spreads hash values evenly')
 says('0xdead_beefu32', '0xdead_beefu32', 'easy to spot in a memory dump, so it marks memory nobody should use')
-says('exited with code -1073741819', '-1073741819', 'unsigned: 0xc0000005')
+says('exited with code -1073741819', '-1073741819', 'hex: 0xc0000005')
 says('return -7046029254386353131L;', '-7046029254386353131L', 'unsigned: 0x9e3779b97f4a7c15')
 says('x-559038737', '559038737', '0x21524111')
 says('1000000007n', '1000000007n', 'a prime, the usual modulus in programming contests')
@@ -1149,7 +1149,7 @@ check('no value in the text', whatis.explain('hello world'), {})
 
 -- what people type when they try it
 for _, row in ipairs({
-  { '42', 'the answer to life, the universe and everything' }, { '42', '0x2a', 2 }, { '1,000,000', '0xf4240' }, { '1.000.000', '0xf4240' }, { '1 000 000', '0xf4240' }, { '1,235', '0x4d3' },
+  { '42', 'the answer to life, the universe and everything' }, { '42', '0x2a', 2 }, { '1,000,000', '0xf4240' }, { '1.000.000', '0xf4240' }, { '1 000 000', '0xf4240' }, { '1,239', '0x4d7' },
   { '4242 4242 4242 4242', 'a visa card for tests, no bank gives it out' }, { '1e-9', '0.000000001' }, { '25e6', '25,000,000' }, { '1e10', '10,000,000,000' }, { '0x1.8p3', '12' }, { '0x1.fffffep+127', 'the largest 32-bit float' },
   { '0.1', '0.1000000000000000055511151231257827021181583404541015625' }, { '0.30000000000000004', 'what 0.1 + 0.2 gives with 64-bit floats, because neither of them can be stored exactly' }, { '-1', '0xffffffff' },
   { '2+2', '4' }, { '(2 + 3) * 4 - 6 / 4', '18.5' }, { '7 % 4', '3' }, { '/24', '256 addresses' }, { '1h30m', '1 hour 30 minutes' }, { '2 weeks', '14 days' }, { '500ms', '0.5' }, { 'MMXXVI', '2026' }, { '1920x1080', 'full hd (1080p)' }, { '1000x500', '500,000' },
@@ -1298,6 +1298,74 @@ says('!Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:a', 'arn:aws
 -- hashes and fingerprints
 says('SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU.', 'SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU', 'the key that github.com has, so this is really github.com')
 says("script-src 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='", 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=', 'in hex: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+
+-- what windows writes into its logs
+for _, case in ipairs({
+  { 'exit with code -1073741515. The', '-1073741515', 'a dll the program needs is missing' },
+  { 'Exception code: 0xc0000409', '0xc0000409', 'name: STATUS_STACK_BUFFER_OVERRUN' },
+  { 'status 3221225477', '3221225477', 'hex: 0xc0000005' },
+  { '(HRESULT: 0x80070005 (E_ACCESSDENIED))', '0x80070005', 'no permission' },
+  { 'hr=0xffffffff80004005', '0xffffffff80004005', 'name: E_FAIL' },
+  { 'if (hr == E_NOINTERFACE)', 'E_NOINTERFACE', "the object can't do what the program asks for" },
+  { 'install failed: 0x800F081F', '0x800F081F', "the files for it weren't found. dism needs a /source, or windows' own store of files is broken" },
+  { '0x80190194', '0x80190194', 'a server answered with the http status 404' },
+  { 'error 0x80370102', '0x80370102', 'name: HCS_E_HYPERV_NOT_INSTALLED' },
+  { 'the bugcheck was: 0x0000001a (0x41792', '0x0000001a', 'name: MEMORY_MANAGEMENT' },
+  { '* **Stop Code:** `0x00000139`', '0x00000139', 'name: KERNEL_SECURITY_CHECK_FAILURE' },
+  { 'KMODE_EXCEPTION_NOT_HANDLED (1e)', 'KMODE_EXCEPTION_NOT_HANDLED (1e)', 'name: KMODE_EXCEPTION_NOT_HANDLED' },
+  { '0xC1900101 - 0x20017', '0x20017', 'in the small windows that copies the new one (safe os), while it started' },
+  { 'index=wineventlog EventCode=4625', '4625', 'a logon failed, the status says why' },
+  { 'EventCode IN (4768, 4769)', '4769', 'somebody asked the domain controller for a kerberos ticket for a service' },
+  { 'Event ID:      1000', '1000', 'a program crashed, the text says which file it was' },
+  { 'sysmon EventID 10', '10', 'a program opened another one, like to read its memory' },
+  { 'Logon Type:\t\t3', '3', 'over the network, like for a shared folder' },
+  { 'Failure Reason:\t\t%%2313', '%%2313', 'wrong name or password' },
+  { 'Sub Status:\t\t0xC0000064', '0xC0000064', "there's no user with that name" },
+  { 'Result Code: 0x18', '0x18', 'wrong password' },
+  { 'KRB_AP_ERR_SKEW', 'KRB_AP_ERR_SKEW', 'number: 0x25' },
+  { 'Ticket Encryption Type:\t0x17', '0x17', 'rc4, weak. tickets with it are what kerberoasting is after, guessing the password of a service from its ticket' },
+  { 'New UAC Value: 0x15', '0x15', 'turned off, needs no password, a normal user' },
+  { 'userAccountControl: 66048', '66048', 'a normal user, the password never gets too old' },
+  { '(userAccountControl:1.2.840.113556.1.4.803:=4194304)', '4194304', 'gives out kerberos answers without a password, so it can be guessed offline (as-rep roasting)' },
+  { 'msDS-SupportedEncryptionTypes: 24', '24', 'aes-128, aes-256' },
+  { 'pwdLastSet: 0', '0', 'the user has to pick a new password at the next logon' },
+  { 'accountExpires: 9223372036854775807', '9223372036854775807', 'the account is valid forever' },
+  { 'lastLogonTimestamp: 133497480000000000', '133497480000000000', '2024-01-14 23:20:00 UTC' },
+  { 'maxPwdAge: -36288000000000', '-36288000000000', '42 days' },
+  { 'whenCreated: 20240115093000.0Z', '20240115093000.0Z', 'unix: 1705311000' },
+  { '"ticks": 638700000000000000', '638700000000000000', '2024-12-17 02:40:00 UTC' },
+  { 'groupType: -2147483646', '-2147483646', 'global, for users of this domain' },
+  { "GrantedAccess: '0x1410'", '0x1410', 'read its memory, look at everything about it, look at its name and state' },
+  { 'Access Mask:\t\t0x10000', '0x10000', 'delete' },
+  { 'SeDebugPrivilege', 'SeDebugPrivilege', 'open every program and read or change its memory. whoever has it can become the system' },
+  { 'LastTaskResult : 267011', '267011', 'the task has never run yet' },
+  { 'msiexec exited with exit code 1603', '1603', "the installation failed, its log says why near 'return value 3'" },
+  { 'Product: X -- Error 1722. There is a problem', '1722', 'a program that the installer started failed. the log says which one' },
+  { 'robocopy exit code 9', '9', "some files couldn't be copied, files were copied" },
+  { 'ERROR 32 (0x00000020) Copying File', '32 (0x00000020)', 'another program uses the file' },
+  { 'This device cannot start. (Code 10)', '10', "it doesn't start, often because of its driver" },
+  { 'HTTP Error 500.19 - Internal Server Error', '500.19', "web.config can't be read. a module is missing, a section is locked, or there's a typo" },
+  { '"Start"=dword:00000004', '00000004', 'turned off' },
+  { '"A"=hex(2):43,00,3a,00,5c,00,57,00,00,00', 'hex(2):43,00,3a,00,5c,00,57,00,00,00', 'C:\\W' },
+  { 'reg query HKLM\\SOFTWARE', 'HKLM', 'the settings of the whole computer' },
+  { '/t REG_DWORD', 'REG_DWORD', 'a number with 32 bits' },
+  { 'BUILTIN\\Users:(I)(OI)(CI)(RX)', '(I)(OI)(CI)(RX)', 'read and run (also for files and folders inside, comes from the folder above)' },
+  { 'icacls d /deny bob:(W)', '(W)', 'write' },
+  { 'O:BAG:SYD:P(A;OICI;FA;;;SY)(D;;WD;;;WD)', 'O:BAG:SYD:P(A;OICI;FA;;;SY)(D;;WD;;;WD)', 'everyone: may not: change permissions' },
+  { '(OA;;CR;1131f6ad-9c07-11d1-f79f-00c04fc2dcd2;;AU)', '(OA;;CR;1131f6ad-9c07-11d1-f79f-00c04fc2dcd2;;AU)', 'everybody who logged on: use special rights: the right to copy active directory with its passwords, a dcsync attack needs it' },
+  { "'0x00000139 (0x0000000000000003, 0xffff81021c79c990, 0xffff81021c79c8e8, 0x0)'", '0x00000139', 'name: KERNEL_SECURITY_CHECK_FAILURE' },
+  { 'Faulting module name: a.dll, version: 1.0.0.0, time stamp: 0x65a5c1a2', '0x65a5c1a2', '2024-01-15 23:37:06 UTC' },
+  { 'time stamp: 0xc516c2e3', '0xc516c2e3', "a number made from the program itself, it isn't a time" },
+  { '2026/09/23 15:37:44 [error] open() failed', '2026/09/23 15:37:44', 'day: wednesday' },
+}) do
+  says(unpack(case, 1, 3))
+end
+for _, line in ipairs({ 'the events of 4625', 'Event ID 4.5', 'returned 1620 rows', 'Error 1406. Data too long for column', 'exit code 8', '(code 1)', 'version 500.19', 'x = 0x0000007e', 'STATUS_OK', 'E_WHATEVER', 'STATUS_PENDING = 1', 'foo:(R|W)', 'http://x/(a)', '0x80001234', 'start = 4', 'Se7enPrivilege', 'HKDF', 'the hex: 01', 'toFileTime(0)', 'logon type is unknown' }) do
+  says(line, nil)
+end
+says('4625', '4625', 'a logon failed, the status says why', asked)
+says('0x0000007e', '0x0000007e', 'name: SYSTEM_THREAD_EXCEPTION_NOT_HANDLED', asked)
+says('0x1F01FF', '0x1F01FF', 'everything', asked)
 
 -- what programs get built for
 says('rustup target add x86_64-unknown-linux-musl', 'x86_64-unknown-linux-musl', 'linux on 64-bit intel and amd, with musl')
@@ -1819,7 +1887,7 @@ local function wat(args, stdin)
   return { (out.stdout:gsub('\r', '')), out.code }
 end
 check('wat with a value', wat({ '0x3dcccccd' }), { 'number\n  decimal     1,036,831,949\n  as a float  0.1\n  binary      0011 1101 1100 1100 1100 1100 1100 1101\n', 0 })
-check('wat with a value after two dashes', wat({ '--', '-1073741819' })[1]:match('unsigned +(%S+)'), '0xc0000005')
+check('wat with a value after two dashes', wat({ '--', '-1073741819' })[1]:match('hex +(%S+)'), '0xc0000005')
 check('wat without an answer', wat({ 'hello' }), { '', 1 })
 check('wat with lines', wat({}, '0 9 * * 1 ~/a\n\nh = 0x5f3759df'), {
   '0 9 * * 1 ~/a  at 09:00 every monday\n\nh = 0x5f3759df  the fast inverse square root from quake iii\n', 0,
