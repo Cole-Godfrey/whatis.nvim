@@ -98,6 +98,10 @@ hides 'all of them quiet' done 'copied'
 type $'rsync -z\C-x?'
 shows 'another key' 'packs it on the way'
 
+start 'precmd() { true }; a() { true }; precmd_functions=(a)'
+type $'rsync a b\n'
+shows 'after another hook' 'rsync 23: '
+
 start 'bindkey -v'
 type $'rsync -z\eK'
 shows 'vi mode' 'packs it on the way'
