@@ -4,7 +4,7 @@ local M = {}
 -- a name with ~ is a normal english word too, and with ? it only counts for a typed command.
 -- a + after the names means that the codes get added up
 M.programs = [[
-grep, egrep, fgrep, zgrep, rg
+grep, egrep, fgrep, zgrep, rg, git grep
 1 nothing found
 2 an error, like a file that doesn't exist
 
@@ -847,13 +847,19 @@ end
 -- names of two words by the first one, like cargo nextest
 M.longer = {} ---@type table<string, string[]>
 
-local by_name, order ---@type table<string, whatis.Exits>, whatis.Exits[]
-
----@class whatis.Exits
----@field name string
----@field codes table<integer, string>
----@field ranges { [1]: integer, [2]: integer, [3]: string }[]
+---@class whatis.Program
+---@field name? string
+---@field codes table<number, string>
+---@field ranges { [1]: number, [2]: number, [3]: string }[]
 ---@field sum boolean
+
+---@class whatis.Exits one of the names of a program
+---@field name string
+---@field program whatis.Program
+---@field common boolean
+---@field typed boolean
+
+local by_name, order ---@type table<string, whatis.Exits>, whatis.Program[]
 
 -- the checks of nagios and icinga
 local checks = {}
@@ -866,7 +872,7 @@ local function load()
     return
   end
   by_name, order = {}, {}
-  local program
+  local program ---@type whatis.Program?
   for line in M.programs:gmatch('([^\n]*)\n') do
     local from, to, words = line:match('^(%d+)%-?(%d*) (.+)')
     if line == '' then
@@ -926,7 +932,7 @@ end
 
 -- what a program means with a code
 ---@param name string
----@param n integer
+---@param n number
 ---@return string?
 function M.meaning(name, n)
   load()
@@ -958,7 +964,7 @@ function M.meaning(name, n)
 end
 
 -- what a code means in general
----@param n integer
+---@param n number
 ---@return string?
 ---@return boolean sure
 function M.common(n)
@@ -970,14 +976,23 @@ function M.common(n)
 end
 
 ---@param name string
----@return { name: string, common: boolean, typed: boolean, program: whatis.Exits }?
+---@return whatis.Exits?
 function M.known(name)
   load()
   return by_name[name]
 end
 
+-- grep in /usr/bin/grep, eslint in node_modules/eslint/bin/eslint.js and python in python3.12
+---@param word string
+---@return string
+function M.bare(word)
+  word = word:gsub('[._-]+$', ''):gsub('%.exe$', ''):gsub('%.cmd$', ''):gsub('%.js$', ''):gsub('%.phar$', '')
+  local short = word:match('^(%a[%a+-]-)%-?[%d.]+$')
+  return not M.known(word) and M.versioned[short] and short or word
+end
+
 -- all the programs that use a code. nearly every one has 1 and 2, so there only the ones that surprise people count
----@param n integer
+---@param n number
 ---@return { [1]: string, [2]: string }[]
 function M.users(n)
   load()

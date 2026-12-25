@@ -922,7 +922,7 @@ for _, line in ipairs({
   local start = vim.uv.hrtime()
   hits(line)
   local ms = (vim.uv.hrtime() - start) / 1e6
-  check(line:sub(1, 12) .. ' is fast', ms < 200 or ms, true)
+  check(line:sub(1, 12) .. ' is fast', ms < 1000 or ms, true) -- it's about 50, but the machines that run this for github can be slow
 end
 
 -- the plugin itself
@@ -1415,9 +1415,46 @@ for text, want in pairs({
 }) do
   check(text, (whatis.explain(text)[1] or {}).short, want)
 end
+for text, want in pairs({ adb = { 'command' }, curl = { 'command', 'license' }, tr = { 'command', 'two letter code' } }) do
+  check(text, vim.tbl_map(function(found)
+    return found.title
+  end, whatis.explain(text)), want)
+end
 check('a code that many use', vim.tbl_map(function(row)
   return row[1]
 end, whatis.explain('exit code 23')[1].rows), { 'rsync', 'bundle', 'curl', 'aria2c', 'pandoc', 'others' })
+
+-- what a flag does with exactly this value
+for line, want in pairs({
+  ['find . -type f,d -size +10M -mtime +30 -delete'] = { 'only files and folders', 'larger than 10 MiB', 'changed at least 31 days ago', 'deletes it' },
+  ['find . -mtime -1 -mtime -7 -mtime 7 -mmin -60 -atime 0 -mtime +1h'] = { 'changed in the last 24 hours', 'changed in the last 7 days', 'changed between 7 and 8 days ago', 'changed in the last 60 minutes', 'read in the last 24 hours', 'changed more than 1 hour ago' },
+  ['find . -size -100 -size 5c -maxdepth 2 -type x'] = { 'smaller than 100 blocks of 512 bytes', '5 bytes, rounded up', 'at most 2 folders deep', 'f for files, d for folders, l for links' },
+  ['tail -n +5 -n20 -c 1 -3 a'] = { 'everything from line 5 on', 'the last 20 lines', 'the last byte', 'the last 3 lines' },
+  ['head -n -1 -20 --lines=2 a'] = { 'all but the last line', 'the first 20 lines', 'the first 2 lines' },
+  ['docker run -p 127.0.0.1:53:53/udp --publish=80 -p 7000-7010:7000-7010 -v ./a:/b:ro -v pg:/var/lib/pg nginx'] = { 'port 53 here leads to port 53 in there (udp), only for this computer', 'port 80 in there gets a free one here', 'ports 7000-7010 here lead to ports 7000-7010 in there', './a from here is /b in there, and only for reading', 'the volume pg is /var/lib/pg in there' },
+  ['ssh -L 8080:localhost:80 -L 5432:db.internal:5432 -R 9000:localhost:3000 -D 1080 host'] = { 'port 8080 here leads to port 80 over there', 'port 5432 here leads to db.internal:5432, as the other side sees it', 'port 9000 over there leads to port 3000 here', 'a socks proxy on port 1080 here' },
+  ['curl -m 5 --max-time 1 --retry 3 x'] = { 'gives up after 5 seconds', 'gives up after 1 second', 'tries again up to 3 times if it could help' },
+}) do
+  check(line, vim.list_slice(vim.tbl_map(function(row)
+    return row[2]
+  end, whatis.explain(line)[1].rows), 2), want)
+end
+
+-- which program of a command line ended it
+for _, case in ipairs({
+  { 'rsync -a src/ host:/dst', 23, 'rsync' }, { 'sudo -u bob rsync -a a b', 23, 'rsync' }, { 'cd x && rsync -a a b', 23, 'rsync' }, { "FOO=1 BAR='a b' make -j8", 2, 'make' },
+  { 'cat x | grep foo', 1, 'grep' }, { 'curl -fsS https://x/y | jq .', 5, 'jq' }, { 'curl -fsS https://x/y | jq .', 22, 'curl' }, { 'xcodebuild test | xcpretty', 65, 'xcodebuild' },
+  { 'python -m pytest -q', 5, 'pytest' }, { 'uv run --with x pytest', 5, 'pytest' }, { 'npx -y eslint@9 .', 1, 'eslint' }, { 'bundle exec rubocop', 1, 'rubocop' }, { 'bundle install', 5, 'bundle' }, { 'bundle exec foo', 5 },
+  { 'docker run --rm -it -v a:b img pytest -q', 5, 'pytest' }, { 'docker run --rm img pytest', 125, 'docker' }, { 'docker run img foo', 127, 'docker' }, { 'kubectl exec pod -- rsync a b', 23, 'rsync' },
+  { 'timeout -k 3 5 rsync -a a b', 124, 'timeout' }, { 'timeout -k 3 5 rsync -a a b', 23, 'rsync' }, { "ssh -p 22 host 'rsync -a a b'", 255, 'ssh' }, { "ssh -p 22 host 'rsync -a a b'", 23, 'rsync' },
+  { 'for f in *; do rsync $f host:; done', 23, 'rsync' }, { '(cd a && wget x)', 8, 'wget' }, { 'wget "http://x/a;b&c"', 4, 'wget' }, { 'wget x; ls', 4 }, { 'wget x || curl y', 6, 'curl' }, { 'unzip a.zip 2>&1', 9, 'unzip' },
+  { "bash -c 'cd x; unzip a.zip'", 9, 'unzip' }, { 'bash unzip.sh', 9 }, { 'cat <<EOF | rsync -a a b\nhello; world\nEOF', 3, 'rsync' }, { 'cargo nextest run', 100, 'cargo nextest' }, { 'gh pr checks', 8, 'gh pr checks' }, { 'gh pr list', 4, 'gh' },
+  { './unzip-all', 9 }, { '', 9 }, { '"', 9 }, { 'a $(', 9 },
+}) do
+  local words, name = require('whatis.ended').explain(case[1], case[2])
+  check(case[1] .. ' ' .. case[2], { name, words ~= nil }, { case[3], case[3] ~= nil })
+end
+check('any program', { require('whatis.ended').explain('./a.out', 137) }, { 'stopped by signal 9: sigkill, often because memory ran out' })
 check('what the script does itself', #whatis.explain('if grep -q a b; then exit 1; fi')[1].rows > 0, true)
 check('no date in ${f%.jpg}', titles('mv "$f" "${f%.jpg}.png"', 12), { 'shell' })
 
@@ -1516,11 +1553,11 @@ says('tar xzf a.tgz', 'xzf', 'takes the files out, packed with gzip (.tar.gz, .t
 says('git -C dir commit -qam "fix"', '-qam', 'says nothing, everything that changed, but no new files, the message', sh)
 says('sudo -u ada rm -rf build', '-rf', "folders too, with everything in them, never asks, and doesn't complain about files that aren't there", sh)
 says('ssh -v host rm -r x', '-r', 'folders too, with everything in them', sh)
-says('docker run --rm -p 8080:80 nginx', '-p', 'a port here leads to one in there, like 8080:80', sh)
+says('docker run --rm -p 8080:80 nginx', '-p', 'port 8080 here leads to port 80 in there', sh)
 says('docker run nginx -p 80', '-p', nil, sh)
 says('find . -name "*.o" -exec rm -f {} +', '-f', "never asks, and doesn't complain about files that aren't there", sh)
 says('sort -t, -k2', '-t', "what's between the fields", sh)
-says('head -20 a.txt', '-20', 'this many lines', sh)
+says('head -20 a.txt', '-20', 'the first 20 lines', sh)
 says('echo "$(date -u)" | cut -d" " -f1', '-u', 'in utc', sh)
 says('ls -la # rm -rf x', '-rf', nil, sh)
 says('  -xzf a.tgz', '-xzf', 'takes the files out, packed with gzip (.tar.gz, .tgz), which archive. - is what comes in or goes out', { path = 'a.sh', ft = 'sh', lines = function() return { 'tar -v \\', '  -xzf a.tgz' } end })

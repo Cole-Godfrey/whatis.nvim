@@ -53,6 +53,12 @@ jobs:
           command -v tmux || { sudo apt-get update && sudo apt-get install -y tmux; } || brew install tmux
           sh tests/look.sh
           sh tests/look.sh cli/target/release/wat
+      - name: test the plugin for zsh
+        if: runner.os != 'Windows'
+        run: |
+          command -v zsh || sudo apt-get install -y zsh
+          zsh -f tests/zsh.zsh
+          PATH=$PWD/cli/target/release:$PATH zsh -f tests/zsh.zsh
 
   # with the program of the latest release
   action:

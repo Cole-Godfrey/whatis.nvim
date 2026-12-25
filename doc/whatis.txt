@@ -8,6 +8,7 @@ needs neovim 0.10 or newer. nothing leaves your machine.
     commands ............................................... |whatis-commands|
     keys ................................................... |whatis-keys|
     in a terminal .......................................... |whatis-terminal|
+    in zsh ................................................. |whatis-zsh|
     in kitty ............................................... |whatis-kitty|
     in tmux ................................................ |whatis-tmux|
     wrong comments ......................................... |whatis-check|
@@ -102,6 +103,26 @@ one, the arrow keys and clicks work too, and q closes it: >sh
 
     docker compose logs | wat --look
 <
+==============================================================================
+in zsh                                                            *whatis-zsh*
+
+alt+k, or esc and then k, says what each part of the command you're typing
+does. in vi mode it's K in normal mode. on an empty line it says what the last
+exit code meant. and when a command fails, a line below it says what its exit
+code means. this needs `nvim` or `wat` in your $PATH, and this line in your
+.zshrc: >sh
+
+    source ~/.local/share/nvim/lazy/whatis.nvim/whatis.plugin.zsh
+<
+these can go in front of it: >sh
+
+    WHATIS_KEY='^[k'
+    WHATIS_QUIET=(1 126 127 130 141 146 148 git make ls)
+<
+the first one is the key. the second one has the codes and programs that don't
+get a line, because they say it themselves. `WHATIS_QUIET=all` turns all of the
+lines off.
+
 ==============================================================================
 in kitty                                                        *whatis-kitty*
 

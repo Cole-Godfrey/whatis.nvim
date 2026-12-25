@@ -2,7 +2,7 @@
 
 [中文](README.zh-CN.md)
 
-put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in kitty](#in-kitty), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
+put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in zsh](#in-zsh), [in kitty](#in-kitty), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -230,6 +230,39 @@ many lines in a neovim config do nothing, because neovim does the same without t
 get it [from the marketplace](https://marketplace.visualstudio.com/items?itemName=cole-godfrey.whatis), or with `code --install-extension cole-godfrey.whatis`. it needs nothing else.
 
 cursor and other editors made from vs code have a different store. for these, download [whatis.vsix](https://github.com/Cole-Godfrey/whatis.nvim/releases/latest/download/whatis.vsix) and pick "install from vsix" in the menu of the extensions.
+
+## in zsh
+
+press alt+k while you type a command to see what each part of it does. and when a command fails, a line below it says what its exit code means:
+
+![alt+k on find . -name '*.log' -size +10M -mtime +30 -delete lists what each part does, like "changed at least 31 days ago". then curl -sf fails without a word, and the line below says "curl 7: couldn't connect, nothing listens there or something blocks it"](.github/zsh.gif)
+
+it needs either `nvim` or [the program](#in-a-terminal) in your `$PATH`. with [antidote](https://antidote.sh), add this to your `.zsh_plugins.txt`. zinit, antigen and most others take the same name:
+
+```
+Cole-Godfrey/whatis.nvim
+```
+
+with oh my zsh, run this and add `whatis` to the plugins in your `.zshrc`:
+
+```sh
+git clone --depth 1 https://github.com/Cole-Godfrey/whatis.nvim ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/whatis
+```
+
+or, if you already have it from lazy.nvim, add this to your `.zshrc`:
+
+```sh
+source ~/.local/share/nvim/lazy/whatis.nvim/whatis.plugin.zsh
+```
+
+if your terminal keeps alt for itself, press esc and then k. in vi mode it's `K` in normal mode. on an empty line, the key says what the last exit code meant.
+
+to change the key, or which codes and programs don't get a line, set these before the plugin gets loaded. `WHATIS_QUIET=all` turns all of the lines off:
+
+```sh
+WHATIS_KEY='^[k'
+WHATIS_QUIET=(1 126 127 130 141 146 148 git make ls)
+```
 
 ## in kitty
 

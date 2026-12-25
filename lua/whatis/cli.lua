@@ -184,6 +184,15 @@ local function idle(folder)
   os.exit(count > 0 and 1 or 0)
 end
 
+-- one line about the exit code of a command, or nothing. whatis.plugin.zsh shows it
+local function ended(code, line)
+  local words, name = require('whatis.ended').explain(line or '', tonumber(code) or 0)
+  if not words then
+    os.exit(1)
+  end
+  io.stdout:write(name and name .. ' ' or '', code, ': ', words, '\n')
+end
+
 return function(args)
   if args[1] == '--' then -- wat -- -1640531527
     explain(table.concat(args, ' ', 2))
@@ -194,6 +203,8 @@ return function(args)
   elseif args[1] == '--look' then
     colorful = true
     require('whatis.look')(io.read('*a'), args[2], explained)
+  elseif args[1] == '--exit' then
+    ended(args[2], args[3])
   elseif args[1] == '--check' then
     check({ unpack(args, 2) })
   elseif args[1] == '--config' then
@@ -209,6 +220,8 @@ return function(args)
 wat 0x5f3759df      explains a value
 crontab -l | wat    writes a note after every line that has something to explain
 dmesg | wat --look  shows the text and lets you go from value to value
+wat --exit 23 'rsync -a a b'
+                    says what rsync means with the exit code 23
 wat --check src     finds comments that say something else than the value in front of them,
                     and date formats with a wrong letter, like YYYY-MM-dd in java
 wat --config        finds lines in your neovim config that do nothing

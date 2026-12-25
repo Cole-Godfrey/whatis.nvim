@@ -70,13 +70,6 @@ local function answer(words, name, more)
   return { title = name and 'exit code of ' .. name or 'exit code', short = words, rows = rows }
 end
 
--- grep in /usr/bin/grep, eslint in node_modules/eslint/bin/eslint.js and python in python3.12
-local function bare(word)
-  word = word:gsub('[._-]+$', ''):gsub('%.exe$', ''):gsub('%.cmd$', ''):gsub('%.js$', ''):gsub('%.phar$', '')
-  local short = word:match('^(%a[%a+-]-)%-?[%d.]+$')
-  return not exits.known(word) and exits.versioned[short] and short or word
-end
-
 -- whether a word is where a command starts, like in 'make lint', sudo mount, sh -c "make" and /usr/bin/find
 local function as_command(lower, s, e)
   local front = lower:sub(math.max(s - 200, 1), s - 1)
@@ -91,7 +84,7 @@ end
 local function programs(ctx, n, start)
   local lower, list, seen = ctx.lower, {}, {}
   for s, word, e in lower:gmatch('()([%w_][%w._+-]*)()') do
-    local name = bare(word)
+    local name = exits.bare(word)
     for _, sub in ipairs(exits.longer[name] or {}) do -- cargo nextest
       if lower:find('^%s+' .. sub:gsub('[%s-]+', '[%%s-]+'), e) then
         name = name .. ' ' .. sub
@@ -151,7 +144,7 @@ local find, explain = util.all_at_once(function(ctx)
   -- make: *** [Makefile:12: test] Error 2
   local target, s, e = lower:match('%*%*%* %[(.-)%] error ()%d+()')
   if target then
-    local n = tonumber(lower:sub(s, e - 1))
+    local n = tonumber(lower:sub(s, e - 1)) or 0
     local words, sure = exits.common(n)
     local first = ctx.line:match('%*%*%* %[(.-)%]'):match('([^:%s/]*)$')
     local whole = answer(n < 3 and ('the command for %s failed, its own message is above'):format(first) or words or ('the command for %s ended with %d'):format(first, n))
@@ -169,22 +162,23 @@ local find, explain = util.all_at_once(function(ctx)
   add(s, s and s + 2, s and answer("docker doesn't know how it ended, often because docker or the computer was restarted"))
   s, e = lower:match('npm err[!or]+ errno ()%d+()')
   if s then
-    local n = tonumber(lower:sub(s, e - 1))
+    local n = tonumber(lower:sub(s, e - 1)) or 0
     add(s, e - 1, answer(n > 2 and exits.common(n) or 'the script failed, its own message is above'))
   end
   -- $? -eq 24
-  for from, to in lower:gmatch('%$%??{?[?]}?["%]]*%s+%-%a%a%s+["\']?()%d+()%f[^%w.]') do
-    add(from, to - 1, in_general(tonumber(lower:sub(from, to - 1)), ctx))
-  end
-  for from, to in lower:gmatch('%$%??{?[?]}?["%]]*%s*[=!]=?=?%s*["\']?()%d+()%f[^%w.]') do
-    add(from, to - 1, in_general(tonumber(lower:sub(from, to - 1)), ctx))
+  for _, sign in ipairs({ '%s+%-%a%a%s+', '%s*[=!]=?=?%s*' }) do
+    for from, to in lower:gmatch('%$%??{?[?]}?["%]]*' .. sign .. '["\']?()%d+()%f[^%w.]') do
+      ---@cast from +integer, -string
+      ---@cast to +integer, -string
+      add(from, to - 1, in_general(tonumber(lower:sub(from, to - 1)) or 0, ctx))
+    end
   end
 
   if ctx.typed then -- wat rsync 23
     local name, middle, text = lower:match('^%s*([%w._+%[-]+)%s+([%a%s:]-)%s*%(?(%-?%d+)%)?%s*$')
     local n = name and number(text)
-    local entry = n and exits.known(bare(name))
-    if entry then
+    local entry = n and exits.known(exits.bare(name))
+    if n and entry then
       local plain, said_so = true, false
       for word in middle:gmatch('%a+') do
         plain = plain and (between[word] or ends[word])
@@ -199,12 +193,12 @@ local find, explain = util.all_at_once(function(ctx)
   end
 
   if ctx.asked and lower:find('^%d%d%d$') then
-    add(1, 3, in_general(tonumber(lower), ctx))
+    add(1, 3, in_general(tonumber(lower) or 0, ctx))
     return found
   end
 
   for from, text, to in lower:gmatch('()(%-?%d+)()') do
-    local n = from > 1 and not lower:find('^[%w_]', from - 1) and lower:find('^%.?%f[^%w._]', to) and number(text)
+    local n = from > 1 and not lower:find('^[%w_]', from - 1) and lower:find('^%.?%f[^%w._]', to) and number(text) or nil
     if text:find('^%-') and lower:find('^[%w%)]', from - 1) then -- exit-1
       n = nil
     end
@@ -215,6 +209,7 @@ local find, explain = util.all_at_once(function(ctx)
         how, start = 'maybe', from
       end
     end
+    ---@cast n number
     if how == 'signal' then
       local words = exits.signals[n]
       add(from, to - 1, words and answer(('stopped by signal %d: %s'):format(n, words)))

@@ -2,7 +2,7 @@
 
 [english](README.md)
 
-把光标放在代码或日志里的一个值上，就能看到它是什么意思。可以在 [Neovim](#neovim)、[VS Code](#vs-code)、[命令行](#命令行)、[kitty、tmux、Helix](#其他地方) 和[任何 Mac 应用](https://github.com/Cole-Godfrey/whatis-mac)里使用，也可以先[在浏览器里试一下](https://cole-godfrey.github.io/whatis.nvim/)。它还能找出[和代码对不上的注释](#写错的注释)。
+把光标放在代码或日志里的一个值上，就能看到它是什么意思。可以在 [Neovim](#neovim)、[VS Code](#vs-code)、[命令行](#命令行)、[zsh、kitty、tmux、Helix](#其他地方) 和[任何 Mac 应用](https://github.com/Cole-Godfrey/whatis-mac)里使用，也可以先[在浏览器里试一下](https://cole-godfrey.github.io/whatis.nvim/)。它还能找出[和代码对不上的注释](#写错的注释)。
 
 ![在 0x5f3759df 上按 K，显示这是《雷神之锤 III》里的快速平方根倒数。接着解释 cron 表达式、Unix 时间、文件权限、IP 段、base64 和终端颜色，并把说明写在每一行末尾](.github/demo.gif)
 
@@ -96,6 +96,7 @@ src/upload.go:28:38: 128 << 20 is 128 MB, the comment says 64MB
 
 ## 其他地方
 
+- [zsh](README.md#in-zsh)：输入命令时按 alt+k，说明每个参数的作用。命令失败时，下面会有一行说明退出码的意思。
 - [kitty](README.md#in-kitty)：按 `f1` 标出屏幕上所有的值，或者按住 alt 点击其中一个。
 - [tmux](README.md#in-tmux)：按住 alt 点击一个值，会弹出说明。
 - [Helix 和其他编辑器](README.md#in-helix-and-other-editors)：`wat --lsp` 是一个语言服务器。
