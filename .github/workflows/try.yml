@@ -1,0 +1,31 @@
+# runs a script on a clean machine, to try the plugin in programs that i don't have here
+name: try
+
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        default: ubuntu-latest
+      script:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: ${{ inputs.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: script
+        shell: bash
+        env:
+          SCRIPT: ${{ inputs.script }}
+          GH_TOKEN: ${{ github.token }}
+        run: mkdir -p out && bash -c "$SCRIPT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: out
+          path: out
+          if-no-files-found: ignore
