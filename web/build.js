@@ -292,14 +292,32 @@ kinds.delete(settings[0])
 const kubePage = new Map([
   ['the status of a pod', [...shown.map((name) => [name, '', names.get(name).replace(' | ', '. ')]), ...await column(['Init:0/2', 'Init:Error', 'Init:CrashLoopBackOff', 'ExitCode:1', 'Signal:9'])]],
   ...kinds,
-  ['errors of kubectl and helm', await messages([
+  ['errors of kubectl', await messages([
     'The connection to the server localhost:8080 was refused - did you specify the right host or port?', 'The connection to the server 10.0.0.5:6443 was refused - did you specify the right host or port?', 'Unable to connect to the server: dial tcp 10.0.0.5:6443: i/o timeout',
     'Unable to connect to the server: dial tcp: lookup k8s.example.com: no such host', 'Unable to connect to the server: x509: certificate signed by unknown authority', 'Unable to connect to the server: x509: certificate has expired or is not yet valid',
     'error: You must be logged in to the server (Unauthorized)', 'invalid apiVersion "client.authentication.k8s.io/v1alpha1"', `error: the server doesn't have a resource type "certificate"`, 'Error from server (NotFound): namespaces "shop" not found',
     'Error from server (NotFound): pods "api-0" not found', 'No resources found in default namespace.', 'container "api" in pod "api-0" is waiting to start: trying and failing to pull image', 'container "api" in pod "api-0" is waiting to start: PodInitializing',
     'previous terminated container "api" in pod "api-0" not found', 'error: Metrics API not available', 'no matches for kind "Ingress" in version "extensions/v1beta1"', 'The Deployment "api" is invalid: spec.selector: field is immutable',
-    'the object has been modified; please apply your changes to the latest version and try again', 'timed out waiting for the condition', 'another operation (install/upgrade/rollback) is in progress',
-    'chart "grafanaa" matching  not found in grafana index.',
+    'the object has been modified; please apply your changes to the latest version and try again', 'timed out waiting for the condition',
+    'error loading config file "/etc/rancher/k3s/k3s.yaml": open /etc/rancher/k3s/k3s.yaml: permission denied', 'error: context "prod" does not exist', 'error: current-context is not set',
+    'Unable to connect to the server: getting credentials: exec: executable aws not found', 'Unable to connect to the server: dial tcp 127.0.0.1:6443: connect: connection refused', 'WARNING: Kubernetes configuration file is group-readable.',
+    'Error from server: error dialing backend: dial tcp 10.0.0.4:10250: i/o timeout', 'error: unable to upgrade connection: container not found ("api")', 'error: unable to forward port because pod is not running. Current status=Pending', 'error: lost connection to pod',
+    'error: deployment "web" exceeded its progress deadline', 'Error from server (AlreadyExists): namespaces "shop" already exists', 'Error from server (ServiceUnavailable): the server is currently unable to handle the request',
+    'pods "web" is forbidden: exceeded quota: compute, requested: limits.cpu=2', 'pods "web" is forbidden: failed quota: compute: must specify limits.cpu for: web', 'pods "web" is forbidden: violates PodSecurity "restricted:latest"',
+    'unable to create new content in namespace shop because it is being terminated', 'metadata.annotations: Too long: may not be more than 262144 bytes', 'Apply failed with 1 conflict: conflict with "helm" using apps/v1: .spec.replicas',
+    'strict decoding error: unknown field "spec.template.spec.container"', 'unknown object type "nil" in Deployment.metadata', 'error converting YAML to JSON: yaml: line 5: mapping values are not allowed in this context',
+    'error converting YAML to JSON: yaml: line 5: did not find expected key', 'error converting YAML to JSON: yaml: line 5: found character that cannot start any token',
+    'failed calling webhook "webhook.cert-manager.io": no endpoints available for service "cert-manager-webhook"', 'failed calling webhook "webhook.cert-manager.io": context deadline exceeded', 'failed calling webhook "webhook.cert-manager.io": x509: certificate signed by unknown authority',
+    'failed calling webhook "webhook.cert-manager.io": unable to load root certificates: unable to parse bytes as PEM block',
+  ])],
+  ['errors of helm', await messages([
+    'Error: INSTALLATION FAILED: Kubernetes cluster unreachable: Get "http://localhost:8080/version": dial tcp [::1]:8080: connect: connection refused', 'another operation (install/upgrade/rollback) is in progress', 'chart "grafanaa" matching  not found in grafana index.', 'Error: INSTALLATION FAILED: cannot re-use a name that is still in use', 'Error: UPGRADE FAILED: "web" has no deployed releases',
+    'Error: uninstall: Release not loaded: web: release: not found', 'Error: INSTALLATION FAILED: context deadline exceeded', 'Error: UPGRADE FAILED: pre-upgrade hooks failed: 1 error occurred: * timed out waiting for the condition',
+    'Error: INSTALLATION FAILED: failed post-install: 1 error occurred', 'Error: INSTALLATION FAILED: resource Deployment/shop/web not ready. status: InProgress', 'ConfigMap "web" in namespace "shop" exists and cannot be imported into the current release: invalid ownership metadata',
+    'executing "web/templates/deployment.yaml" at <.Values.image.tag>: nil pointer evaluating interface {}.tag',
+  ])],
+  ['errors of etcd', await messages([
+    'etcdserver: request timed out', 'etcdserver: leader changed', 'etcdserver: no leader', 'etcdserver: mvcc: database space exceeded', 'etcdserver: request is too large',
   ])],
   ['the last words in a log', await messages([
     'exec /app/start.sh: no such file or directory', 'exec /app/server: exec format error', 'sh: 1: node: not found', 'Error: connect ECONNREFUSED 127.0.0.1:5432', 'Error: connect ECONNREFUSED 10.96.0.12:5432', 'getaddrinfo ENOTFOUND postgres', 'getaddrinfo EAI_AGAIN postgres',

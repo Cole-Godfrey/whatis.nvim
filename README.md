@@ -25,7 +25,7 @@ some of what it knows:
 | `cGFzc3dvcmQxMjM=` | password123 |
 | `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
-| `CrashLoopBackOff` | it keeps ending, so kubernetes waits longer before each new start, up to 5 minutes. it knows [about 550 statuses, messages, settings and labels of kubernetes](https://cole-godfrey.github.io/whatis.nvim/kubernetes.html) |
+| `CrashLoopBackOff` | it keeps ending, so kubernetes waits longer before each new start, up to 5 minutes. it knows [about 600 statuses, messages, settings and labels of kubernetes and helm](https://cole-godfrey.github.io/whatis.nvim/kubernetes.html) |
 | `rsync error: ... (code 23)` | some files weren't copied, the errors above say which. it knows the exit codes of [about 120 programs](https://cole-godfrey.github.io/whatis.nvim/exits.html), like `git`, `ffmpeg`, `pytest` and `xcodebuild` |
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
@@ -215,7 +215,7 @@ in a github workflow, these steps fail when there's a wrong one, and show it nex
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: Cole-Godfrey/whatis.nvim@v0.21.0
+- uses: Cole-Godfrey/whatis.nvim@v0.22.0
 ```
 
 ## lines that do nothing

@@ -865,6 +865,23 @@ says('  Warning  FailedMount  4s  kubelet  MountVolume.SetUp failed for volume "
 says('  Normal   Scheduled  4s  default-scheduler  Successfully assigned shop/web-0 to node-1', 'Scheduled', 'means: the pod has a node now')
 says('pod/api-0    0/1     OOMKilled   2 (3m ago)   5m', 'OOMKilled', 'memory ran out, most of the time because the container hit its limit, so the kernel ended it')
 says('persistentvolumeclaim/files   Pending                                      fast           <unset>                 6m20s', 'Pending', "there's no volume for the claim yet")
+says('error: error loading config file "/etc/rancher/k3s/k3s.yaml": open /etc/rancher/k3s/k3s.yaml: permission denied', 'error loading config file "/etc/rancher/k3s/k3s.yaml": open /etc/rancher/k3s/k3s.yaml: permission denied',
+  "you may not read this config. the one of k3s belongs to root, so there it takes sudo, or a copy in ~/.kube/config that's yours")
+says('Unable to connect to the server: getting credentials: exec: executable aws not found', 'Unable to connect to the server', "kubectl can't reach the cluster: it needs this program to sign in, and it isn't in your $PATH", { ft = 'kubectl' })
+says('Error: INSTALLATION FAILED: Kubernetes cluster unreachable: Get "http://localhost:8080/version": dial tcp [::1]:8080: connect: connection refused', 'Kubernetes cluster unreachable',
+  "helm can't reach the cluster: it found no config, so it tried its own machine. it looks for one in $KUBECONFIG and in ~/.kube/config, but k3s has it in /etc/rancher/k3s/k3s.yaml")
+says('error: context "prod" does not exist', 'context "prod" does not exist', 'your kubeconfig has no context with this name. kubectl config get-contexts lists them', { ft = 'kubectl' })
+says('error: context "prod" does not exist', 'context "prod" does not exist', nil)
+says('Error from server: error dialing backend: dial tcp 10.0.0.4:10250: i/o timeout', 'error dialing backend', "the api server can't reach kubelet on that node, and logs, exec and port-forward need that")
+says('Error from server (InternalError): error when creating "x.yaml": Internal error occurred: failed calling webhook "webhook.cert-manager.io": Post "https://cert-manager-webhook.cert-manager.svc:443/mutate?timeout=10s": no endpoints available for service "cert-manager-webhook"',
+  'failed calling webhook', 'a webhook has to agree to this first, and it could not be asked: no pod behind it is ready')
+says('Error from server (Forbidden): error when creating "x.yaml": pods "web" is forbidden: exceeded quota: compute, requested: limits.cpu=2', 'is forbidden: exceeded quota', 'the namespace has used up its quota')
+says('error: error parsing x.yaml: error converting YAML to JSON: yaml: line 5: mapping values are not allowed in this context', 'error converting YAML to JSON: yaml: ', 'the yaml has a mistake: often a line that is indented too far, or a text with : in it that needs quotes')
+says('Error: UPGRADE FAILED: pre-upgrade hooks failed: 1 error occurred: * timed out waiting for the condition', 'pre-upgrade hooks failed',
+  "a hook of the chart failed, which is mostly a job that runs before the rest: it took longer than --timeout allows, which is 5 minutes if it's not set")
+says('Error: template: web/templates/deployment.yaml:12:20: executing "web/templates/deployment.yaml" at <.Values.image.tag>: nil pointer evaluating interface {}.tag', '.Values.image.tag>: nil pointer evaluating interface {}.tag',
+  "the chart asks for a value inside of something that isn't set, so the name in front of the last dot is missing in the values")
+says('Error from server: etcdserver: leader changed', 'etcdserver: leader changed', 'etcd just chose a new leader, so trying again helps. if it happens often, its disk or network is too slow')
 says('Error: INSTALLATION FAILED: chart "grafanaa" matching  not found in grafana index. (try \'helm repo update\'): no chart name found', 'chart "grafanaa" matching  not found in', 'the repo has no chart with this name or version')
 says('92s   Warning   ProvisioningFailed   persistentvolumeclaim/photos   NodePath only supports ReadWriteOnce and ReadWriteOncePod (1.22+) access modes', 'only supports ReadWriteOnce and ReadWriteOncePod (1.22+) access mode',
   "the volume couldn't be made: only one node at a time can use this kind of storage, so accessModes has to be ReadWriteOnce")

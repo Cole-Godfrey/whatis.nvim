@@ -1,7 +1,7 @@
 -- what bin/wat does
 local whatis = require('whatis')
 
-local version = '0.21.0' -- the same as in cli/Cargo.toml
+local version = '0.22.0' -- the same as in cli/Cargo.toml
 
 local terminal = vim.uv.guess_handle(1) == 'tty' or (vim.env.CLICOLOR_FORCE or '0') ~= '0' -- the second is for less -R
 local colorful = terminal and (vim.env.NO_COLOR or '') == ''
@@ -216,7 +216,9 @@ end
 
 return function(args, name)
   local plugin = (name or ''):match('^.-(kubectl[^/\\]*)$') or args[1] == '--kubectl' and table.remove(args, 1)
-  if plugin and plugin:find('^kubectl_complete') then
+  if plugin and args[1] == '--version' then
+    io.stdout:write('kubectl whatis ', version, '\n')
+  elseif plugin and plugin:find('^kubectl_complete') then
     os.exit(require('whatis.kubectl').complete(args))
   elseif plugin then
     require('whatis.kubectl').main(args, explain, {
