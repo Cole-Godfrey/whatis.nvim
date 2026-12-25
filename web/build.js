@@ -28,6 +28,7 @@ for (const file of ['index.html', 'comments.html', 'years.html', 'monthly.html',
 await copyFile('../.github/demo.gif', 'site/neovim.gif')
 await copyFile('../.github/tmux.gif', 'site/tmux.gif')
 await copyFile('../.github/config.gif', 'site/config.gif')
+await copyFile('../.github/kubectl.gif', 'site/kubectl.gif')
 
 // the page with all well-known numbers, in the order and sections of the lists
 const lua = await Lua.create()
@@ -125,9 +126,9 @@ await codePage('apple.html', apple)
 
 // and the ones that windows writes into its logs. each line of the lists is a number, sometimes a name, and what it means
 const windows = await load('windows')
-const lines = (topic) => windows[topic].trimEnd().split('\n').map((line) => line.match(/^(\S+) (.*)$/).slice(1))
-const plain = (topic, show = (key) => key) => lines(topic).map(([key, text]) => [show(key), '', text])
-const withName = (topic, show = (key) => key) => lines(topic).map(([key, rest]) => [show(key), ...rest.match(/^(\S+) (.*)$/).slice(1)])
+const lines = (list) => list.trimEnd().split('\n').map((line) => line.match(/^(\S+) (.*)$/).slice(1))
+const plain = (topic, show = (key) => key) => lines(windows[topic]).map(([key, text]) => [show(key), '', text])
+const withName = (topic, show = (key) => key) => lines(windows[topic]).map(([key, rest]) => [show(key), ...rest.match(/^(\S+) (.*)$/).slice(1)])
 const zerox = (key) => '0x' + key
 const long = (key) => parseInt(key, 16) < 2 ** 31 ? zerox(key) : `0x${key} <small>${parseInt(key, 16) - 2 ** 32}</small>`
 const mixed = (key) => `${key} <small>${hex(key)}</small>`
@@ -180,7 +181,7 @@ await codePage('windows.html', new Map([
   ['well-known users and groups, SID', [
     ...Object.entries(codes.sids), ...byNumber(codes.windows_groups).map(([n, text]) => ['S-1-5-32-' + n, text]), ...byNumber(codes.windows_users).map(([n, text]) => ['S-1-5-21-…-' + n, text]),
   ].map(([sid, text]) => [sid, '', text])],
-  ['registry', [...lines('roots').map(([key, rest]) => [key, ...rest.match(/^(\S+) (.*)$/).slice(1)]), ...plain('values')]],
+  ['registry', [...lines(windows.roots).map(([key, rest]) => [key, ...rest.match(/^(\S+) (.*)$/).slice(1)]), ...plain('values')]],
   ['when a service starts, Start in the registry', plain('start')],
 ]))
 
@@ -216,6 +217,104 @@ for (const [names, rows, sum] of programs.sort(([[a]], [[b]]) => a < b ? -1 : 1)
   exitPage.set(names.join(', '), list)
 }
 await codePage('exits.html', exitPage, programs.length - 5) // the title names five of them
+
+// what kubernetes says. in the lists, # starts a new topic, and what helps next is behind a |
+const kube = await load('kubernetes')
+const [names, kinds] = [new Map(), new Map()]
+for (const line of [kube.status, kube.calm, kube.trouble, kube.fine].join('').trimEnd().split('\n')) {
+  const [, first, text] = line.match(/^(\S+) (.*)$/)
+  if (first === '#') kinds.set(text, [])
+  else if (!kinds.size) names.set(first.replace('?', ''), text)
+  else {
+    kinds.get([...kinds.keys()].at(-1)).push([first.replace('?', ''), '', text.replace(' | ', '. ')])
+    names.set(first.replace('?', ''), text)
+  }
+}
+// what the plugin says about a whole line
+const about = async (list) => JSON.parse(await lua.doString(`local out = {}
+  for i, line in ipairs({ ${list.map((line) => `[==[${line}]==]`).join(', ')} }) do
+    for _, answer in ipairs(require('whatis').explain(line, nil, { path = '', ft = 'kubectl' })) do
+      if answer.title == 'kubernetes' and answer.short and not out[i] then
+        out[i] = answer.short
+        for _, row in ipairs(answer.rows) do
+          out[i] = row[1] == 'more' and out[i] .. '. ' .. row[2] or out[i]
+        end
+      end
+    end
+    out[i] = out[i] or error('no answer to ' .. line)
+  end
+  return vim.json.encode(out)`))
+const messages = async (list) => (await about(list)).map((text, i) => [escape(list[i]), '', text])
+const column = async (list) => (await about(list.map((status) => `api-0   0/1   ${status}   0   5m`))).map((text, i) => [list[i], '', text])
+const shown = 'CrashLoopBackOff ImagePullBackOff ErrImagePull Error OOMKilled CreateContainerConfigError CreateContainerError RunContainerError StartError ContainerCreating PodInitializing Pending Terminating Evicted Completed Unknown NotReady ContainerStatusUnknown InvalidImageName ErrImageNeverPull UnexpectedAdmissionError OutOfcpu OutOfmemory NodeAffinity SchedulingGated'.split(' ')
+const [pull, sandbox] = ['Failed to pull image "registry.example.com/shop/api:2.4": ', 'Failed to create pod sandbox: ']
+const typical = {
+  'finding a node': [
+    '0/3 nodes are available: 3 Insufficient memory.', '0/3 nodes are available: 1 node(s) had untolerated taint {node-role.kubernetes.io/control-plane: }, 2 Insufficient cpu.',
+    "0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector.", "0/3 nodes are available: 3 node(s) didn't match pod anti-affinity rules.", "0/3 nodes are available: 3 node(s) didn't match pod topology spread constraints.",
+    '0/3 nodes are available: 3 Too many pods.', "0/3 nodes are available: 3 node(s) didn't have free ports for the requested pod ports.", '0/3 nodes are available: 3 node(s) were unschedulable.',
+    '0/3 nodes are available: 3 node(s) had volume node affinity conflict.', '0/3 nodes are available: 3 node(s) exceed max volume count.', '0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims.',
+  ],
+  images: [
+    'Back-off pulling image "nginx:lates"', pull + 'not found', pull + 'manifest unknown', pull + 'pull access denied, repository does not exist or may require authorization', pull + '401 Unauthorized', pull + 'no basic auth credentials',
+    pull + 'toomanyrequests: You have reached your pull rate limit', pull + 'dial tcp: lookup registry.example.com: no such host', pull + 'dial tcp 10.0.0.5:443: i/o timeout', pull + 'x509: certificate signed by unknown authority',
+    pull + 'http: server gave HTTP response to HTTPS client', pull + 'no match for platform in manifest', pull + 'no space left on device',
+  ],
+  'pods and their containers': [
+    'Back-off restarting failed container api in pod api-0', 'failed to create containerd task: exec: "server": executable file not found in $PATH', 'failed to create containerd task: exec: "/app/server": permission denied',
+    'failed to create containerd task: exec: "/app/server": stat /app/server: no such file or directory', 'failed to create containerd task: error mounting "/etc/app.conf": not a directory', 'container has runAsNonRoot and image will run as root',
+    'Readiness probe failed: HTTP probe failed with statuscode: 503', 'Readiness probe failed: HTTP probe failed with statuscode: 404', 'Readiness probe failed: dial tcp 10.244.0.9:8080: connect: connection refused',
+    'Liveness probe failed: context deadline exceeded (Client.Timeout exceeded while awaiting headers)', 'Startup probe failed: dial tcp 10.244.0.9:8080: connect: connection refused', 'System OOM encountered, victim process: java, pid: 4711',
+    'The node was low on resource: memory.', 'The node was low on resource: ephemeral-storage.', 'The node had condition: [DiskPressure].',
+  ],
+  'volumes and claims': [
+    'MountVolume.SetUp failed for volume "tls" : secret "shop-tls" not found', 'MountVolume.SetUp failed for volume "conf" : configmap "shop" not found', 'MountVolume.SetUp failed for volume "conf" : object "shop"/"conf" not registered',
+    'MountVolume.SetUp failed for volume "conf" : configmap references non-existent config key: app.yaml', 'MountVolume.MountDevice failed for volume "data" : driver name ebs.csi.aws.com not found in the list of registered CSI drivers',
+    'Unable to attach or mount volumes: unmounted volumes=[data]: timed out waiting for the condition', `Multi-Attach error for volume "data" Volume is already exclusively attached to one node and can't be attached to another`,
+    'storageclass.storage.k8s.io "fast" not found',
+  ],
+  'the network and services': [
+    sandbox + 'no IP addresses available in range set: 10.244.1.1-10.244.1.254', sandbox + 'failed to find plugin "calico" in path [/opt/cni/bin]', sandbox + 'open /run/flannel/subnet.env: no such file or directory',
+    sandbox + 'stat /var/lib/calico/nodename: no such file or directory', sandbox + 'unable to connect to Cilium daemon: Cilium API client timeout exceeded', sandbox + 'context deadline exceeded', 'no endpoints available for service "webhook"',
+  ],
+  'deployments and autoscalers': [
+    'Error creating: pods "api-0" is forbidden: exceeded quota: compute', 'Error creating: pods "api-0" is forbidden: violates PodSecurity "restricted:latest"', 'Error creating: Internal error occurred: failed calling webhook "validate.kyverno.svc"',
+    'Error creating: pods "api-0" is forbidden: unable to validate against any security context constraint', 'Error creating: pods "api-0" is forbidden: error looking up service account shop/api: serviceaccount "api" not found',
+  ],
+}
+for (const [title, list] of kinds) kinds.set(title, [...await messages(typical[title] ?? []), ...list.filter(([name]) => !shown.includes(name))])
+kinds.get('volumes and claims').push(...lines(kube.volumes).map(([name, text]) => [name, '', text.replace(' | ', '. ')]))
+const [fine, settings] = ['events and conditions that are fine', 'settings'].map((title) => [title, kinds.get(title)])
+kinds.delete(fine[0])
+kinds.delete(settings[0])
+const kubePage = new Map([
+  ['the status of a pod', [...shown.map((name) => [name, '', names.get(name).replace(' | ', '. ')]), ...await column(['Init:0/2', 'Init:Error', 'Init:CrashLoopBackOff', 'ExitCode:1', 'Signal:9'])]],
+  ...kinds,
+  ['errors of kubectl and helm', await messages([
+    'The connection to the server localhost:8080 was refused - did you specify the right host or port?', 'The connection to the server 10.0.0.5:6443 was refused - did you specify the right host or port?', 'Unable to connect to the server: dial tcp 10.0.0.5:6443: i/o timeout',
+    'Unable to connect to the server: dial tcp: lookup k8s.example.com: no such host', 'Unable to connect to the server: x509: certificate signed by unknown authority', 'Unable to connect to the server: x509: certificate has expired or is not yet valid',
+    'error: You must be logged in to the server (Unauthorized)', 'invalid apiVersion "client.authentication.k8s.io/v1alpha1"', `error: the server doesn't have a resource type "certificate"`, 'Error from server (NotFound): namespaces "shop" not found',
+    'Error from server (NotFound): pods "api-0" not found', 'No resources found in default namespace.', 'container "api" in pod "api-0" is waiting to start: trying and failing to pull image', 'container "api" in pod "api-0" is waiting to start: PodInitializing',
+    'previous terminated container "api" in pod "api-0" not found', 'error: Metrics API not available', 'no matches for kind "Ingress" in version "extensions/v1beta1"', 'The Deployment "api" is invalid: spec.selector: field is immutable',
+    'the object has been modified; please apply your changes to the latest version and try again', 'timed out waiting for the condition', 'another operation (install/upgrade/rollback) is in progress',
+  ])],
+  ['the last words in a log', await messages([
+    'exec /app/start.sh: no such file or directory', 'exec /app/server: exec format error', 'sh: 1: node: not found', 'Error: connect ECONNREFUSED 127.0.0.1:5432', 'Error: connect ECONNREFUSED 10.96.0.12:5432', 'getaddrinfo ENOTFOUND postgres', 'getaddrinfo EAI_AGAIN postgres',
+    'dial tcp 10.96.0.12:5432: i/o timeout', 'listen EADDRINUSE: address already in use :::3000', 'bind() to 0.0.0.0:80 failed (13: Permission denied)', 'open /data/app.db: permission denied', 'open /tmp/cache: read-only file system', 'write /data/log: no space left on device',
+    'password authentication failed for user "postgres"', 'x509: certificate signed by unknown authority', 'FATAL ERROR: JavaScript heap out of memory', 'java.lang.OutOfMemoryError: Java heap space', 'User "system:serviceaccount:shop:api" cannot list resource "pods"',
+  ])],
+  fine,
+  ['settings', [
+    ...settings[1].map(([name, , text]) => [name, Object.entries(kube.modes).find(([, long]) => long === name)?.[0], text]),
+    ...kube.settings.trimEnd().split('\n').map((line) => line.match(/^(\S+) (\S+) (.*)$/).slice(1)).map(([key, word, text]) => [`${key}: ${word}`, '', text]),
+  ]],
+  ['labels, annotations and taints', lines(kube.labels).map(([name, text]) => [name, '', text])],
+  ['old versions of the api', [
+    ...lines(kube.gone).map(([name, text]) => [name, '', text.replace(/^(\S+) /, 'gone since kubernetes $1. ')]),
+    ...lines(kube.moved).map(([name, text]) => [name, '', text.replace(/^(\S+) (.*)$/, `$2 ${text.includes(' and ') ? 'are' : 'is'} in ${name.replace('v1beta1', 'v1')} since kubernetes $1`)]),
+  ]],
+])
+await codePage('kubernetes.html', kubePage)
 
 // vim's options, with the letters and words that each one can have
 const options = []

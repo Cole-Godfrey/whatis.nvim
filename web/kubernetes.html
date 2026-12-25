@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>what CrashLoopBackOff, ImagePullBackOff, OOMKilled and other kubernetes statuses and messages mean</title>
+<meta name="description" content="COUNT statuses, events, messages, settings and labels of kubernetes, what they mean and what to look at next.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+<meta property="og:title" content="what kubernetes statuses and messages mean">
+<meta property="og:description" content="COUNT statuses, events, messages, settings and labels of kubernetes, what they mean and what to look at next.">
+<meta property="og:image" content="https://cole-godfrey.github.io/whatis.nvim/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cole-godfrey.github.io/whatis.nvim/kubernetes.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="list.js"></script>
+</head>
+<body>
+<header>
+  <a href="./">whatis</a>
+  <a class="action" href="https://github.com/Cole-Godfrey/whatis.nvim#in-kubectl">get it for kubectl</a>
+</header>
+<main class="list">
+<h1>what kubernetes statuses and messages mean</h1>
+<p>kubernetes mostly says what's wrong in one word, like <code>CrashLoopBackOff</code>. here is what these words and messages mean, and what to look at next.</p>
+<p><code>kubectl whatis wrong</code> does that for your own cluster. it finds the pods, nodes, volumes, services and jobs that have a problem, and says why, with the exit code and the end of the log. <a href="https://github.com/Cole-Godfrey/whatis.nvim#in-kubectl">here's how to get it</a>.</p>
+<img class="wide" src="kubectl.gif" width="1130" height="820" alt="kubectl get pods shows four pods that have a problem. kubectl whatis wrong says why: a database that isn't there, a liveness probe that asks the wrong port, an image with a typo and a service whose labels no pod has">
+<p>these COUNT entries come from the source code and the docs of kubernetes. if one is missing or wrong, <a href="https://github.com/Cole-Godfrey/whatis.nvim/issues">open an issue</a>.</p>
+<label for="find">find a status, a message or a word</label>
+<input id="find" type="search" spellcheck="false" autocapitalize="off" autocomplete="off">
+<p id="nothing" hidden>that's not in the list. <a href="./">see what else it could be</a>.</p>
+<nav>
+LINKS
+</nav>
+TABLES
+</main>
+</body>
+</html>

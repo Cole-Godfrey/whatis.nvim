@@ -49,6 +49,13 @@ const exits = await read('site/exits.html')
 const exit = ended.short === "some files weren't copied, the errors above say which" && exits.includes(`<tr><td>23</td><td>${ended.short}</td></tr>`) && !/>nothing<|undefined|COUNT|OTHERS/.test(exits)
 if (!exit) console.log('FAIL exit codes', ended)
 
+// and for kubernetes
+const { lines: status } = JSON.parse(ask('NAME    READY   STATUS             RESTARTS   AGE\napi-0   0/1     ImagePullBackOff   0          5m\n'))
+const kube = await read('site/kubernetes.html')
+const pod = status[1][1] === "the image can't be pulled, so kubernetes waits longer before each new try, up to 5 minutes" && kube.includes("<tr><td>ImagePullBackOff</td><td>the image can't be pulled, so")
+  && kube.includes('<td>no node fits: not enough memory left. ') && !/undefined|COUNT|null</.test(kube)
+if (!pod) console.log('FAIL status of a pod', status)
+
 // a neovim config, with all files at once
 const files = [
   { path: 'init.lua', text: "vim.opt.hlsearch = true\nvim.opt.number = true\nvim.cmd [[set formatoptions-=cro]] -- TODO: this doesn't seem to work\nvim.opt.wrap = true\n" },
@@ -58,4 +65,4 @@ const finds = JSON.parse(lua.global.get('idle')(JSON.stringify(files))).map(({ p
 const idle = finds.join('\n') === "init.lua 1 |vim.opt.hlsearch = true| false\ninit.lua 3 vim.cmd [[|set formatoptions-=cro|]] -- TODO: this doesn't seem to work true"
 if (!idle) console.log('FAIL neovim config', finds)
 
-process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && report && logon && exit && idle ? 0 : 1
+process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && report && logon && exit && pod && idle ? 0 : 1
