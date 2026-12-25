@@ -247,7 +247,7 @@ const about = async (list) => JSON.parse(await lua.doString(`local out = {}
 const messages = async (list) => (await about(list)).map((text, i) => [escape(list[i]), '', text])
 const column = async (list) => (await about(list.map((status) => `api-0   0/1   ${status}   0   5m`))).map((text, i) => [list[i], '', text])
 const shown = 'CrashLoopBackOff ImagePullBackOff ErrImagePull Error OOMKilled CreateContainerConfigError CreateContainerError RunContainerError StartError ContainerCreating PodInitializing Pending Terminating Evicted Completed Unknown NotReady ContainerStatusUnknown InvalidImageName ErrImageNeverPull UnexpectedAdmissionError OutOfcpu OutOfmemory NodeAffinity SchedulingGated'.split(' ')
-const [pull, sandbox] = ['Failed to pull image "registry.example.com/shop/api:2.4": ', 'Failed to create pod sandbox: ']
+const [pull, sandbox, provision] = ['Failed to pull image "registry.example.com/shop/api:2.4": ', 'Failed to create pod sandbox: ', 'failed to provision volume with StorageClass "fast": ']
 const typical = {
   'finding a node': [
     '0/3 nodes are available: 3 Insufficient memory.', '0/3 nodes are available: 1 node(s) had untolerated taint {node-role.kubernetes.io/control-plane: }, 2 Insufficient cpu.',
@@ -271,7 +271,9 @@ const typical = {
     'MountVolume.SetUp failed for volume "tls" : secret "shop-tls" not found', 'MountVolume.SetUp failed for volume "conf" : configmap "shop" not found', 'MountVolume.SetUp failed for volume "conf" : object "shop"/"conf" not registered',
     'MountVolume.SetUp failed for volume "conf" : configmap references non-existent config key: app.yaml', 'MountVolume.MountDevice failed for volume "data" : driver name ebs.csi.aws.com not found in the list of registered CSI drivers',
     'Unable to attach or mount volumes: unmounted volumes=[data]: timed out waiting for the condition', `Multi-Attach error for volume "data" Volume is already exclusively attached to one node and can't be attached to another`,
-    'storageclass.storage.k8s.io "fast" not found',
+    'storageclass.storage.k8s.io "fast" not found', provision + 'Unsupported access mode: MULTI_NODE_MULTI_WRITER', 'NodePath only supports ReadWriteOnce and ReadWriteOncePod (1.22+) access modes',
+    provision + 'claim.Spec.Selector is not supported', provision + 'no topology key found on CSINode node-1', provision + 'an operation with the given Volume ID pvc-0b1d already exists', provision + 'code = ResourceExhausted',
+    provision + 'code = DeadlineExceeded', provision + 'code = Unauthenticated', provision + 'create process timeout after 120 seconds',
   ],
   'the network and services': [
     sandbox + 'no IP addresses available in range set: 10.244.1.1-10.244.1.254', sandbox + 'failed to find plugin "calico" in path [/opt/cni/bin]', sandbox + 'open /run/flannel/subnet.env: no such file or directory',
@@ -297,6 +299,7 @@ const kubePage = new Map([
     'Error from server (NotFound): pods "api-0" not found', 'No resources found in default namespace.', 'container "api" in pod "api-0" is waiting to start: trying and failing to pull image', 'container "api" in pod "api-0" is waiting to start: PodInitializing',
     'previous terminated container "api" in pod "api-0" not found', 'error: Metrics API not available', 'no matches for kind "Ingress" in version "extensions/v1beta1"', 'The Deployment "api" is invalid: spec.selector: field is immutable',
     'the object has been modified; please apply your changes to the latest version and try again', 'timed out waiting for the condition', 'another operation (install/upgrade/rollback) is in progress',
+    'chart "grafanaa" matching  not found in grafana index.',
   ])],
   ['the last words in a log', await messages([
     'exec /app/start.sh: no such file or directory', 'exec /app/server: exec format error', 'sh: 1: node: not found', 'Error: connect ECONNREFUSED 127.0.0.1:5432', 'Error: connect ECONNREFUSED 10.96.0.12:5432', 'getaddrinfo ENOTFOUND postgres', 'getaddrinfo EAI_AGAIN postgres',

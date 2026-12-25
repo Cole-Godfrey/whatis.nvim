@@ -2,7 +2,7 @@
   "name": "whatis",
   "displayName": "whatis: magic numbers, cron and error codes",
   "description": "hover over a magic number, unix time, cron schedule, error code, regex or token and see what it means. warns when a comment says something else than the number next to it.",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "publisher": "cole-godfrey",
   "license": "MIT",
   "repository": {

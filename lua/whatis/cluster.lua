@@ -84,6 +84,36 @@ local function backends(ingress)
   return list
 end
 
+-- the service that a helper of k3s makes reachable from outside
+local function made_for(item)
+  local name = labels(item)['svccontroller.k3s.cattle.io/svcname']
+  return name and ('%s/%s'):format(labels(item)['svccontroller.k3s.cattle.io/svcnamespace'], name) or nil
+end
+
+local function uses(pod, claim)
+  for _, volume in ipairs(object(object(pod.spec).volumes)) do
+    local name = object(volume.persistentVolumeClaim).claimName or volume.ephemeral and pod.metadata.name .. '-' .. volume.name
+    if name == claim.metadata.name and claim.metadata.namespace == pod.metadata.namespace then
+      return true
+    end
+  end
+end
+
+-- the ports of the node that a pod takes for itself
+local function host_ports(pod)
+  local ports = {}
+  for _, group in ipairs({ 'initContainers', 'containers' }) do
+    for _, container in ipairs(object(object(pod.spec)[group])) do
+      for _, port in ipairs(object(container.ports)) do
+        if (tonumber(port.hostPort) or 0) > 0 then
+          ports[('%d%s'):format(port.hostPort, port.protocol or 'TCP')] = port.hostPort
+        end
+      end
+    end
+  end
+  return ports
+end
+
 -- whether one name is probably a mistake for the other, like cart and carts
 local function near(a, b)
   if #a < 3 or #b < 3 then
@@ -181,8 +211,8 @@ return function(items, now, want)
         end
       end
       local function leads(service, pod)
-        local selector = object(object(service.spec).selector)
-        return next(selector) ~= nil and service.metadata.namespace == pod.metadata.namespace and fits(selector, labels(pod))
+        local selector, meta = object(object(service.spec).selector), service.metadata
+        return next(selector) ~= nil and meta.namespace == pod.metadata.namespace and fits(selector, labels(pod)) or made_for(pod) == ('%s/%s'):format(meta.namespace, meta.name)
       end
       local ids = {}
       for item in pairs(chosen) do
@@ -196,12 +226,8 @@ return function(items, now, want)
         return yes
       end)
       for _, pod in ipairs(vim.tbl_filter(function(pod) return chosen[pod] end, by.Pod)) do
-        local uses = {}
-        for _, volume in ipairs(object(object(pod.spec).volumes)) do
-          uses[object(volume.persistentVolumeClaim).claimName or ''] = true
-        end
         each('PersistentVolumeClaim', function(claim)
-          return uses[claim.metadata.name] and claim.metadata.namespace == pod.metadata.namespace
+          return uses(pod, claim)
         end)
         each('Node', function(node)
           return node.metadata.name == object(pod.spec).nodeName
@@ -236,6 +262,13 @@ return function(items, now, want)
     end
     local short = note(('  Warning  %s  1s  kubelet  %s'):format(one.reason, one.message))
     return short or one.message, short and one.message or nil
+  end
+
+  -- why a claim still has no volume
+  local function stuck(claim)
+    if object(claim.status).phase == 'Pending' then
+      return meaning(event(claim, 'Warning') or event(claim, 'FailedBinding'))
+    end
   end
 
   -- a pod that keeps failing goes back and forth between these
@@ -317,6 +350,26 @@ return function(items, now, want)
       end
       if container.name == name and type(port) == 'number' and has[1] and #has == #object(container.ports) then
         return ('the probe asks port %d, but the container only names %s'):format(port, table.concat(has, ', '))
+      end
+    end
+  end
+
+  -- who has the port of the node that this pod wants too
+  local function taken(pod)
+    local wants = host_ports(pod)
+    for _, other in ipairs(by.Pod) do
+      local phase = object(other.status).phase
+      if other ~= pod and text(object(other.spec).nodeName) and phase ~= 'Succeeded' and phase ~= 'Failed' then
+        for key, port in pairs(host_ports(other)) do
+          if wants[key] then
+            local same = deployment(pod) and deployment(other) == deployment(pod) and other.metadata.namespace == pod.metadata.namespace
+            local name = (other.metadata.namespace == pod.metadata.namespace and '' or other.metadata.namespace .. '/') .. other.metadata.name
+            local node = by.Node[2] and other.spec.nodeName or 'the node'
+            return same and owner(other).uid == owner(pod).uid and ('each node can only have one pod of this deployment, because they all want port %d of it'):format(port)
+              or same and ('port %d of %s still belongs to the older %s. with strategy.type: Recreate, that one ends first'):format(port, node, name)
+              or ('port %d of %s belongs to %s'):format(port, node, name)
+          end
+        end
       end
     end
   end
@@ -437,12 +490,34 @@ return function(items, now, want)
       local scheduled = condition(pod, 'PodScheduled')
       if scheduled.status == 'False' then
         local message, reason = text(scheduled.message), text(scheduled.reason)
+        for _, claim in ipairs(message and message:find('unbound immediate PersistentVolumeClaims', 1, true) and by.PersistentVolumeClaim or {}) do
+          if uses(pod, claim) and stuck(claim) then
+            return -- the claim says why
+          end
+        end
         local says = { message and note(message) or terms[reason or ''] or message or terms.Unschedulable }
+        says[2] = message and message:find('free ports', 1, true) and taken(pod) or nil
         local grows = event(pod, 'TriggeredScaleUp') or event(pod, 'NotTriggerScaleUp')
-        says[2] = grows and terms[grows.reason] or nil
+        says[#says + 1] = grows and terms[grows.reason] or nil
+        says[#says + 1] = made_for(pod) and ('k3s makes it for the service %s, which has no address until it runs'):format(made_for(pod)) or nil
         return reason == 'SchedulingGated' and reason or 'Pending', says, { message = message and message:gsub('%.? preemption: .*', '') }
       end
       local short, message = meaning(event(pod, 'Warning'))
+      if not short and not scheduled.status and not text(spec.nodeName) then -- the scheduler didn't say anything
+        for _, claim in ipairs(by.PersistentVolumeClaim) do
+          if uses(pod, claim) and object(claim.status).phase == 'Pending' then
+            if stuck(claim) or age < 120 then
+              return
+            end
+            return 'Pending', { ('it waits for the volume of its claim %s, for %s already'):format(claim.metadata.name, time.span(age)) }, { next = 'describe pvc ' .. claim.metadata.name }
+          end
+        end
+        local name = text(spec.schedulerName)
+        if age > 60 then
+          return 'Pending', { name and name ~= 'default-scheduler' and ("it wants the scheduler %s, and that one hasn't taken it, so it isn't there or it's busy"):format(name) or "no scheduler has taken it yet, so kube-scheduler is off or busy" }
+        end
+        return
+      end
       if short and age > 30 or age > 120 then
         return 'ContainerCreating', { short or ('it waits for its images, volumes or network, for %s already'):format(time.span(age)) }, { message = message }
       end
@@ -490,9 +565,13 @@ return function(items, now, want)
     if phase == 'Lost' then
       add('claim', claim, 'Lost', { terms.ClaimLost }, more)
     elseif phase == 'Pending' then
-      local short, message = meaning(event(claim, 'Warning') or event(claim, 'FailedBinding'))
+      local short, message = stuck(claim)
       if short then
-        add('claim', claim, 'Pending', { short }, { message = message, next = more.next })
+        local waiting = vim.tbl_filter(function(pod)
+          return object(pod.status).phase == 'Pending' and uses(pod, claim)
+        end, by.Pod)
+        local who = waiting[2] and time.plural(#waiting, 'pod') .. ' wait for it' or waiting[1] and ('the pod %s waits for it'):format(waiting[1].metadata.name) or nil
+        add('claim', claim, 'Pending', { short, who }, { message = message, next = more.next })
       end
     end
   end
@@ -522,12 +601,57 @@ return function(items, now, want)
     end
   end
 
+  -- who gives out addresses for services depends on the cluster
+  local function address(service)
+    local meta, class = service.metadata, text(object(service.spec).loadBalancerClass)
+    if class then
+      return ('it wants one from the load balancer class %s, and nothing with that name gives it one'):format(class)
+    end
+    for _, node in ipairs(by.Node) do
+      if (text(object(object(node.status).nodeInfo).kubeletVersion) or ''):find('+k3s', 1, true) then
+        local seen, helper = false, false
+        for _, pod in ipairs(by.Pod) do
+          seen = seen or pod.metadata.namespace == 'kube-system'
+        end
+        for _, set in ipairs(by.DaemonSet) do
+          helper = helper or made_for(set) == ('%s/%s'):format(meta.namespace, meta.name)
+        end
+        if seen and not helper then
+          return "k3s's own load balancer (servicelb) seems to be off, and nothing else gives it one"
+        end
+        return ("in k3s, a pod with the name svclb-%s-… in kube-system gives it one. kubectl whatis wrong -A says why that doesn't work"):format(meta.name)
+      elseif labels(node)['minikube.k8s.io/name'] then
+        return 'in minikube it only gets one while minikube tunnel runs'
+      elseif labels(node)['microk8s.io/cluster'] then
+        return 'in microk8s the metallb addon gives them out'
+      elseif (text(object(node.spec).providerID) or ''):find('^kind://') then
+        return 'kind gives out none by itself. cloud-provider-kind does'
+      end
+    end
+    if event(service, 'EnsuringLoadBalancer') then
+      return "the cloud has started on it, but isn't done"
+    end
+    return "it looks like nothing here gives them out. clouds have a controller for that, and elsewhere something like metallb does it"
+  end
+
   -- services that lead nowhere
   local services = {}
   for _, service in ipairs(by.Service) do
     local spec, meta = object(service.spec), service.metadata
     local selector = object(spec.selector)
     services[('%s/%s'):format(meta.namespace, meta.name)] = service
+    if spec.type == 'LoadBalancer' and not object(object(object(service.status).loadBalancer).ingress)[1] and not object(spec.externalIPs)[1]
+      and now - (seconds(meta.creationTimestamp) or now) > 120 then
+      local warned = event(service, 'Warning')
+      local told = warned and now - warned.at < 1200 -- newer ones get reported below
+      for _, problem in ipairs(found) do -- and maybe the pod of k3s said it already
+        told = told or problem.what == 'pod' and made_for(problem.pods[1]) == ('%s/%s'):format(meta.namespace, meta.name)
+      end
+      if not told then
+        local short, message = meaning(warned)
+        add('service', service, '<pending>', { 'it still has no address: ' .. (short or address(service)) }, { message = message, next = 'describe service ' .. meta.name })
+      end
+    end
     if next(selector) and (by.Pod[1] or by.Deployment[1]) then
       local pods, known = {}, false
       for _, pod in ipairs(by.Pod) do
@@ -638,7 +762,7 @@ return function(items, now, want)
   -- parts of the api that don't answer also keep namespaces from going away
   for _, api in ipairs(by.APIService) do
     local one = condition(api, 'Available')
-    if one.status == 'False' then
+    if one.status == 'False' and now - (seconds(one.lastTransitionTime) or 0) > 60 then -- it may only be starting
       add('apiservice', api, one.reason or 'not available', { terms[one.reason] or "this part of the api doesn't answer" }, { message = text(one.message), next = 'describe apiservice ' .. api.metadata.name })
     end
   end

@@ -865,6 +865,12 @@ says('  Warning  FailedMount  4s  kubelet  MountVolume.SetUp failed for volume "
 says('  Normal   Scheduled  4s  default-scheduler  Successfully assigned shop/web-0 to node-1', 'Scheduled', 'means: the pod has a node now')
 says('pod/api-0    0/1     OOMKilled   2 (3m ago)   5m', 'OOMKilled', 'memory ran out, most of the time because the container hit its limit, so the kernel ended it')
 says('persistentvolumeclaim/files   Pending                                      fast           <unset>                 6m20s', 'Pending', "there's no volume for the claim yet")
+says('Error: INSTALLATION FAILED: chart "grafanaa" matching  not found in grafana index. (try \'helm repo update\'): no chart name found', 'chart "grafanaa" matching  not found in', 'the repo has no chart with this name or version')
+says('92s   Warning   ProvisioningFailed   persistentvolumeclaim/photos   NodePath only supports ReadWriteOnce and ReadWriteOncePod (1.22+) access modes', 'only supports ReadWriteOnce and ReadWriteOncePod (1.22+) access mode',
+  "the volume couldn't be made: only one node at a time can use this kind of storage, so accessModes has to be ReadWriteOnce")
+says('92s   Warning   ProvisioningFailed   persistentvolumeclaim/photos   failed to get target node: nodes "node-7" not found', 'ProvisioningFailed', "the volume couldn't be made: the node that was picked for the pod is gone")
+says('failed to provision volume with StorageClass "fast": rpc error: code = InvalidArgument desc = Unsupported access mode: MULTI_NODE_MULTI_WRITER', 'failed to provision volume with StorageClass',
+  "the volume couldn't be made: only one node at a time can use this kind of storage, so accessModes has to be ReadWriteOnce")
 says('5s   Warning   ProvisioningFailed   persistentvolumeclaim/files   storageclass.storage.k8s.io "fast" not found', 'ProvisioningFailed', "the volume couldn't be made: there's no storageclass with this name. kubectl get storageclass shows the ones there are")
 says('The connection to the server localhost:8080 was refused - did you specify the right host or port?', 'connection to the server localhost:8080 was refused', 'kubectl found no config, so it tried its own machine')
 says('Failure Reason:   Unknown user name or bad password.', nil)
@@ -2053,10 +2059,13 @@ end
 local function warning(kind, name, reason, message, more)
   return vim.tbl_extend('force', { kind = 'Event', metadata = { name = name .. '.1' }, type = 'Warning', reason = reason, message = message, lastTimestamp = ago(20), involvedObject = { kind = kind, name = name, namespace = 'shop' }, series = vim.NIL }, more or {})
 end
-local function problems(...)
+local function told(items, want)
   return vim.tbl_map(function(problem)
     return problem.what .. ' ' .. problem.name .. ' ' .. problem.status .. ': ' .. table.concat(problem.says, '. ')
-  end, (cluster({ ... }, now)))
+  end, (cluster(items, now, want)))
+end
+local function problems(...)
+  return told({ ... })
 end
 local loop = { waiting = { reason = 'CrashLoopBackOff', message = 'back-off 2m40s restarting failed container' } }
 local function crash(code, reason, more)
@@ -2178,6 +2187,57 @@ check('wat with a value', wat({ '0x3dcccccd' }), { 'number\n  decimal     1,036,
 check('wat with a value after two dashes', wat({ '--', '-1073741819' })[1]:match('hex +(%S+)'), '0xc0000005')
 check('wat without an answer', wat({ 'hello' }), { '', 1 })
 check('wat with a small size', wat({ '1 KB' }), { 'size\n  is  1,000 bytes\n  or  1,024 bytes, for programs that count in 1024s\n', 0 })
+
+-- what the message of a pod or a service leaves out
+local function waits(name, message, spec, more)
+  return pod(name, { phase = 'Pending', conditions = message and { { type = 'PodScheduled', status = 'False', reason = 'Unschedulable', message = message } } or nil }, vim.tbl_extend('force', { spec = spec }, more or {}))
+end
+local photos = { volumes = { { name = 'photos', persistentVolumeClaim = { claimName = 'photos' } } } }
+local claim = thing('PersistentVolumeClaim', 'photos', { status = { phase = 'Pending' } })
+local one_node = 'NodePath only supports ReadWriteOnce and ReadWriteOncePod (1.22+) access modes'
+local busy, full = "0/1 nodes are available: 1 node(s) didn't have free ports for the requested pod ports.", '0/1 nodes are available: pod has unbound immediate PersistentVolumeClaims.'
+local function wants(port)
+  return { containers = { { name = 'web', ports = { { containerPort = 80, hostPort = port } } } } }
+end
+local function has(port)
+  return vim.tbl_extend('force', wants(port), { nodeName = 'node-1' })
+end
+local function balancer(status)
+  return thing('Service', 'web', { spec = { type = 'LoadBalancer' }, status = { loadBalancer = status or vim.empty_dict() } })
+end
+local function on(kubelet, more)
+  return thing('Node', 'node-1', vim.tbl_extend('force', { status = { nodeInfo = { kubeletVersion = kubelet }, conditions = { { type = 'Ready', status = 'True' } } } }, more or {}))
+end
+local function hashed(name, hash)
+  return { labels = { ['pod-template-hash'] = hash }, ownerReferences = of('ReplicaSet', name .. '-' .. hash) }
+end
+for _, one in ipairs({
+  { 'a claim and the pod that waits for it', { claim, warning('PersistentVolumeClaim', 'photos', 'ProvisioningFailed', one_node), waits('gallery-0', nil, photos) },
+    { "claim photos Pending: the volume couldn't be made: only one node at a time can use this kind of storage, so accessModes has to be ReadWriteOnce. the pod gallery-0 waits for it" } },
+  { 'two pods, with a message of the scheduler', { claim, warning('PersistentVolumeClaim', 'photos', 'ProvisioningFailed', one_node), waits('gallery-0', full, photos), waits('gallery-1', full, photos) },
+    { "claim photos Pending: the volume couldn't be made: only one node at a time can use this kind of storage, so accessModes has to be ReadWriteOnce. 2 pods wait for it" } },
+  { 'a claim that nobody complains about', { claim, waits('gallery-0', nil, photos) }, { 'pod gallery-0 Pending: it waits for the volume of its claim photos, for 10 minutes already' } },
+  { 'a scheduler that is not there', { waits('job-0', nil, { schedulerName = 'volcano' }) }, { "pod job-0 Pending: it wants the scheduler volcano, and that one hasn't taken it, so it isn't there or it's busy" } },
+  { 'no scheduler', { waits('job-0', nil, {}) }, { 'pod job-0 Pending: no scheduler has taken it yet, so kube-scheduler is off or busy' } },
+  { 'a port of the node', { waits('web-0', busy, wants(80)), pod('proxy-0', { phase = 'Running' }, { metadata = { namespace = 'kube-system' }, spec = has(80) }) }, { 'pod web-0 Pending: no node fits: another pod with the same hostPort. port 80 of the node belongs to kube-system/proxy-0' } },
+  { 'a port of one of the nodes', { waits('web-0', busy, wants(80)), pod('proxy-0', { phase = 'Running' }, { spec = has(80) }), on('v1.37.0'), thing('Node', 'node-2', on('v1.37.0')) }, { 'pod web-0 Pending: no node fits: another pod with the same hostPort. port 80 of node-1 belongs to proxy-0' } },
+  { 'the port of an older version', { waits('web-b-x', busy, wants(80), { metadata = hashed('web', 'b') }), pod('web-a-x', { phase = 'Running' }, { metadata = hashed('web', 'a'), spec = has(80) }) },
+    { 'pod web-b-x Pending: no node fits: another pod with the same hostPort. port 80 of the node still belongs to the older web-a-x. with strategy.type: Recreate, that one ends first' } },
+  { 'more pods than nodes', { waits('web-a-y', busy, wants(80), { metadata = hashed('web', 'a') }), pod('web-a-x', { phase = 'Running' }, { metadata = hashed('web', 'a'), spec = has(80) }) },
+    { 'pod web-a-y Pending: no node fits: another pod with the same hostPort. each node can only have one pod of this deployment, because they all want port 80 of it. 1 of 2 pods is like this' } },
+  { 'a service without an address', { balancer(), on('v1.37.0') }, { 'service web <pending>: it still has no address: it looks like nothing here gives them out. clouds have a controller for that, and elsewhere something like metallb does it' } },
+  { 'a service with one', { balancer({ ingress = { { ip = '10.0.0.7' } } }), on('v1.37.0') }, {} },
+  { 'in kind', { balancer(), on('v1.37.0', { spec = { providerID = 'kind://docker/kind/node-1' } }) }, { 'service web <pending>: it still has no address: kind gives out none by itself. cloud-provider-kind does' } },
+  { 'in k3s', { balancer(), on('v1.37.4+k3s1') }, { "service web <pending>: it still has no address: in k3s, a pod with the name svclb-web-… in kube-system gives it one. kubectl whatis wrong -A says why that doesn't work" } },
+  { 'in k3s without servicelb', { balancer(), on('v1.37.4+k3s1'), pod('coredns-0', { phase = 'Running' }, { metadata = { namespace = 'kube-system' } }) }, { "service web <pending>: it still has no address: k3s's own load balancer (servicelb) seems to be off, and nothing else gives it one" } },
+  { 'in k3s, with the pod that makes it', { balancer(), on('v1.37.4+k3s1'), waits('svclb-web-x', busy, wants(80), { metadata = { namespace = 'kube-system', labels = { ['svccontroller.k3s.cattle.io/svcname'] = 'web', ['svccontroller.k3s.cattle.io/svcnamespace'] = 'shop' } } }) },
+    { 'pod svclb-web-x Pending: no node fits: another pod with the same hostPort. k3s makes it for the service shop/web, which has no address until it runs' } },
+  { 'the pod of k3s for a service that is asked for', { balancer(), waits('svclb-web-x', busy, wants(80), { metadata = { namespace = 'kube-system', labels = { ['svccontroller.k3s.cattle.io/svcname'] = 'web', ['svccontroller.k3s.cattle.io/svcnamespace'] = 'shop' } } }) },
+    { 'pod svclb-web-x Pending: no node fits: another pod with the same hostPort. k3s makes it for the service shop/web, which has no address until it runs' }, { kind = 'Service', name = 'web' } },
+  { 'a part of the api that only starts', { thing('APIService', 'v1beta1.metrics.k8s.io', { status = { conditions = { { type = 'Available', status = 'False', reason = 'MissingEndpoints', lastTransitionTime = ago(20) } } } }) }, {} },
+}) do
+  check(one[1], told(one[2], one[4]), one[3])
+end
 
 -- one thing and what belongs to it
 local shop = {

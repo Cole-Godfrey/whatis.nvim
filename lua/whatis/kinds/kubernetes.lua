@@ -159,7 +159,7 @@ local function search(ctx)
   -- messages, which also say what the word in front of them is about
   if #line > 20 and util.has(ctx, {
     'fail', 'back-off', 'probe ', 'oom encountered', 'multi-attach', 'unable to attach', 'error creating', 'unbound immediate', 'the node ', 'runasnonroot and', 'no endpoints', 'timed out waiting', 'localhost:8080',
-    'to the server', 'storageclass.storage', 'no matches for kind', 'another operation', 'client.authentication', 'resource type', 'from server', 'no resources found', 'waiting to start', 'previous terminated', 'metrics', 'immutable', 'object has been modified',
+    'to the server', 'storageclass.storage', 'no matches for kind', 'another operation', 'client.authentication', 'resource type', 'from server', 'no resources found', 'waiting to start', 'previous terminated', 'metrics', 'immutable', 'object has been modified', 'access mode', 'chart ',
   }) then
     for _, one in ipairs(data.messages) do
       local s, e = line:find(one[1])
