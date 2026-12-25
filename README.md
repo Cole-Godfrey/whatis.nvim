@@ -2,7 +2,7 @@
 
 [中文](README.zh-CN.md)
 
-put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in zsh](#in-zsh), [in nushell](#in-nushell), [in kitty](#in-kitty), [in wezterm](#in-wezterm), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
+put your cursor on a magic number and see what it means. works in neovim, [in vs code](#in-vs-code), [in a terminal](#in-a-terminal), [in zsh](#in-zsh), [in nushell](#in-nushell), [in kubectl](#in-kubectl), [in kitty](#in-kitty), [in wezterm](#in-wezterm), [in tmux](#in-tmux), [in helix](#in-helix-and-other-editors) and [in every mac app](#on-a-mac), and you can [try it in the browser](https://cole-godfrey.github.io/whatis.nvim/) first. it also [finds comments and dates that are wrong](#wrong-comments), and [lines in your neovim config that do nothing](#lines-that-do-nothing).
 
 ![pressing K on 0x5f3759df says it's the fast inverse square root from quake iii. then it explains a cron schedule, a unix time, a file mode, an ip range, some base64 and a terminal color, and writes the same as notes at the end of each line](.github/demo.gif)
 
@@ -26,6 +26,7 @@ some of what it knows:
 | `\033[1;38;5;208m` | bold, text in color 208, shown in that color |
 | `oklch(0.637 0.237 25.331)` | red, `#fb2c36`, shown in that color |
 | `exit status 137` | stopped by signal 9: sigkill, often because memory ran out |
+| `CrashLoopBackOff` | it keeps ending, so kubernetes waits longer before each new start, up to 5 minutes. it knows [about 550 statuses, messages, settings and labels of kubernetes](https://cole-godfrey.github.io/whatis.nvim/kubernetes.html) |
 | `rsync error: ... (code 23)` | some files weren't copied, the errors above say which. it knows the exit codes of [about 120 programs](https://cole-godfrey.github.io/whatis.nvim/exits.html), like `git`, `ffmpeg`, `pytest` and `xcodebuild` |
 | `error.code === '23505'` | there's already a row with this value (postgres) |
 | `# shellcheck disable=SC2086` | a variable without quotes. its value gets split at spaces and a * in it turns into file names |
@@ -294,6 +295,40 @@ $env.WHATIS_KEY = { modifier: alt, keycode: char_k }
 $env.WHATIS_QUIET = [1 126 127 130 141 146 148 git make ls]
 ```
 
+## in kubectl
+
+`kubectl whatis wrong` finds everything that's wrong in a namespace, or with `-A` in the whole cluster, and says why:
+
+![kubectl whatis wrong lists a pod that can't reach its database, with the end of its log, one whose liveness probe asks the wrong port, an image with a typo and a service whose labels no pod has, each with the reason](.github/kubectl.gif)
+
+it looks at pods, nodes, jobs, volumes, services, ingresses and autoscalers. all it runs is `kubectl get` and `kubectl logs`, so it changes nothing, sees only what you may see, and the cluster doesn't need anything new. it doesn't ask an ai either. it ends with 1 if it found something, so a script can use it after a deployment.
+
+you can also put `whatis` in front of other commands. you get what kubectl always prints, with a note behind each line that needs one:
+
+```
+$ kubectl whatis get pods
+NAME                   READY   STATUS      RESTARTS   AGE
+api-6d4b75cb6d-hwktp   0/1     OOMKilled   3          2m    memory ran out, most of the time because the container hit its limit, so the kernel ended it
+web-7c5ddbdf54-9jx2v   1/1     Running     0          2m
+```
+
+and `kubectl whatis CrashLoopBackOff` explains one word, number or message.
+
+you get it with [krew](https://krew.sigs.k8s.io):
+
+```sh
+kubectl krew install --manifest-url https://github.com/Cole-Godfrey/whatis.nvim/releases/latest/download/whatis.yaml
+```
+
+or without it, because kubectl takes every program in your `$PATH` whose name starts with `kubectl-`:
+
+```sh
+curl -fLo ~/.local/bin/kubectl-whatis "https://github.com/Cole-Godfrey/whatis.nvim/releases/latest/download/wat-$(uname -s)-$(uname -m)"
+chmod +x ~/.local/bin/kubectl-whatis
+```
+
+that's the same program as [`wat`](#in-a-terminal), so if you have that already, a link with the name `kubectl-whatis` is enough.
+
 ## in kitty
 
 press `f1` and every value on the screen gets marked, like in the clip above. or hold alt and click on one to see what it means right away.
@@ -391,7 +426,7 @@ other editors work the same way if they can run more than one language server fo
 
 [whatis-mac](https://github.com/Cole-Godfrey/whatis-mac) is a small app that does the same in every other app. select a value in a log, a mail or a web page, press ⇧⌘E, and a window next to your pointer says what it means.
 
-if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html), [the ones from windows](https://cole-godfrey.github.io/whatis.nvim/windows.html) and [the exit codes](https://cole-godfrey.github.io/whatis.nvim/exits.html).
+if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html), [the ones from windows](https://cole-godfrey.github.io/whatis.nvim/windows.html) [the exit codes](https://cole-godfrey.github.io/whatis.nvim/exits.html) and [what kubernetes says](https://cole-godfrey.github.io/whatis.nvim/kubernetes.html).
 
 ## settings
 
@@ -404,9 +439,9 @@ require('whatis').setup({
   check = true, -- warn about wrong comments, dates and schedules
   -- what gets a note
   inline = {
-    'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
-    'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
-    'windows',
+    'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'kubernetes',
+    'linter code', 'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid',
+    'version', 'windows',
   },
   kinds = {},
 })

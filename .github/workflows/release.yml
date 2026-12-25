@@ -14,11 +14,11 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: ubuntu-latest, name: wat-Linux-x86_64 }
-          - { os: ubuntu-24.04-arm, name: wat-Linux-aarch64 }
-          - { os: macos-15-intel, name: wat-Darwin-x86_64 }
-          - { os: macos-latest, name: wat-Darwin-arm64 }
-          - { os: windows-latest, name: wat-Windows-x86_64.exe }
+          - { os: ubuntu-latest, name: wat-Linux-x86_64, krew: linux-amd64 }
+          - { os: ubuntu-24.04-arm, name: wat-Linux-aarch64, krew: linux-arm64 }
+          - { os: macos-15-intel, name: wat-Darwin-x86_64, krew: darwin-amd64 }
+          - { os: macos-latest, name: wat-Darwin-arm64, krew: darwin-arm64 }
+          - { os: windows-latest, name: wat-Windows-x86_64.exe, krew: windows-amd64 }
     steps:
       - uses: actions/checkout@v7
       - name: build
@@ -33,10 +33,15 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          COPYFILE_DISABLE: 1 # or the tar of macs adds files of its own
         run: |
           cp cli/target/release/wat ${{ matrix.name }}
           ./${{ matrix.name }} 0x5f3759df
-          gh release upload ${{ github.ref_name }} ${{ matrix.name }}
+          # kubectl's plugins have another name, and krew wants them in an archive
+          program=kubectl-whatis${{ runner.os == 'Windows' && '.exe' || '' }}
+          cp ${{ matrix.name }} $program
+          tar czf kubectl-whatis-${{ matrix.krew }}.tar.gz $program LICENSE
+          gh release upload ${{ github.ref_name }} ${{ matrix.name }} kubectl-whatis-${{ matrix.krew }}.tar.gz
 
   vscode:
     runs-on: ubuntu-latest
@@ -59,7 +64,12 @@ jobs:
     needs: [wat, vscode]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
       - env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release edit ${{ github.ref_name }} --draft=false --latest
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release download $TAG --pattern 'kubectl-whatis-*' --dir krew
+          .github/krew.sh $TAG krew > whatis.yaml
+          gh release upload $TAG whatis.yaml
+          gh release edit $TAG --draft=false --latest

@@ -826,6 +826,54 @@ says('Cipher Suite: 0x1301', '0x1301', 'TLS_AES_128_GCM_SHA256')
 says('tls version 0x0303', '0x0303', 'tls 1.2')
 says('Resource ID #0x7f0b0045', '0x7f0b0045', 'type: 0x0b')
 
+-- kubernetes
+says('web-5d8f7c9b6d-x7k2p   0/1   CrashLoopBackOff   5 (30s ago)   4m', 'CrashLoopBackOff', 'it keeps ending, so kubernetes waits longer before each new start, up to 5 minutes')
+says('kube-system   coredns-7db6d8ff4d-2x9zl   1/1   Running   0   5d', 'Running', 'means: it runs')
+says('api-0   1/2   Running   0   4m', 'Running', 'it runs, but only 1 of 2 containers is ready, so services send nothing to it')
+says('api-1   0/2   Init:0/2   0   4m', 'Init:0/2', '0 of 2 init containers are done')
+says('api-1   0/2   Init:Error   1 (5s ago)   4m', 'Init:Error', "init container: it ended with an exit code that isn't 0")
+says('api-2   0/1   ExitCode:3   0   4m', 'ExitCode:3', 'it ended with exit code 3')
+says('gpu-0   0/1   OutOfnvidia.com/gpu   0   4m', 'OutOfnvidia.com/gpu', 'the node had no room for the nvidia.com/gpu it asks for when it got there')
+says('tests: 1/2 Completed 3 of them', nil)
+says('backup-29402880-x7k2p   0/1   Completed   0   4m', 'backup-29402880-x7k2p', 'utc: wed 2025-11-26 16:00:00 UTC')
+says('backup-29402880   Complete   1/1   5s   4m', 'backup-29402880', 'cronjob: backup')
+says('backup-29402880.tar.gz', nil)
+says('web-5d8f7c9b6d-x7k2p', 'web-5d8f7c9b6d-x7k2p', 'deployment: web')
+says('data-db-0   Pending                                      fast   4m', 'Pending', "there's no volume for the claim yet")
+says('pvc-1   8Gi   RWO   Retain   Released   shop/data   fast   4m', 'Released', "the claim is gone, but the volume can't be used again until somebody cleans it up")
+says('pvc-1   8Gi   RWO   Retain   Released   shop/data   fast   4m', 'RWO', 'name: ReadWriteOnce')
+says('shop   Terminating   5d', 'Terminating', 'everything in it gets deleted first')
+says('node-2   NotReady   <none>   5d   v1.35.0', 'NotReady', "the node isn't healthy, or it stopped reporting. most pods leave it after 5 minutes")
+says('web   LoadBalancer   10.96.0.12   <pending>   80:31234/TCP   4m', '<pending>', 'nothing has given it an address yet')
+says('web   LoadBalancer   10.96.0.12   <pending>   80:31234/TCP   4m', '80:31234/TCP', 'means: port 80 of the service, and port 31234 on every node')
+says('Endpoints:         <none>', '<none>', 'no pod that is ready has the labels the service looks for')
+says('web   Deployment/web   cpu: <unknown>/50%   1   10   1   4m', '<unknown>/50%', "it can't see how much the pods use. metrics-server is missing, or they have no resources.requests")
+says('      Exit Code:    255', '255', 'nobody saw how it ended, often because the node was restarted. or the program itself ended with -1')
+says('0/3 nodes are available: 1 node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, 2 Insufficient cpu.',
+  '0/3 nodes are available: 1 node(s) had untolerated taint {node.kubernetes.io/disk-pressure: }, 2 Insufficient cpu',
+  "no node fits: a taint that the pod doesn't tolerate: the node is low on disk (1), not enough cpu left (2)")
+says("0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector.", "0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector", 'no node fits: not the labels that nodeSelector or nodeAffinity asks for')
+says("    message: '0/2 nodes are available: 1 Insufficient memory, 1 node(s) didn''t match Pod''s node affinity/selector.'", "0/2 nodes are available: 1 Insufficient memory, 1 node(s) didn''t match Pod''s node affinity/selector",
+  'no node fits: not enough memory left (1), not the labels that nodeSelector or nodeAffinity asks for (1)')
+says('error: no matches for kind "Ingress" in version "extensions/v1beta1"', 'extensions/v1beta1', 'gone since kubernetes 1.22. Ingress and NetworkPolicy are in networking.k8s.io/v1 now, and Deployment, DaemonSet and ReplicaSet in apps/v1')
+says('  Warning  Failed  4s  kubelet  Failed to pull image "nginx:lates": rpc error: code = NotFound desc = failed to resolve reference: docker.io/library/nginx:lates: not found', 'Failed',
+  "the image couldn't be pulled: the registry has no image with this name and tag")
+says('  Warning  Unhealthy  4s  kubelet  Readiness probe failed: Get "http://10.244.0.9:8080/": dial tcp 10.244.0.9:8080: connect: connection refused', 'Unhealthy',
+  'nothing listens on that port, or not yet. services send nothing to the pod while this fails')
+says('  Warning  FailedMount  4s  kubelet  MountVolume.SetUp failed for volume "tls" : secret "shop-tls" not found', 'FailedMount',
+  "a volume couldn't be mounted: there's no secret with this name in its namespace")
+says('  Normal   Scheduled  4s  default-scheduler  Successfully assigned shop/web-0 to node-1', 'Scheduled', 'means: the pod has a node now')
+says('pod/api-0    0/1     OOMKilled   2 (3m ago)   5m', 'OOMKilled', 'memory ran out, most of the time because the container hit its limit, so the kernel ended it')
+says('persistentvolumeclaim/files   Pending                                      fast           <unset>                 6m20s', 'Pending', "there's no volume for the claim yet")
+says('5s   Warning   ProvisioningFailed   persistentvolumeclaim/files   storageclass.storage.k8s.io "fast" not found', 'ProvisioningFailed', "the volume couldn't be made: there's no storageclass with this name. kubectl get storageclass shows the ones there are")
+says('The connection to the server localhost:8080 was refused - did you specify the right host or port?', 'connection to the server localhost:8080 was refused', 'kubectl found no config, so it tried its own machine')
+says('Failure Reason:   Unknown user name or bad password.', nil)
+says('type: Recreate', 'Recreate', "means: stops all old pods before the new ones start, so there's a gap", { path = 'kube/web.yaml' })
+says('imagePullPolicy: Always', 'Always', 'means: asks the registry before every start, and only gets what changed')
+says('  node.kubernetes.io/unreachable:NoExecute', 'node.kubernetes.io/unreachable', 'the node stopped answering')
+says('apiVersion: batch/v1beta1', 'batch/v1beta1', "gone since kubernetes 1.25. it's batch/v1 now")
+says('requiredDuringSchedulingIgnoredDuringExecution:', 'requiredDuringSchedulingIgnoredDuringExecution', "means: has to be true when the pod gets its node, and doesn't matter anymore after that")
+
 -- keys and hashes of passwords
 says('owners = ["099720109477"]', '099720109477', "canonical, ubuntu's images")
 says('arn:aws:iam::127311923021:root', '127311923021', 'amazon, load balancers in us-east-1 write their logs with it')
@@ -1982,6 +2030,136 @@ for _, case in ipairs({
   check('schedule: ' .. (case.above or '') .. case[2] .. (case.below or ''), compare(case[1], case[2], case.above, case.below), case[3] or 'a schedule')
 end
 
+-- what's wrong in a kubernetes cluster
+local cluster = require('whatis.cluster')
+local function ago(s)
+  return os.date('!%Y-%m-%dT%H:%M:%SZ', now - s)
+end
+-- short ways to write what kubectl get -o json would return
+local function thing(kind, name, more)
+  local item = vim.tbl_extend('force', { kind = kind, metadata = {} }, more or {})
+  item.metadata = vim.tbl_extend('keep', item.metadata, { name = name, namespace = 'shop', uid = kind .. name, creationTimestamp = ago(600) })
+  return item
+end
+local function of(kind, name)
+  return { { kind = kind, name = name, uid = kind .. name } }
+end
+local function pod(name, status, more)
+  return thing('Pod', name, vim.tbl_extend('force', { status = vim.tbl_extend('keep', status, { phase = 'Running' }) }, more or {}))
+end
+local function container(name, state, more)
+  return vim.tbl_extend('force', { name = name, image = name .. ':1', ready = false, restartCount = 0, state = state, lastState = vim.empty_dict() }, more or {})
+end
+local function warning(kind, name, reason, message, more)
+  return vim.tbl_extend('force', { kind = 'Event', metadata = { name = name .. '.1' }, type = 'Warning', reason = reason, message = message, lastTimestamp = ago(20), involvedObject = { kind = kind, name = name, namespace = 'shop' }, series = vim.NIL }, more or {})
+end
+local function problems(...)
+  return vim.tbl_map(function(problem)
+    return problem.what .. ' ' .. problem.name .. ' ' .. problem.status .. ': ' .. table.concat(problem.says, '. ')
+  end, (cluster({ ... }, now)))
+end
+local loop = { waiting = { reason = 'CrashLoopBackOff', message = 'back-off 2m40s restarting failed container' } }
+local function crash(code, reason, more)
+  return { containerStatuses = { container('api', loop, vim.tbl_extend('force', { restartCount = 6, lastState = { terminated = { exitCode = code, reason = reason, finishedAt = ago(100) } } }, more or {})) } }
+end
+local up = { running = { startedAt = ago(500) } }
+local fine = { conditions = { { type = 'Ready', status = 'True' } }, containerStatuses = { container('api', up, { ready = true }) } }
+local function version(name, hash)
+  return { metadata = { labels = { app = name, ['pod-template-hash'] = hash }, ownerReferences = of('ReplicaSet', name .. '-' .. hash) } }
+end
+
+check('nothing is wrong', problems(pod('api-0', fine), thing('Service', 'api', { spec = { selector = { app = 'api' } } }), thing('Deployment', 'api', { spec = { template = { metadata = { labels = { app = 'api' } } } } })), {})
+check('a program that keeps ending', problems(pod('api-0', crash(3, 'Error'))), { 'pod api-0 CrashLoopBackOff: it keeps ending, 6 times so far, the last time 1 minute ago. exit code 3' })
+check('memory ran out', problems(pod('api-0', crash(137, 'OOMKilled')))[1]:match('exit code .*'), 'exit code 137: memory ran out, most of the time because the container hit its limit, so the kernel ended it')
+check('a program that ends without an error', problems(pod('api-0', crash(0, 'Completed'), { metadata = { ownerReferences = of('ReplicaSet', 'api') } }))[1]:match('exit code .*'),
+  'exit code 0: it ended without an error, but a deployment is for programs that keep running. work that ends belongs into a job')
+check('a probe that ends it', problems(
+  pod('api-0', crash(137, 'Error')),
+  warning('Pod', 'api-0', 'Unhealthy', 'Liveness probe failed: Get "http://10.244.0.9:8080/": dial tcp 10.244.0.9:8080: connect: connection refused'),
+  warning('Pod', 'api-0', 'Killing', 'Container api failed liveness probe, will be restarted', { type = 'Normal' })
+)[1]:match('kubernetes .*'), 'kubernetes ended it itself, because its liveness probe failed: nothing listens on that port, or not yet')
+check('a probe that maybe ended it', problems(pod('api-0', crash(0, 'Completed'), { spec = { containers = { { name = 'api', livenessProbe = { periodSeconds = 10 } } } } }))[1]:match('exit code .*'),
+  'exit code 0: it ended without an error, maybe because a probe failed and kubernetes stopped it. kubectl describe pod shows that for an hour')
+check('a probe that asks the wrong port', problems(
+  pod('api-0', crash(0, 'Completed'), { spec = { containers = { { name = 'api', ports = { { containerPort = 3000 } }, livenessProbe = { httpGet = { port = 8080 } } } } } }),
+  warning('Pod', 'api-0', 'Killing', 'Container api failed liveness probe, will be restarted', { type = 'Normal' })
+)[1]:match('kubernetes .*'), 'kubernetes ended it itself, because its liveness probe failed. the probe asks port 8080, but the container only names 3000')
+check('pods with the same problem', problems(
+  pod('api-a', crash(3, 'Error'), version('api', '5d8f7c9b6d')), pod('api-b', crash(3, 'Error'), version('api', '5d8f7c9b6d')), pod('api-c', fine, version('api', '5d8f7c9b6d')), pod('api-d', fine, version('api', '7c5ddbdf54'))
+), { 'pod api-a CrashLoopBackOff: it keeps ending, 6 times so far, the last time 1 minute ago. exit code 3. 2 of 3 pods are like this, and 1 pod of another version still answers' })
+check('a service without anybody', problems(pod('api-a', crash(3, 'Error'), version('api', '5d8f7c9b6d')), thing('Service', 'api', { spec = { selector = { app = 'api' } } }))[1]:match('nobody .*'), 'nobody answers at the service api')
+check('an image', problems(
+  pod('api-0', { phase = 'Pending', containerStatuses = { container('api', { waiting = { reason = 'ImagePullBackOff', message = 'Back-off pulling image "api:1"' } }) } }),
+  warning('Pod', 'api-0', 'Failed', 'Error: ErrImagePull', { lastTimestamp = ago(5) }),
+  warning('Pod', 'api-0', 'Failed', 'Failed to pull image "api:1": rpc error: code = NotFound desc = failed to resolve reference "docker.io/library/api:1": not found')
+), { "pod api-0 ImagePullBackOff: the image api:1 can't be pulled: the registry has no image with this name and tag" })
+check('no node', problems(pod('db-0', { phase = 'Pending', conditions = { { type = 'PodScheduled', status = 'False', reason = 'Unschedulable', message = '0/2 nodes are available: 2 Insufficient memory. preemption: 0/2 nodes are available: 2 No preemption victims found for incoming pod.' } } })),
+  { 'pod db-0 Pending: no node fits: not enough memory left' })
+check('a container that others wait for', problems(pod('api-0', { phase = 'Pending', initContainerStatuses = { container('wait', up) }, containerStatuses = { container('api', { waiting = { reason = 'PodInitializing' } }) } })),
+  { 'pod api-0 Init: init container wait: it has been running for 8 minutes, and the others only start when it has ended' })
+check('a volume', problems(
+  pod('api-0', { phase = 'Pending', containerStatuses = { container('api', { waiting = { reason = 'ContainerCreating' } }) } }), warning('Pod', 'api-0', 'FailedMount', 'MountVolume.SetUp failed for volume "tls" : secret "shop-tls" not found')
+), { "pod api-0 ContainerCreating: a volume couldn't be mounted: there's no secret with this name in its namespace" })
+check('not ready', problems(pod('api-0', { containerStatuses = { container('api', up), container('proxy', up, { ready = true }) } })),
+  { "pod api-0 1/2 ready: container api: it started 8 minutes ago, but isn't ready, so services send nothing to it" })
+check('restarted', problems(pod('api-0', { containerStatuses = { container('api', up, { ready = true, restartCount = 2, lastState = { terminated = { exitCode = 1, reason = 'Error', finishedAt = ago(502) } } }) } })),
+  { 'pod api-0 Running: it runs, but it was restarted 8 minutes ago, and 2 times so far. exit code 1' })
+check('a statefulset that waits', problems(
+  pod('db-1', { containerStatuses = { container('db', up) } }, { metadata = { labels = { ['controller-revision-hash'] = 'db-old' }, ownerReferences = of('StatefulSet', 'db') } }),
+  thing('StatefulSet', 'db', { spec = { updateStrategy = { type = 'RollingUpdate' } }, status = { updateRevision = 'db-new' } })
+)[1]:match('its .*'), 'its statefulset has new settings, but waits until this pod is ready before it uses them. deleting the pod helps')
+check('a node with its pods', problems(
+  thing('Node', 'node-2', { metadata = { namespace = vim.NIL }, status = { conditions = { { type = 'Ready', status = 'Unknown', reason = 'NodeStatusUnknown', lastTransitionTime = ago(700) }, { type = 'DiskPressure', status = 'Unknown' } } } }),
+  pod('api-0', fine, { spec = { nodeName = 'node-2' }, metadata = { deletionTimestamp = ago(300) } })
+), { "node node-2 NotReady: the node stopped reporting, so it's off, stuck or cut off. it has been like this for 11 minutes, with 1 pod on it" })
+local function off(name)
+  return thing('Node', name, { status = { conditions = { { type = 'Ready', status = 'Unknown', reason = 'NodeStatusUnknown', lastTransitionTime = ago(700) } } } })
+end
+local function on(node, name)
+  return pod(name, crash(3, 'Error'), { spec = { nodeName = node }, metadata = version('api', '5d8f7c9b6d').metadata })
+end
+check('a pod on a node that is off', problems(off('node-2'), on('node-2', 'api-a'))[2], "pod api-a CrashLoopBackOff: it keeps ending, 6 times so far, the last time 1 minute ago. exit code 3. that's from before its node node-2 stopped answering")
+check('a pod on a node that answers says more', problems(off('node-2'), on('node-2', 'api-a'), on('node-1', 'api-b'))[2], 'pod api-b CrashLoopBackOff: it keeps ending, 6 times so far, the last time 1 minute ago. exit code 3. both pods are like this')
+check('only that one gets asked for its log', vim.tbl_map(function(problem)
+  return problem.log and problem.log.pod or problem.name
+end, (cluster({ off('node-2'), on('node-2', 'api-a'), on('node-1', 'api-b'), on('node-2', 'api-c') }, now))), { 'node-2', 'api-b' })
+check('a new node', problems(thing('Node', 'node-3', { metadata = { creationTimestamp = ago(20) }, spec = { unschedulable = true }, status = { conditions = { { type = 'Ready', status = 'False', reason = 'KubeletNotReady', lastTransitionTime = ago(20) } } } })),
+  { "node node-3 NotReady: the node isn't ready. often its network plugin is missing. it only joined the cluster 20 seconds ago, so give it a moment", 'node node-3 SchedulingDisabled: it gets no new pods, because of kubectl cordon or drain' })
+local function job(name, status, at)
+  return thing('Job', name, { metadata = { ownerReferences = of('CronJob', 'backup') }, status = { conditions = { { type = status, status = 'True', reason = status == 'Failed' and 'BackoffLimitExceeded' or nil, lastTransitionTime = ago(at) } } } })
+end
+check('a job', problems(job('backup-1', 'Failed', 200), pod('backup-1-x', { phase = 'Failed', containerStatuses = { container('b', { terminated = { exitCode = 127, reason = 'Error', finishedAt = ago(200) } }) } }, { metadata = { ownerReferences = of('Job', 'backup-1') } })),
+  { 'job backup-1 Failed: it gave up 3 minutes ago: its pods failed more often than backoffLimit allows, which is 6 times if nothing is set. exit code 127: command not found' })
+check('a job that went well later', problems(job('backup-1', 'Failed', 200), job('backup-2', 'Complete', 100)), {})
+check('labels, ports and names that nobody has', problems(
+  pod('api-0', fine, { metadata = { labels = { app = 'api' } }, spec = { containers = { { name = 'api', ports = { { containerPort = 3000, name = 'web' } } } } } }),
+  thing('Service', 'a', { spec = { selector = { app = 'apy' } } }),
+  thing('Service', 'b', { spec = { selector = { app = 'api' }, ports = { { port = 80, targetPort = 8080 } } } }),
+  thing('Service', 'c', { spec = { selector = { app = 'api' }, ports = { { port = 80, targetPort = 'http' } } } }),
+  thing('Service', 'd', { spec = { selector = { app = 'api' }, ports = { { port = 80, targetPort = 'web' }, { port = 3000 } } } }),
+  thing('Ingress', 'e', { spec = { rules = { { http = { paths = { { backend = { service = { name = 'd', port = { number = 80 } } } }, { backend = { service = { name = 'web', port = { number = 80 } } } } } } } } } })
+), {
+  'service a no pods: no pod has the labels it looks for (app=apy), so nobody answers. 1 pod has app=api',
+  'service b wrong port: it sends to port 8080, but the containers of its pods only name 3000',
+  'service c wrong port: it sends to a port with the name http, but no container of its pods has one with that name',
+  "ingress e no service: it sends to the service web, which isn't there",
+})
+check('labels that nearly fit', problems(
+  pod('api-0', fine, { metadata = { labels = { app = 'shop', tier = 'backend' } } }), pod('api-1', fine, { metadata = { labels = { app = 'shop', tier = 'backend' } } }), pod('db-0', fine, { metadata = { labels = { app = 'db', tier = 'data' } } }),
+  thing('Service', 'api', { spec = { selector = { app = 'shop', tier = 'api' }, ports = { { port = 80 } } } }), thing('Service', 'mail', { spec = { selector = { app = 'mail' } } }),
+  thing('Ingress', 'web', { spec = { rules = { { http = { paths = { { backend = { service = { name = 'apis', port = { number = 80 } } } } } } } } } })
+), {
+  'service api no pods: no pod has the labels it looks for (app=shop,tier=api), so nobody answers. 2 pods have tier=backend',
+  'service mail no pods: no pod has the labels it looks for (app=mail), so nobody answers',
+  "ingress web no service: it sends to the service apis, which isn't there. but there's one with the name api",
+})
+check('a quota', problems(thing('Deployment', 'api', { status = { conditions = { { type = 'ReplicaFailure', status = 'True', message = 'pods "api-1" is forbidden: exceeded quota: compute' } } } })),
+  { "deployment api FailedCreate: the pod couldn't be created: the namespace has used up its quota" })
+check('warnings about other things', problems(
+  thing('Service', 'web'), warning('Service', 'web', 'SyncLoadBalancerFailed', 'Error syncing load balancer: no subnets'), warning('Service', 'gone', 'SyncLoadBalancerFailed', 'Error syncing load balancer: no subnets'),
+  warning('Certificate', 'tls', 'Failed', 'The certificate request has failed'), warning('Certificate', 'tls', 'Issued', 'it worked', { type = 'Normal', lastTimestamp = ago(5) })
+), { "service web SyncLoadBalancerFailed: the cloud couldn't make or change the load balancer" })
+
 -- the command for terminals. with $WAT it's the one that runs without neovim
 local function run_wat(args, stdin)
   local command = vim.env.WAT and { vim.env.WAT } or { vim.v.progpath, '-l', 'bin/wat' }
@@ -1995,6 +2173,73 @@ check('wat with a value', wat({ '0x3dcccccd' }), { 'number\n  decimal     1,036,
 check('wat with a value after two dashes', wat({ '--', '-1073741819' })[1]:match('hex +(%S+)'), '0xc0000005')
 check('wat without an answer', wat({ 'hello' }), { '', 1 })
 check('wat with a small size', wat({ '1 KB' }), { 'size\n  is  1,000 bytes\n  or  1,024 bytes, for programs that count in 1024s\n', 0 })
+
+-- kubectl whatis, with a stand-in for kubectl
+if vim.fn.has('win32') == 0 then
+  local bin = vim.fn.tempname()
+  vim.fn.mkdir(bin, 'p')
+  vim.fn.writefile({ '#!/bin/sh', 'echo "$*" >> "$0.calls"', 'case "$*" in', [[
+    'get pods -n shop') printf 'NAME    READY   STATUS      RESTARTS   AGE\napi-0   0/1     OOMKilled   2          5m\napi-1   1/1     Running     0          5m' ;;
+    'get pods,'*nope) echo '{"items":[]}' ;;
+    'get pods,'*' -n empty') echo '{"items":[]}'; echo 'services is forbidden: User "bob" cannot list resource "services", jobs.batch is forbidden: User "bob" cannot list resource "jobs"' >&2; exit 1 ;;
+    'get pods,'*) cat "$0.json" ;;
+    'get events '*) echo '{"items":[]}' ;;
+    'get namespace nope') echo 'Error from server (NotFound): namespaces "nope" not found' >&2; exit 1 ;;
+    'get namespace'*) echo 'shop   Active   5m' ;;
+    'logs web-0'*) printf 'listening on 3000\ngot SIGTERM, closing\nbye\n' ;;
+    logs*) printf 'ready\nError: connect ECONNREFUSED 10.96.0.12:5432\n    at TCPConnectWrap.afterConnect (node:net:1611:16)\n' ;;
+    *) echo 'Error from server (NotFound): pods "api-7" not found' >&2; exit 3 ;;
+  ]], 'esac' }, bin .. '/kubectl')
+  vim.uv.fs_chmod(bin .. '/kubectl', 493)
+  local plugin = bin .. '/kubectl-whatis'
+  vim.uv.fs_symlink(vim.fn.fnamemodify(vim.env.WAT or 'bin/wat', ':p'), plugin)
+  local function kubectl(...)
+    local command = vim.env.WAT and { plugin } or { vim.v.progpath, '-l', plugin }
+    local out = vim.system(vim.list_extend(command, { ... }), { env = { PATH = bin .. ':' .. vim.env.PATH } }):wait()
+    return { out.stdout, out.stderr, out.code }
+  end
+  check('kubectl whatis get pods', kubectl('get', 'pods', '-n', 'shop'), {
+    'NAME    READY   STATUS      RESTARTS   AGE\napi-0   0/1     OOMKilled   2          5m  memory ran out, most of the time because the container hit its limit, so the kernel ended it\napi-1   1/1     Running     0          5m', '', 0,
+  })
+  check('an error of kubectl', kubectl('describe', 'pod', 'api-7'), {
+    '', 'Error from server (NotFound): pods "api-7" not found\n  there\'s none with this name, at least not in this namespace. -n picks another one\n', 3,
+  })
+  check('kubectl whatis with a word', kubectl('ErrImageNeverPull'), { "kubernetes\n  means  the image isn't on this node, and imagePullPolicy: Never keeps kubernetes from getting it\n", '', 0 })
+  check('kubectl whatis with an amount', kubectl('250m')[1]:match('is +([^\n]+)'), 'a quarter of a processor core')
+  local started = now
+  now = os.time()
+  vim.fn.writefile({ vim.json.encode({ items = { pod('api-0', crash(3, 'Error')), pod('web-0', fine) } }) }, bin .. '/kubectl.json')
+  now = started
+  check('kubectl whatis wrong', kubectl('wrong', '-n', 'shop', '--context=dev'), { table.concat({
+    'pod api-0  CrashLoopBackOff',
+    '  it keeps ending, 6 times so far, the last time 1 minute ago',
+    '  exit code 3',
+    '  the end of its log:',
+    '    ready',
+    '    Error: connect ECONNREFUSED 10.96.0.12:5432',
+    '      nothing listens there. for a service, none of its pods is ready',
+    '  kubectl describe pod api-0 -n shop', '' }, '\n'), '', 1 })
+  check('what it asks kubectl for', vim.list_slice(vim.fn.readfile(bin .. '/kubectl.calls'), 3), {
+    'get pods,persistentvolumeclaims,services,deployments.apps,statefulsets.apps,daemonsets.apps,jobs.batch,horizontalpodautoscalers.autoscaling,ingresses.networking.k8s.io,events,nodes -o json -n shop --context=dev',
+    'logs api-0 --tail=50 -n shop --context=dev',
+  })
+  check('kubectl whatis wrong for one pod', kubectl('wrong', '-n', 'shop', 'web'), { 'nothing i know of is wrong in the namespace shop (2 pods)\n', '', 0 })
+  local hidden = "you may not look at these here, so they aren't checked: services, jobs\n"
+  check('a namespace that is empty', kubectl('wrong', '-n', 'empty'), { "there's nothing in the namespace empty\n", hidden, 0 })
+  check('a namespace that is not there', kubectl('wrong', '-n', 'nope'), { "there's no namespace with the name nope\n", '', 1 })
+  vim.fn.delete(bin .. '/kubectl.calls')
+  check('kubectl whatis wrong for a label', kubectl('wrong', '-l', 'app=api')[1]:match('^[^\n]+'), 'pod api-0  CrashLoopBackOff')
+  check('and what that asks for', vim.fn.readfile(bin .. '/kubectl.calls'), {
+    'get pods,persistentvolumeclaims,services,deployments.apps,statefulsets.apps,daemonsets.apps,jobs.batch,horizontalpodautoscalers.autoscaling,ingresses.networking.k8s.io -o json -l app=api',
+    'get events -o json',
+    'logs api-0 --tail=50 -n shop',
+  })
+  now = os.time()
+  vim.fn.writefile({ vim.json.encode({ items = { pod('web-0', { containerStatuses = { container('web', up, { ready = true, restartCount = 2, lastState = { terminated = { exitCode = 0, reason = 'Completed', finishedAt = ago(100) } } }) } }), warning('Pod', 'web-0', 'Killing', 'Container web failed liveness probe, will be restarted', { type = 'Normal' }) } }) }, bin .. '/kubectl.json')
+  now = started
+  check('a log that only says goodbye', kubectl('wrong')[1], 'pod web-0  Running\n  it runs, but it was restarted 1 minute ago, and 2 times so far\n  kubernetes ended it itself, because its liveness probe failed\n  kubectl describe pod web-0\n')
+  vim.fn.delete(bin, 'rf')
+end
 
 -- the program and the plugin for wezterm use another lua, but they have to say the same
 local function notes_of(command)

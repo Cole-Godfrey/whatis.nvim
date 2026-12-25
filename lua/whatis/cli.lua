@@ -36,8 +36,9 @@ local function explained(list)
   return lines
 end
 
-local function explain(text)
-  local list = whatis.explain(text)
+---@param file? { path: string, ft: string }
+local function explain(text, file)
+  local list = whatis.explain(text, nil, file)
   if #list == 0 then
     io.stderr:write('nothing i know: ', text, '\n')
     os.exit(1)
@@ -212,8 +213,22 @@ local function ended(code, line)
   io.stdout:write(name and name .. ' ' or '', code, ': ', words, '\n')
 end
 
-return function(args)
-  if args[1] == '--' then -- wat -- -1640531527
+return function(args, name)
+  local plugin = (name or ''):match('^.-(kubectl[^/\\]*)$') or args[1] == '--kubectl' and table.remove(args, 1)
+  if plugin and plugin:find('^kubectl_complete') then
+    os.exit(require('whatis.kubectl').complete(args))
+  elseif plugin then
+    require('whatis.kubectl').main(args, explain, {
+      dim = dim,
+      bold = function(text)
+        return paint(text, { bold = true })
+      end,
+      bad = function(text)
+        return colorful and '\27[31m' .. text .. '\27[0m' or text
+      end,
+      terminal = vim.uv.guess_handle(1) == 'tty',
+    })
+  elseif args[1] == '--' then -- wat -- -1640531527
     explain(table.concat(args, ' ', 2))
   elseif args[1] == '--tmux' then
     popup()
@@ -248,6 +263,7 @@ wat --check src     finds comments that say something else than the value in fro
                     and date formats with a wrong letter, like YYYY-MM-dd in java
 wat --config        finds lines in your neovim config that do nothing
 wat --lsp           is a language server for editors
+wat --kubectl wrong says what's wrong in a kubernetes cluster
 ]])
   else
     annotate()

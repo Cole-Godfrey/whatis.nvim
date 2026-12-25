@@ -1,7 +1,8 @@
 //! bin/wat without neovim: the same lua, and the few things it needs from outside
-use mlua::{Lua, Result, String as Text, Variadic};
-use std::io::IsTerminal;
-use std::process::{exit, Command};
+use mlua::{Function, Lua, Result, String as Text, Variadic};
+use std::io::{stderr, BufRead, BufReader, IsTerminal, Read, Write};
+use std::process::{exit, Command, Stdio};
+use std::thread;
 use unicode_width::UnicodeWidthStr;
 
 fn run() -> Result<()> {
@@ -43,24 +44,81 @@ fn run() -> Result<()> {
                     kind if kind.is_file() => "file",
                     _ => "link",
                 };
-                found.push([entry.file_name().to_string_lossy().into_owned(), kind.into()]);
+                found.push([
+                    entry.file_name().to_string_lossy().into_owned(),
+                    kind.into(),
+                ]);
             }
             Ok(found)
         })?,
     )?;
+    // what a program prints, its exit code and what it complains about. without a code there's no such program
     outside.set(
         "run",
         lua.create_function(|lua, args: Variadic<String>| {
-            let out = Command::new(&args[0]).args(&args[1..]).output();
-            lua.create_string(out.map(|o| o.stdout).unwrap_or_default())
+            Ok(match Command::new(&args[0]).args(&args[1..]).output() {
+                Ok(o) => (
+                    lua.create_string(o.stdout)?,
+                    Some(o.status.code().unwrap_or(1)),
+                    lua.create_string(o.stderr)?,
+                ),
+                Err(err) => (
+                    lua.create_string("")?,
+                    None,
+                    lua.create_string(err.to_string())?,
+                ),
+            })
         })?,
+    )?;
+    // hands over every line a program prints as soon as it's there, and at the end its exit code and complaints.
+    // without a function for the lines, the program gets the terminal for itself
+    outside.set(
+        "lines",
+        lua.create_function(
+            |lua,
+             (args, each): (Vec<String>, Option<Function>)|
+             -> Result<(Option<i32>, Option<Text>)> {
+                let mut command = Command::new(&args[0]);
+                command.args(&args[1..]);
+                if each.is_some() {
+                    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+                }
+                let Ok(mut child) = command.spawn() else {
+                    return Ok((None, None));
+                };
+                let complaints = child.stderr.take().map(|mut err| {
+                    thread::spawn(move || {
+                        let (mut all, mut part) = (Vec::new(), [0; 4096]);
+                        while let Ok(n @ 1..) = err.read(&mut part) {
+                            let _ = stderr().write_all(&part[..n]);
+                            all.extend_from_slice(&part[..n]);
+                        }
+                        all
+                    })
+                });
+                if let (Some(each), Some(out)) = (each, child.stdout.take()) {
+                    let mut out = BufReader::new(out);
+                    let mut line = Vec::new();
+                    while out.read_until(b'\n', &mut line).unwrap_or(0) > 0 {
+                        if each.call::<Option<bool>>(lua.create_string(&line)?)? == Some(false) {
+                            let _ = child.kill(); // nobody reads what we print any more
+                            break;
+                        }
+                        line.clear();
+                    }
+                }
+                let code = child.wait().ok().and_then(|s| s.code()).unwrap_or(1);
+                let complaints = complaints.and_then(|t| t.join().ok()).unwrap_or_default();
+                Ok((Some(code), Some(lua.create_string(complaints)?)))
+            },
+        )?,
     )?;
     lua.globals().set("outside", outside)?;
     lua.load(include_str!(concat!(env!("OUT_DIR"), "/whatis.lua")))
         .set_name("=whatis")
         .exec()?;
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    lua.load("require('whatis.cli')({ ... })")
+    let args: Vec<String> = std::env::args().collect();
+    lua.load("require('whatis.cli')({ select(2, ...) }, (...))")
         .call(Variadic::from_iter(args))
 }
 

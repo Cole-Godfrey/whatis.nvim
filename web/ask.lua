@@ -5,7 +5,7 @@ local config = require('whatis.config')
 -- what gets a note when somebody pastes several lines
 whatis.setup({ inline = {
   'aws id', 'capabilities', 'constant', 'cron', 'device', 'dns answer', 'downloaded file', 'duration', 'error code', 'error name', 'exit code', 'file attribute',
-  'http status', 'ip', 'key code', 'linter code', 'mode', 'oid', 'protocol', 'sid', 'signal', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
+  'http status', 'ip', 'key code', 'kubernetes', 'linter code', 'mode', 'oid', 'protocol', 'sid', 'signal', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
   'windows',
 } })
 

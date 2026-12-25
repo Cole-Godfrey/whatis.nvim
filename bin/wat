@@ -2,4 +2,4 @@
 -- explains a value, or writes notes behind the lines that get piped into it
 local script = vim.uv.fs_realpath(debug.getinfo(1, 'S').source:sub(2))
 vim.opt.rtp:prepend(vim.fs.dirname(vim.fs.dirname(script)))
-require('whatis.cli')(arg)
+require('whatis.cli')(arg, arg[0])

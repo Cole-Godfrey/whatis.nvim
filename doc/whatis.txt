@@ -10,6 +10,7 @@ needs neovim 0.10 or newer. nothing leaves your machine.
     in a terminal .......................................... |whatis-terminal|
     in zsh ................................................. |whatis-zsh|
     in nushell .............................................. |whatis-nu|
+    in kubectl ............................................. |whatis-kubectl|
     in kitty ............................................... |whatis-kitty|
     in wezterm ............................................. |whatis-wezterm|
     in tmux ................................................ |whatis-tmux|
@@ -146,6 +147,31 @@ the first one is the key. the second one has the codes and programs that don't
 get a line, and with `all` in it there are none.
 
 ==============================================================================
+in kubectl                                                    *whatis-kubectl*
+
+`kubectl whatis wrong` finds everything that's wrong in a namespace and says
+why. -n picks another namespace, -A looks at all of them, -l only at things
+with some labels, and a word only at things with that in their name. it ends
+with 1 if it found something: >sh
+
+    kubectl whatis wrong -n shop
+    kubectl whatis get pods
+    kubectl whatis CrashLoopBackOff
+<
+the second one prints what `kubectl get pods` does, with a note behind each
+line that needs one. it works with describe, logs, events and all others too.
+the third one explains a word, number or message.
+
+for this, `wat` needs a link with the name kubectl-whatis in your $PATH: >sh
+
+    ln -s "$(which wat)" ~/.local/bin/kubectl-whatis
+<
+and one more, if tab should complete names behind `kubectl whatis` too: >sh
+
+    ln -s "$(which wat)" ~/.local/bin/kubectl_complete-whatis
+<
+
+==============================================================================
 in kitty                                                        *whatis-kitty*
 
 f1 marks every value on the screen like `wat --look`, and a click with alt
@@ -277,9 +303,9 @@ you only need `setup` to change something. these are the defaults: >lua
       -- what gets a note with :Whatis inline
       inline = {
         'aws id', 'capabilities', 'constant', 'cron', 'duration',
-        'error code', 'exit code', 'ip', 'key code', 'linter code', 'mode',
-        'oid', 'protocol', 'sid', 'size', 'support', 'system call',
-        'time zone', 'unix time', 'uuid', 'version', 'windows',
+        'error code', 'exit code', 'ip', 'key code', 'kubernetes',
+        'linter code', 'mode', 'oid', 'protocol', 'sid', 'size', 'support',
+        'system call', 'time zone', 'unix time', 'uuid', 'version', 'windows',
       },
 
       -- false turns something off, a table adds your own
@@ -353,6 +379,9 @@ up on |K| and doesn't get a note.
     jwt               what's in a json web token. the signature isn't checked
     key code          13 in e.keyCode === 13, also for macs and android
     key file          -----BEGIN RSA PRIVATE KEY----- and the others
+    kubernetes        CrashLoopBackOff, 0/3 nodes are available: ..., events,
+                      imagePullPolicy: Always, labels, taints and versions of
+                      the api that are gone
     limit             the largest and smallest numbers of common types
     linter code       SC2086, # noqa: E501, CS8602 and others from shellcheck,
                       ruff, flake8, pylint, hadolint, markdownlint, c#, visual
@@ -482,12 +511,14 @@ whatis.config({path})                                        *whatis.config()*
     look for lines that do nothing in a neovim config, and put them into the
     quickfix list. without {path} it's yours.
 
-whatis.explain({text}, {col})                               *whatis.explain()*
+whatis.explain({text}, {col}, {file})                       *whatis.explain()*
     returns a list of everything {text} could be, each with a `title` and
     `rows` of a label and a value. it doesn't show anything. if {text} is a
     longer piece of text, you get everything in it, and `text` says which part
     an answer is about. with {col} it's only about the value at that column of
-    {text}. columns start at 0.
+    {text}. columns start at 0. some values mean something else in another
+    language, so {file} can say where {text} is from, like
+    `{ path = 'app.yaml', ft = 'yaml' }`. without it, that's this buffer.
 
 ==============================================================================
 colors                                                         *whatis-colors*
