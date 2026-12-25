@@ -32,6 +32,11 @@ const names = answers?.[0].rows.map(([name]) => name).join(' ')
 const right = names === 'docker run --rm ls -l'
 if (!right) console.log('FAIL docker run over three lines', names)
 
+// several lines get a note each, and the page with apple's numbers says the same
+const { lines } = JSON.parse(ask('Hardware Model: iPhone17,1\nTermination Reason: DYLD 1 Library missing\n'))
+const report = lines.map(([, note]) => note).join() === 'iphone 16 pro,a library is missing' && (await read('site/apple.html')).includes('<td>DYLD 1</td><td>a library is missing</td>')
+if (!report) console.log('FAIL crash report', lines)
+
 // a neovim config, with all files at once
 const files = [
   { path: 'init.lua', text: "vim.opt.hlsearch = true\nvim.opt.number = true\nvim.cmd [[set formatoptions-=cro]] -- TODO: this doesn't seem to work\nvim.opt.wrap = true\n" },
@@ -41,4 +46,4 @@ const finds = JSON.parse(lua.global.get('idle')(JSON.stringify(files))).map(({ p
 const idle = finds.join('\n') === "init.lua 1 |vim.opt.hlsearch = true| false\ninit.lua 3 vim.cmd [[|set formatoptions-=cro|]] -- TODO: this doesn't seem to work true"
 if (!idle) console.log('FAIL neovim config', finds)
 
-process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && idle ? 0 : 1
+process.exitCode = said.endsWith(' 0 failed') && !wrong.length && right && report && idle ? 0 : 1

@@ -731,6 +731,7 @@ says('Error Domain=NSOSStatusErrorDomain Code=560557684 "x"', '560557684', 'name
 says('x509: OSStatus -26276', '-26276', "an error inside of macos' security code. in a sandbox often because the part that checks certificates (trustd) can't be reached")
 says('catch URLError.timedOut {', 'URLError.timedOut', 'number: -1001')
 says('Termination Reason: DYLD 1 Library missing', '1', 'a library is missing')
+says('trap status SIGINFO', 'SIGINFO', 'on macs: 29, or 157')
 says('Termination Reason: SIGNAL 6 Abort trap: 6', '6', 'name: sigabrt')
 says('Termination Reason: Namespace JETSAM, Code 0x7', '0x7', 'the program used more memory than one program may use')
 says('Namespace CODESIGNING, Code 2 Invalid Page', '2', "a part of the program doesn't fit its signature, often because the file was replaced while macos still knew the old one")
@@ -903,7 +904,7 @@ says("fill('#333')", '#333', 'dark gray')
 says('  border: 1px solid #333', '#333', 'dark gray')
 says('guifg=#000000', '#000000', 'black')
 says('a { border: 1px solid #333; }', '#333', 'dark gray')
-for _, line in ipairs({ 'fix colors (`#6539 <https://x.com/pull/6539>`_)', 'Fixes: #123', 'new color map (#7938)', 'colors: a new map (#793)', 'issue #501; seek', 'fixes #1234', 'fixes #404040', '## #facade', 'local n = #bad + #facade', 'page#abc123', 'x.com/#fade1e', 'rgb(var(--x))', 'rgb(300, 0, 0)', '12 45% 55%' }) do
+for _, line in ipairs({ 'headless server mode, includes the #532 fix', 'fix colors (`#6539 <https://x.com/pull/6539>`_)', 'Fixes: #123', 'new color map (#7938)', 'colors: a new map (#793)', 'issue #501; seek', 'fixes #1234', 'fixes #404040', '## #facade', 'local n = #bad + #facade', 'page#abc123', 'x.com/#fade1e', 'rgb(var(--x))', 'rgb(300, 0, 0)', '12 45% 55%' }) do
   says(line)
 end
 

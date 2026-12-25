@@ -32,7 +32,25 @@ await copyFile('../.github/config.gif', 'site/config.gif')
 // the page with all well-known numbers, in the order and sections of the lists
 const lua = await Lua.create()
 await lua.doString(code)
-const load = async (name) => JSON.parse(await lua.doString(`return vim.json.encode(require('whatis.${name}'))`))
+await lua.doString(`
+  -- json only has words as keys, so the numbers in a list with gaps turn into words
+  function words(value)
+    if type(value) ~= 'table' then
+      return value
+    end
+    local n, gaps, new = 0, false, {}
+    for _ in pairs(value) do
+      n = n + 1
+    end
+    for i = 1, n do
+      gaps = gaps or value[i] == nil
+    end
+    for key, inside in pairs(value) do
+      new[gaps and tostring(key) or key] = words(inside)
+    end
+    return new
+  end`)
+const load = async (name) => JSON.parse(await lua.doString(`return vim.json.encode(words(require('whatis.${name}')))`))
 const constants = await load('constants')
 const decimals = await load('decimals')
 const sections = new Map()
@@ -66,6 +84,41 @@ const links = [...sections.keys()].map((name) => `<a href="#${id(name)}">${name}
 const list = await read('numbers.html')
 await writeFile('site/numbers.html', list.replaceAll('COUNT', count).replace('LINKS', () => links).replace('TABLES', () => tables))
 console.log(count, 'numbers in', sections.size, 'sections')
+
+// apple's error numbers, crash codes and device names
+const [errors, codes, devices] = [await load('errors'), await load('codes'), await load('devices')]
+const byNumber = (list) => (Array.isArray(list) ? list.map((entry, i) => [i + 1, entry]) : Object.entries(list)).sort(([a], [b]) => Math.abs(a) - Math.abs(b)) // lua counts from 1
+const named = (list, show = (n) => n) => byNumber(list).map(([n, entry]) => [show(n), ...entry.match(/^(\S+) (.*)$/s).slice(1)])
+const hex = (n) => '0x' + Number(n).toString(16)
+const signed = (n) => `${hex(n)} <small>${n - 2 ** 32}</small>`
+const means = Object.fromEntries(Object.values(codes.signals))
+const reports = Object.entries(errors.crash)
+const apple = new Map([
+  ['exceptions in crash reports', reports.map(([name, text]) => [name, '', text])],
+  ['codes ios gives when it ends an app', Object.entries(await load('constants')).filter(([, text]) => /\bios (stopped|wrote)/.test(text)).map(([n, text]) => [n, '', text])],
+  ['termination reasons', Object.entries(codes.reasons).flatMap(([who, list]) => byNumber(list).map(([n, text]) => [`${who.toUpperCase()} ${n}`, '', text]))],
+  ['signals on macs and iphones', codes.mac_signals.map((name, i) => [i + 1, name.toUpperCase(), means[name]])],
+  ['network errors, NSURLErrorDomain', named(errors.nsurl)],
+  ['files, json and core data, NSCocoaErrorDomain', named(errors.cocoa)],
+  ['macos errors, OSStatus', named(errors.macos)],
+  ['purchases, SKErrorDomain', named(errors.domains.skerrordomain)],
+  ['sign in with apple, AuthorizationError', named(errors.domains['com.apple.authenticationservices.authorizationerror'])],
+  ['face id and touch id, LocalAuthentication', named(errors.domains['com.apple.localauthentication'])],
+  ['location, kCLErrorDomain', named(errors.domains.kclerrordomain)],
+  ['icloud, CKErrorDomain', named(errors.domains.ckerrordomain)],
+  ['web views, WebKitErrorDomain', named(errors.domains.webkiterrordomain)],
+  ['usb and drivers, IOReturn', named(errors.iokit, signed)],
+  ['installing an app on a device', byNumber(errors.install).map(([n, text]) => [signed(n), '', text])],
+  ['device names', Object.entries(devices).map(([text, names]) => [names.split(' ').join('<br>'), '', text])],
+])
+const appleCount = [...apple.values()].flat().reduce((sum, [first]) => sum + String(first).split('<br>').length, 0)
+await writeFile('site/apple.html', (await read('apple.html')).replaceAll('COUNT', appleCount.toLocaleString('en'))
+  .replace('LINKS', () => [...apple.keys()].map((name) => `<a href="#${id(name)}">${name}</a>`).join('\n'))
+  .replace('TABLES', () => [...apple].map(([name, rows]) => `<h2 id="${id(name)}">${name}</h2>
+<table>
+${rows.map(([first, second, text]) => `<tr><td>${first}${second && second !== '-' ? ` <small>${second}</small>` : ''}</td><td>${escape(text)}</td></tr>`).join('\n')}
+</table>`).join('\n')))
+console.log(appleCount, 'codes of apple')
 
 // vim's options, with the letters and words that each one can have
 const options = []

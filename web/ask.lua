@@ -2,6 +2,12 @@ local whatis = require('whatis')
 local checker = require('whatis.check')
 local config = require('whatis.config')
 
+-- what gets a note when somebody pastes several lines
+whatis.setup({ inline = {
+  'aws id', 'capabilities', 'constant', 'cron', 'device', 'downloaded file', 'duration', 'error code', 'error name', 'exit code', 'file attribute',
+  'http status', 'ip', 'key code', 'linter code', 'mode', 'oid', 'protocol', 'sid', 'signal', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
+} })
+
 -- what the page calls. one line gets answers, and several lines get a note each
 function ask(text)
   if not vim.trim(text):gsub('\\\r?\n', ' '):find('\n') then -- a command can go on in the next line, with \ at the end

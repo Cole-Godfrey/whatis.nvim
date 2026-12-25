@@ -289,6 +289,8 @@ other editors work the same way if they can run more than one language server fo
 
 [whatis-mac](https://github.com/Cole-Godfrey/whatis-mac) is a small app that does the same in every other app. select a value in a log, a mail or a web page, press ⇧⌘E, and a window next to your pointer says what it means.
 
+if you only want to look something up, here are [all of apple's error numbers and crash codes it knows](https://cole-godfrey.github.io/whatis.nvim/apple.html).
+
 ## settings
 
 you only need `setup` if you want to change something. these are the defaults:
