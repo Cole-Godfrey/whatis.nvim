@@ -336,6 +336,21 @@ says('defaultMode: 420', '420', 'rw-r--r--')
 says('"mode": 493,', '493', 'same as: 0755, rwxr-xr-x')
 says('install -Dm755 whatis "$pkgdir/usr/bin/whatis"', '755', 'rwxr-xr-x')
 says('mode: 404', nil)
+
+-- model quantization
+says('llama-3.1-8b-instruct-Q4_K_M.gguf', 'Q4_K_M', 'about 4.9 bits for each number of the model, so less than a third of the size with 16 bits')
+says('ollama run llama3.1:8b-instruct-q4_K_M', 'q4_K_M', 'about 4.9 bits for each number of the model, so less than a third of the size with 16 bits')
+says('model-Q4_0.gguf', 'Q4_0', 'about 4.5 bits for each number of the model, so less than a third of the size with 16 bits')
+says('model-Q5_K_S.gguf', 'Q5_K_S', 'about 5.6 bits for each number of the model, so a little over a third of the size with 16 bits')
+says('model-IQ3_XS.gguf', 'IQ3_XS', 'about 3.5 bits for each number of the model, so less than a third of the size with 16 bits')
+says('model-F16.gguf', 'F16', '16 bits for each number of the model')
+says('ollama run llama3.1:8b-instruct-f16', 'f16', '16 bits for each number of the model')
+says('the answer to Q4 is in chapter 8', nil)
+says('F16', nil)
+says('model-Q4_K_M_extra.gguf', nil)
+says('model-XIQ3_XS.gguf', nil)
+says('model-F16.ggufx', nil)
+
 -- text
 says('q=a%20b%26c', 'q=a%20b%26c', 'q=a b&c')
 says('password: cGFzc3dvcmQxMjM=', 'cGFzc3dvcmQxMjM=', 'password123')
