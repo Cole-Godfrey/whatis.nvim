@@ -52,6 +52,14 @@ end
 
 local asked = { asked = true }
 
+-- media types
+says('Content-Type: application/octet-stream', 'application/octet-stream', 'any kind of file, so browsers download it')
+says('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'a word document (.docx)')
+says('src="image/png"', nil)
+says('Content-Type: Application/Problem+JSON; charset=utf-8', 'Application/Problem+JSON', 'json that explains what went wrong in an http api')
+says('accept: application/x-ndjson', 'application/x-ndjson', 'one json value on each line')
+says('Content-Type: multipart/form-data; boundary=example', 'multipart/form-data', 'form fields in separate parts, so files can be uploaded too')
+
 -- constants
 says('i = 0x5f3759df - ( i >> 1 );', '0x5f3759df', 'the fast inverse square root from quake iii')
 says('h = 1597463007', '1597463007', 'the fast inverse square root from quake iii')
